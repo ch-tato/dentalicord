@@ -56,9 +56,16 @@ jobs:
           psql -h localhost -U postgres -c "ALTER ROLE dentalicord_owner CREATEDB"
       - name: Format
         run: cargo fmt --check
+      # Until migrations have run the database has no tables, so these steps check
+      # queries against the committed .sqlx cache; `sqlx prepare --check` below
+      # then checks that cache against the migrated database.
       - name: Clippy
+        env:
+          SQLX_OFFLINE: "true"
         run: cargo clippy --all-targets --locked -- -D warnings
       - name: Migrate (twice; the second run must be a no-op)
+        env:
+          SQLX_OFFLINE: "true"
         run: |
           cargo run --locked --quiet -- ops migrate
           cargo run --locked --quiet -- ops migrate
