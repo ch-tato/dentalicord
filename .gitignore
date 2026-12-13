@@ -1,0 +1,7 @@
+tmp/
+.claude/
+CLAUDE.md
+
+# Legacy workbooks may contain patient data
+*.xlsm
+*.xlsx
