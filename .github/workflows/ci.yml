@@ -1,0 +1,113 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # CI-only credentials for the throwaway service database.
+  DATABASE_URL: postgres://dentalicord_app:ci_app@localhost:5432/dentalicord
+  DATABASE_OWNER_URL: postgres://dentalicord_owner:ci_owner@localhost:5432/dentalicord
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ci_superuser
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install toolchain (from rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny,sqlx-cli
+      - name: Create database roles
+        env:
+          PGPASSWORD: ci_superuser
+        run: |
+          psql -h localhost -U postgres -v owner_password=ci_owner -v app_password=ci_app -f deploy/db-init.sql
+          psql -h localhost -U postgres -c "ALTER ROLE dentalicord_owner CREATEDB"
+      - name: Format
+        run: cargo fmt --check
+      - name: Clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Migrate (twice; the second run must be a no-op)
+        run: |
+          cargo run --locked --quiet -- ops migrate
+          cargo run --locked --quiet -- ops migrate
+      - name: sqlx query cache is up to date
+        run: cargo sqlx prepare --check -- --all-targets
+      - name: Test
+        run: cargo test --locked
+      - name: Offline build (as in the image)
+        env:
+          SQLX_OFFLINE: "true"
+        run: cargo check --locked
+      - name: Dependencies (advisories, licences, sources)
+        run: cargo deny check
+
+  odontogram:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: web/odontogram
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: web/odontogram/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Type check
+        run: npm run check
+      - name: Build
+        run: npm run build
+
+  image:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ci_superuser
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build image
+        run: docker build -f Containerfile -t dentalicord:ci .
+      - name: Create database roles
+        env:
+          PGPASSWORD: ci_superuser
+        run: psql -h localhost -U postgres -v owner_password=ci_owner -v app_password=ci_app -f deploy/db-init.sql
+      - name: Runs as non-root and answers /healthz
+        run: |
+          test "$(docker image inspect dentalicord:ci --format '{{.Config.User}}')" = "65532:65532"
+          docker run -d --name app --network host \
+            -e DATABASE_URL -e DENTALICORD_BIND=127.0.0.1:8080 dentalicord:ci
+          for i in $(seq 1 30); do
+            if docker exec app /usr/local/bin/dentalicord healthcheck; then exit 0; fi
+            sleep 1
+          done
+          docker logs app
+          exit 1
