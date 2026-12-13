@@ -130,11 +130,15 @@ jobs:
         env:
           PGPASSWORD: ci_superuser
         run: psql -h localhost -U postgres -v owner_password=ci_owner -v app_password=ci_app -f deploy/db-init.sql
-      - name: Runs as non-root and answers /healthz
+      - name: Runs as non-root, refuses to start without keys, answers /healthz
         run: |
           test "$(docker image inspect dentalicord:ci --format '{{.Config.User}}')" = "65532:65532"
-          docker run -d --name app --network host \
-            -e DATABASE_URL -e DENTALICORD_BIND=127.0.0.1:8080 dentalicord:ci
+          ! docker run --rm --network host -e DATABASE_URL dentalicord:ci serve --key-file /nonexistent
+          mkdir -m 777 keys
+          docker run --rm -v "$PWD/keys:/keys" dentalicord:ci ops gen-keys --key-file /keys/field.keys
+          docker run -d --name app --network host -v "$PWD/keys:/keys:ro" \
+            -e DATABASE_URL -e DENTALICORD_BIND=127.0.0.1:8080 \
+            -e DENTALICORD_KEY_FILE=/keys/field.keys dentalicord:ci
           for i in $(seq 1 30); do
             if docker exec app /usr/local/bin/dentalicord healthcheck; then exit 0; fi
             sleep 1
