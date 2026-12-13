@@ -1,0 +1,70 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO audit_log\n             (at, user_id, action, entity_type, entity_id, patient_id, changed_fields,\n              reason, ip, user_agent, prev_hash, hash)\n           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)\n           RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Int8",
+        {
+          "Custom": {
+            "name": "audit_action",
+            "kind": {
+              "Enum": [
+                "create",
+                "view",
+                "update",
+                "correct",
+                "approve_correction",
+                "finalize",
+                "amend",
+                "archive",
+                "restore",
+                "print",
+                "void",
+                "export",
+                "release_copy",
+                "data_request",
+                "login",
+                "login_failed",
+                "logout",
+                "approve",
+                "reject",
+                "import",
+                "backup",
+                "restore_test",
+                "key_rotate"
+              ]
+            }
+          }
+        },
+        "Text",
+        "Int8",
+        "Int8",
+        "Jsonb",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "51d77361a482304879710aab41fc91f2ceadcd965d35a707c523c8196a8c36bd"
+}
