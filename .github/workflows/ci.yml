@@ -31,10 +31,17 @@ jobs:
           --health-cmd "pg_isready -U postgres"
           --health-interval 2s --health-timeout 5s --health-retries 30
     steps:
-      - uses: actions/checkout@v5
-        # repo uses sha256 objects; fetching by github.sha fails, so fetch the ref by name
-        with:
-          ref: ${{ github.ref }}
+      # actions/checkout only creates sha1 repos and this repo uses sha256 objects.
+      - name: Checkout
+        working-directory: .
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            fetch -q --depth=1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
       - name: Install toolchain (from rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@v2
@@ -72,10 +79,17 @@ jobs:
       run:
         working-directory: web/odontogram
     steps:
-      - uses: actions/checkout@v5
-        # repo uses sha256 objects; fetching by github.sha fails, so fetch the ref by name
-        with:
-          ref: ${{ github.ref }}
+      # actions/checkout only creates sha1 repos and this repo uses sha256 objects.
+      - name: Checkout
+        working-directory: .
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            fetch -q --depth=1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
       - uses: actions/setup-node@v5
         with:
           node-version: lts/*
@@ -99,10 +113,17 @@ jobs:
           --health-cmd "pg_isready -U postgres"
           --health-interval 2s --health-timeout 5s --health-retries 30
     steps:
-      - uses: actions/checkout@v5
-        # repo uses sha256 objects; fetching by github.sha fails, so fetch the ref by name
-        with:
-          ref: ${{ github.ref }}
+      # actions/checkout only creates sha1 repos and this repo uses sha256 objects.
+      - name: Checkout
+        working-directory: .
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            fetch -q --depth=1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
       - name: Build image
         run: docker build -f Containerfile -t dentalicord:ci .
       - name: Create database roles
