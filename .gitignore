@@ -5,3 +5,14 @@ CLAUDE.md
 # Legacy workbooks may contain patient data
 *.xlsm
 *.xlsx
+
+# Build output
+/target/
+web/odontogram/node_modules/
+web/odontogram/dist/
+
+# Local configuration, data and keys (never commit)
+.env
+/data/
+*.key
+/keys/
