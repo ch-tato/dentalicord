@@ -32,6 +32,9 @@ jobs:
           --health-interval 2s --health-timeout 5s --health-retries 30
     steps:
       - uses: actions/checkout@v5
+        # repo uses sha256 objects; fetching by github.sha fails, so fetch the ref by name
+        with:
+          ref: ${{ github.ref }}
       - name: Install toolchain (from rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@v2
@@ -70,6 +73,9 @@ jobs:
         working-directory: web/odontogram
     steps:
       - uses: actions/checkout@v5
+        # repo uses sha256 objects; fetching by github.sha fails, so fetch the ref by name
+        with:
+          ref: ${{ github.ref }}
       - uses: actions/setup-node@v5
         with:
           node-version: lts/*
@@ -94,6 +100,9 @@ jobs:
           --health-interval 2s --health-timeout 5s --health-retries 30
     steps:
       - uses: actions/checkout@v5
+        # repo uses sha256 objects; fetching by github.sha fails, so fetch the ref by name
+        with:
+          ref: ${{ github.ref }}
       - name: Build image
         run: docker build -f Containerfile -t dentalicord:ci .
       - name: Create database roles
