@@ -92,3 +92,11 @@ pub fn sqlstate(err: &sqlx::Error) -> Option<String> {
         .and_then(|e| e.code())
         .map(|c| c.into_owned())
 }
+
+/// A fresh path for a key file in a unique temporary directory (not created).
+pub fn temp_key_path() -> std::path::PathBuf {
+    let n: u64 = rand::rng().random();
+    std::env::temp_dir()
+        .join(format!("dentalicord-test-{n:016x}"))
+        .join("field.keys")
+}

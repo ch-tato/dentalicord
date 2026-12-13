@@ -22,6 +22,9 @@ enum Command {
         /// Address to listen on.
         #[arg(long, env = "DENTALICORD_BIND", default_value = "127.0.0.1:8080")]
         bind: SocketAddr,
+        /// Field key file (D-050).
+        #[arg(long, env = "DENTALICORD_KEY_FILE")]
+        key_file: PathBuf,
     },
     /// Exit 0 if the server answers `GET /healthz` with 200 (container health check).
     Healthcheck {
@@ -46,6 +49,34 @@ enum OpsCommand {
     Migrate {
         #[arg(long, env = "DATABASE_OWNER_URL", hide_env_values = true)]
         owner_database_url: String,
+    },
+    /// Create a new field key file (mode 0600). Refuses to overwrite one.
+    GenKeys {
+        /// Field key file (D-050).
+        #[arg(long, env = "DENTALICORD_KEY_FILE")]
+        key_file: PathBuf,
+    },
+    /// Add a new key set, re-encrypt all encrypted fields and rebuild blind indexes.
+    RotateKeys {
+        #[arg(long, env = "DATABASE_OWNER_URL", hide_env_values = true)]
+        owner_database_url: String,
+        /// Field key file (D-050).
+        #[arg(long, env = "DENTALICORD_KEY_FILE")]
+        key_file: PathBuf,
+        /// Only redo the database step of a rotation that failed after writing the file.
+        #[arg(long)]
+        resume: bool,
+    },
+    /// Print the key escrow sheet to stdout (once per key set; audited).
+    EscrowPrint {
+        #[arg(long, env = "DATABASE_OWNER_URL", hide_env_values = true)]
+        owner_database_url: String,
+        /// Field key file (D-050).
+        #[arg(long, env = "DENTALICORD_KEY_FILE")]
+        key_file: PathBuf,
+        /// Reprint a sheet that was already printed.
+        #[arg(long)]
+        again: bool,
     },
 }
 
@@ -100,10 +131,39 @@ async fn main() -> ExitCode {
 
 async fn run(command: Command) -> anyhow::Result<()> {
     match command {
-        Command::Serve { database_url, bind } => dentalicord::web::serve(&database_url, bind).await,
+        Command::Serve {
+            database_url,
+            bind,
+            key_file,
+        } => dentalicord::web::serve(&database_url, bind, &key_file).await,
         Command::Ops(OpsCommand::Migrate { owner_database_url }) => {
             let applied = dentalicord::ops::migrate(&owner_database_url).await?;
             tracing::info!(applied, "migrations complete");
+            Ok(())
+        }
+        Command::Ops(OpsCommand::GenKeys { key_file }) => {
+            dentalicord::ops::gen_keys(&key_file)?;
+            tracing::info!(path = %key_file.display(), "field key file created; print the escrow sheet next");
+            Ok(())
+        }
+        Command::Ops(OpsCommand::RotateKeys {
+            owner_database_url,
+            key_file,
+            resume,
+        }) => {
+            let (key_id, rewritten) =
+                dentalicord::ops::rotate_keys(&owner_database_url, &key_file, resume).await?;
+            tracing::info!(key_id, rewritten, "keys rotated; print a new escrow sheet");
+            Ok(())
+        }
+        Command::Ops(OpsCommand::EscrowPrint {
+            owner_database_url,
+            key_file,
+            again,
+        }) => {
+            let sheet =
+                dentalicord::ops::escrow_print(&owner_database_url, &key_file, again).await?;
+            print!("{sheet}");
             Ok(())
         }
         Command::Dev(DevCommand::Synth {

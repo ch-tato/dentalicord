@@ -7,13 +7,18 @@ use axum::Router;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::get;
+use std::path::Path;
+use std::sync::Arc;
+
 use sqlx::PgPool;
 
+use crate::crypto::Keyring;
 use crate::db;
 
 #[derive(Clone)]
 pub struct AppState {
     pub db: PgPool,
+    pub keys: Arc<Keyring>,
 }
 
 /// All routes. `/healthz` is public by design: it reveals only up/down.
@@ -32,14 +37,16 @@ async fn healthz(State(state): State<AppState>) -> StatusCode {
     }
 }
 
-pub async fn serve(database_url: &str, bind: SocketAddr) -> anyhow::Result<()> {
+pub async fn serve(database_url: &str, bind: SocketAddr, key_file: &Path) -> anyhow::Result<()> {
+    // Refuse to start without field keys (D-050), before touching the network.
+    let keys = Arc::new(Keyring::load(key_file)?);
     let pool = db::app_pool_lazy(database_url)?;
     if let Err(err) = db::ping(&pool).await {
         tracing::warn!(error = %err, "database not reachable at start; /healthz reports 503 until it is");
     }
     let listener = tokio::net::TcpListener::bind(bind).await?;
     tracing::info!(addr = %listener.local_addr()?, "listening");
-    axum::serve(listener, router(AppState { db: pool }))
+    axum::serve(listener, router(AppState { db: pool, keys }))
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     Ok(())

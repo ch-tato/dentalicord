@@ -20,7 +20,11 @@ async fn get_healthz(state: AppState) -> StatusCode {
 async fn healthz_is_200_when_the_database_answers() {
     let db = TestDb::migrated().await;
     assert_eq!(
-        get_healthz(AppState { db: db.app.clone() }).await,
+        get_healthz(AppState {
+            db: db.app.clone(),
+            keys: std::sync::Arc::new(dentalicord::crypto::Keyring::generate())
+        })
+        .await,
         StatusCode::OK
     );
     db.drop().await;
@@ -31,7 +35,11 @@ async fn healthz_is_503_when_the_database_is_down() {
     // Nothing listens on port 1.
     let pool = dentalicord::db::app_pool_lazy("postgres://nobody:x@127.0.0.1:1/none").unwrap();
     assert_eq!(
-        get_healthz(AppState { db: pool }).await,
+        get_healthz(AppState {
+            db: pool,
+            keys: std::sync::Arc::new(dentalicord::crypto::Keyring::generate())
+        })
+        .await,
         StatusCode::SERVICE_UNAVAILABLE
     );
 }
@@ -41,7 +49,10 @@ async fn healthcheck_command_probes_a_running_server() {
     let db = TestDb::migrated().await;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap().to_string();
-    let app = router(AppState { db: db.app.clone() });
+    let app = router(AppState {
+        db: db.app.clone(),
+        keys: std::sync::Arc::new(dentalicord::crypto::Keyring::generate()),
+    });
     let server = tokio::spawn(async move { axum::serve(listener, app).await });
 
     dentalicord::healthcheck::check(&addr).await.unwrap();
