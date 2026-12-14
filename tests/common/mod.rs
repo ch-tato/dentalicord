@@ -264,3 +264,138 @@ pub async fn add_user(
     .unwrap()
     .unwrap()
 }
+
+/// A tiny synthetic region tree (codes under the unused province `99`).
+pub const VILLAGE: &str = "99.01.01.2001";
+
+pub async fn add_regions(db: &TestDb) {
+    sqlx::query(
+        "INSERT INTO region (code, name, level, parent_code, dataset_version) VALUES
+           ('99', 'Provinsi Uji', 'province', NULL, 'test'),
+           ('99.01', 'Kabupaten Uji', 'regency', '99', 'test'),
+           ('99.01.01', 'Kecamatan Uji', 'district', '99.01', 'test'),
+           ('99.01.01.2001', 'Desa Uji Satu', 'village', '99.01.01', 'test'),
+           ('99.01.01.2002', 'Desa Uji Dua', 'village', '99.01.01', 'test')",
+    )
+    .execute(&db.owner)
+    .await
+    .unwrap();
+}
+
+/// A valid registration form from a synthetic patient.
+pub fn form_from(
+    p: &dentalicord::dev::synth::Patient,
+) -> dentalicord::patients::identity::IdentityForm {
+    use dentalicord::dev::synth::{Insurance, Sex};
+    dentalicord::patients::identity::IdentityForm {
+        nik: p.nik.clone().unwrap_or_default(),
+        parent_nik: p.parent_nik.clone().unwrap_or_default(),
+        parent_rel: p.parent_nik_relationship.unwrap_or_default().to_owned(),
+        bpjs_no: p.bpjs_no.clone().unwrap_or_default(),
+        pronoun: p.pronoun.to_owned(),
+        full_name: p.full_name.clone(),
+        sex: match p.sex {
+            Sex::Male => "L",
+            Sex::Female => "P",
+        }
+        .to_owned(),
+        insurance: match p.insurance_status {
+            Insurance::Bpjs => "BPJS",
+            Insurance::General => "UMUM",
+        }
+        .to_owned(),
+        dob: p.dob.to_string(),
+        dob_is_estimated: p.dob_is_estimated.then(|| "on".to_owned()),
+        occupation: p.occupation.to_owned(),
+        addr_street: p.address_street.clone(),
+        addr_village_code: VILLAGE.to_owned(),
+        head_of_family_name: p.head_of_family_name.clone(),
+        head_of_family_occupation: p.head_of_family_occupation.to_owned(),
+        phone: p.phone.clone(),
+        emergency_name: p.emergency_contact_name.clone(),
+        emergency_relationship: p.emergency_contact_relationship.to_owned(),
+        emergency_phone: p.emergency_contact_phone.clone(),
+        ..Default::default()
+    }
+}
+
+/// The form as `(name, value)` pairs for an HTTP POST.
+pub fn form_fields(
+    f: &dentalicord::patients::identity::IdentityForm,
+) -> Vec<(&'static str, String)> {
+    let mut v = vec![
+        ("nik", f.nik.clone()),
+        ("parent_nik", f.parent_nik.clone()),
+        ("parent_rel", f.parent_rel.clone()),
+        ("bpjs_no", f.bpjs_no.clone()),
+        ("bpjs_faskes_name", f.bpjs_faskes_name.clone()),
+        ("pronoun", f.pronoun.clone()),
+        ("full_name", f.full_name.clone()),
+        ("sex", f.sex.clone()),
+        ("insurance", f.insurance.clone()),
+        ("dob", f.dob.clone()),
+        ("age_years", f.age_years.clone()),
+        ("occupation", f.occupation.clone()),
+        ("addr_street", f.addr_street.clone()),
+        ("addr_rt", f.addr_rt.clone()),
+        ("addr_rw", f.addr_rw.clone()),
+        ("province", "99".to_owned()),
+        ("regency", "99.01".to_owned()),
+        ("district", "99.01.01".to_owned()),
+        ("addr_village_code", f.addr_village_code.clone()),
+        ("addr_postal_code", f.addr_postal_code.clone()),
+        ("head_of_family_name", f.head_of_family_name.clone()),
+        (
+            "head_of_family_occupation",
+            f.head_of_family_occupation.clone(),
+        ),
+        ("phone", f.phone.clone()),
+        ("emergency_name", f.emergency_name.clone()),
+        ("emergency_relationship", f.emergency_relationship.clone()),
+        ("emergency_phone", f.emergency_phone.clone()),
+    ];
+    if f.dob_is_estimated.is_some() {
+        v.push(("dob_is_estimated", "on".to_owned()));
+    }
+    v
+}
+
+pub async fn user(db: &TestDb, id: i64) -> dentalicord::auth::User {
+    dentalicord::auth::users::by_id(&db.app, id)
+        .await
+        .unwrap()
+        .unwrap()
+}
+
+/// An Admin with 2FA already on, logged in through the second factor.
+pub async fn admin_client(
+    db: &TestDb,
+    st: &dentalicord::web::AppState,
+    username: &str,
+    password: &str,
+) -> (Client, i64) {
+    use dentalicord::auth::{Role, totp, users};
+    let id = add_user(db, username, Role::Admin, password, false).await;
+    users::begin_totp_enrolment(&st.db, &st.keys, id)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE app_user SET totp_enabled = true WHERE id = $1")
+        .bind(id)
+        .execute(&db.owner)
+        .await
+        .unwrap();
+    let secret = users::totp_secret(&st.db, &st.keys, id)
+        .await
+        .unwrap()
+        .unwrap();
+    let mut c = Client::new(st.clone());
+    assert!(c.login(username, password).await.redirects_to("/login/2fa"));
+    let code = totp::current_code(&secret, users::unix_now()).unwrap();
+    assert!(
+        c.post("/login/2fa", &[("code", &code)])
+            .await
+            .redirects_to("/")
+    );
+    c.get("/").await;
+    (c, id)
+}

@@ -1,0 +1,13 @@
+2301 Test extraction
+2309 Test other extraction
+2320 Test restoration
+2470 Test orthodontic
+9654 Test scaling
+8931 Test examination
+8711 Test full-mouth x-ray
+8712 Test other x-ray
+9997 Test denture fitting
+9735 Test prosthesis removal
+9355 Test wiring
+0001 Test other chapter
+966 Test short code

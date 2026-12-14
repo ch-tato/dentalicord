@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic ICD-10 ClaML sample for tests: codes only, titles invented. -->
+<ClaML version="2.0.0">
+  <Class code="X" kind="chapter"><Rubric kind="preferred"><Label xml:lang="en">Test chapter X</Label></Rubric></Class>
+  <Class code="XI" kind="chapter"><Rubric kind="preferred"><Label xml:lang="en">Test chapter XI</Label></Rubric></Class>
+  <Class code="XIX" kind="chapter"><Rubric kind="preferred"><Label xml:lang="en">Test chapter XIX</Label></Rubric></Class>
+  <Class code="XXI" kind="chapter"><Rubric kind="preferred"><Label xml:lang="en">Test chapter XXI</Label></Rubric></Class>
+  <Class code="K00" kind="category"><SuperClass code="XI"/><Rubric kind="preferred"><Label xml:lang="en">Test title K00 &amp; more</Label></Rubric></Class>
+  <Class code="K01" kind="category"><SuperClass code="XI"/><Rubric kind="preferred"><Label xml:lang="en">Test title K01 &amp; more</Label></Rubric></Class>
+  <Class code="K02" kind="category"><SuperClass code="XI"/><SubClass code="K02.1"/><SubClass code="K02.9"/><Rubric kind="preferred"><Label xml:lang="en">Test title K02 &amp; more</Label></Rubric></Class>
+  <Class code="K02.1" kind="category"><SuperClass code="K02"/><Rubric kind="preferred"><Label xml:lang="en">Test title K02.1 &amp; more</Label></Rubric></Class>
+  <Class code="K02.9" kind="category"><SuperClass code="K02"/><Rubric kind="preferred"><Label xml:lang="en">Test title K02.9 &amp; more</Label></Rubric></Class>
+  <Class code="K03" kind="category"><SuperClass code="XI"/><Rubric kind="preferred"><Label xml:lang="en">Test title K03 &amp; more</Label></Rubric></Class>
+  <Class code="K04" kind="category"><SuperClass code="XI"/><Rubric kind="preferred"><Label xml:lang="en">Test title K04 &amp; more</Label></Rubric></Class>
+  <Class code="K05" kind="category"><SuperClass code="XI"/><Rubric kind="preferred"><Label xml:lang="en">Test title K05 &amp; more</Label></Rubric></Class>
+  <Class code="K06" kind="category"><SuperClass code="XI"/><Rubric kind="preferred"><Label xml:lang="en">Test title K06 &amp; more</Label></Rubric></Class>
+  <Class code="K07" kind="category"><SuperClass code="XI"/><Rubric kind="preferred"><Label xml:lang="en">Test title K07 &amp; more</Label></Rubric></Class>
+  <Class code="K08" kind="category"><SuperClass code="XI"/><Rubric kind="preferred"><Label xml:lang="en">Test title K08 &amp; more</Label></Rubric></Class>
+  <Class code="K09" kind="category"><SuperClass code="XI"/><Rubric kind="preferred"><Label xml:lang="en">Test title K09 &amp; more</Label></Rubric></Class>
+  <Class code="K10" kind="category"><SuperClass code="XI"/><Rubric kind="preferred"><Label xml:lang="en">Test title K10 &amp; more</Label></Rubric></Class>
+  <Class code="K11" kind="category"><SuperClass code="XI"/><Rubric kind="preferred"><Label xml:lang="en">Test title K11 &amp; more</Label></Rubric></Class>
+  <Class code="K12" kind="category"><SuperClass code="XI"/><Rubric kind="preferred"><Label xml:lang="en">Test title K12 &amp; more</Label></Rubric></Class>
+  <Class code="K13" kind="category"><SuperClass code="XI"/><Rubric kind="preferred"><Label xml:lang="en">Test title K13 &amp; more</Label></Rubric></Class>
+  <Class code="K14" kind="category"><SuperClass code="XI"/><Rubric kind="preferred"><Label xml:lang="en">Test title K14 &amp; more</Label></Rubric></Class>
+  <Class code="S02.5" kind="category"><SuperClass code="XIX"/><Rubric kind="preferred"><Label xml:lang="en">Test title S02.5 &amp; more</Label></Rubric></Class>
+  <Class code="S03.2" kind="category"><SuperClass code="XIX"/><Rubric kind="preferred"><Label xml:lang="en">Test title S03.2 &amp; more</Label></Rubric></Class>
+  <Class code="Z01.2" kind="category"><SuperClass code="XXI"/><Rubric kind="preferred"><Label xml:lang="en">Test title Z01.2 &amp; more</Label></Rubric></Class>
+  <Class code="Z46.3" kind="category"><SuperClass code="XXI"/><Rubric kind="preferred"><Label xml:lang="en">Test title Z46.3 &amp; more</Label></Rubric></Class>
+  <Class code="Z46.4" kind="category"><SuperClass code="XXI"/><Rubric kind="preferred"><Label xml:lang="en">Test title Z46.4 &amp; more</Label></Rubric></Class>
+  <Class code="J06.9" kind="category"><SuperClass code="X"/><Rubric kind="preferred"><Label xml:lang="en">Test title J06.9 &amp; more</Label></Rubric></Class>
+</ClaML>
