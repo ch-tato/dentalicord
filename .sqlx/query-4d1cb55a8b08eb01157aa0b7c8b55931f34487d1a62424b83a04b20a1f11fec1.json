@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE job SET status = 'dead', finished_at = now(), locked_until = NULL,\n                              last_error_kind = $2\n                       WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4d1cb55a8b08eb01157aa0b7c8b55931f34487d1a62424b83a04b20a1f11fec1"
+}

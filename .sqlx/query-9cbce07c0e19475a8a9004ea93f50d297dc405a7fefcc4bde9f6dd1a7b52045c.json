@@ -1,0 +1,180 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.mfa_passed, s.csrf_token, s.last_seen_at, s.expires_at,\n                  u.id, u.username, u.display_name, u.role AS \"role: Role\",\n                  u.must_change_password, u.totp_enabled, u.locale AS \"locale: Locale\",\n                  u.is_active\n           FROM session s JOIN app_user u ON u.id = s.user_id\n           WHERE s.token_hash = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "mfa_passed",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "session",
+            "name": "mfa_passed"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "csrf_token",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "session",
+            "name": "csrf_token"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "last_seen_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "session",
+            "name": "last_seen_at"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "expires_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "session",
+            "name": "expires_at"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "username",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "display_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "role: Role",
+        "type_info": {
+          "Custom": {
+            "name": "user_role",
+            "kind": {
+              "Enum": [
+                "admin",
+                "assistant"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "role"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "must_change_password",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "must_change_password"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "totp_enabled",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "totp_enabled"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "locale: Locale",
+        "type_info": {
+          "Custom": {
+            "name": "ui_locale",
+            "kind": {
+              "Enum": [
+                "id",
+                "en"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "locale"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "is_active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "is_active"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "9cbce07c0e19475a8a9004ea93f50d297dc405a7fefcc4bde9f6dd1a7b52045c"
+}

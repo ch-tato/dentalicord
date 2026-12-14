@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO job (kind, run_at, dedupe_key) VALUES ($1, $2, $3)\n               ON CONFLICT (dedupe_key) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamptz",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b1c56276a68a8083dfd7a51d17af65df216a65500af09c7e3375a0fa0a5877b4"
+}

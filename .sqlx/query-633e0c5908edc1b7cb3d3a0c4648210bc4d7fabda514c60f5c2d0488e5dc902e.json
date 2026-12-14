@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE app_user SET totp_last_step = $2\n           WHERE id = $1 AND (totp_last_step IS NULL OR totp_last_step < $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "633e0c5908edc1b7cb3d3a0c4648210bc4d7fabda514c60f5c2d0488e5dc902e"
+}

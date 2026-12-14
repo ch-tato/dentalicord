@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT totp_secret_enc, totp_last_step, recovery_codes,\n                  COALESCE(locked_until > now(), false) AS \"locked!\"\n           FROM app_user WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "totp_secret_enc",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "totp_secret_enc"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "totp_last_step",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "totp_last_step"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "recovery_codes",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "recovery_codes"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "locked!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "49f34cf7928f51527fd3ad1e69468e8516beb86742d20e4118ac67840930a9ac"
+}

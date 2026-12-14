@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE job SET status = 'pending', run_at = $2, locked_until = NULL,\n                              last_error_kind = $3\n                       WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Timestamptz",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5364725720b236619b4e86e6949080921be2cdd5e92fb04984a2afc99f0b2653"
+}

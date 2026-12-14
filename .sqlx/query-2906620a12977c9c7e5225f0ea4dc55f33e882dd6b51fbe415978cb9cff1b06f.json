@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE app_user SET recovery_codes = recovery_codes - $2::int\n                   WHERE id = $1 AND recovery_codes ->> $2::int = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int4",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2906620a12977c9c7e5225f0ea4dc55f33e882dd6b51fbe415978cb9cff1b06f"
+}

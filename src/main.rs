@@ -78,6 +78,24 @@ enum OpsCommand {
         #[arg(long)]
         again: bool,
     },
+    /// Create an Admin account; asks for the password twice (hidden input).
+    CreateAdmin {
+        #[arg(long, env = "DATABASE_OWNER_URL", hide_env_values = true)]
+        owner_database_url: String,
+        /// Login name: 3–32 of a-z, 0-9, '.', '_', '-'.
+        #[arg(long)]
+        username: String,
+        /// Full name shown in the app and the audit log.
+        #[arg(long)]
+        display_name: String,
+    },
+    /// Turn 2FA off for a user and end their sessions (lost phone and recovery codes).
+    #[command(name = "reset-2fa")]
+    Reset2fa {
+        #[arg(long, env = "DATABASE_OWNER_URL", hide_env_values = true)]
+        owner_database_url: String,
+        username: String,
+    },
 }
 
 #[derive(Subcommand)]
@@ -164,6 +182,35 @@ async fn run(command: Command) -> anyhow::Result<()> {
             let sheet =
                 dentalicord::ops::escrow_print(&owner_database_url, &key_file, again).await?;
             print!("{sheet}");
+            Ok(())
+        }
+        Command::Ops(OpsCommand::CreateAdmin {
+            owner_database_url,
+            username,
+            display_name,
+        }) => {
+            let password = zeroize::Zeroizing::new(rpassword::prompt_password("Password: ")?);
+            let again = zeroize::Zeroizing::new(rpassword::prompt_password("Repeat password: ")?);
+            anyhow::ensure!(*password == *again, "the passwords do not match");
+            let id = dentalicord::ops::create_admin(
+                &owner_database_url,
+                &username,
+                &display_name,
+                &password,
+            )
+            .await?;
+            tracing::info!(
+                user_id = id,
+                "admin created; 2FA enrolment is required at first login"
+            );
+            Ok(())
+        }
+        Command::Ops(OpsCommand::Reset2fa {
+            owner_database_url,
+            username,
+        }) => {
+            dentalicord::ops::reset_2fa(&owner_database_url, &username).await?;
+            tracing::info!("2FA reset; the user's sessions were ended");
             Ok(())
         }
         Command::Dev(DevCommand::Synth {

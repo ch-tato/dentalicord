@@ -110,3 +110,70 @@ pub async fn escrow_print(
     pool.close().await;
     Ok(keyring.escrow_sheet())
 }
+
+/// Creates an Admin account (audited, actor none). The password is the one the
+/// operator typed, so no change is forced at first login; 2FA enrolment is.
+pub async fn create_admin(
+    owner_database_url: &str,
+    username: &str,
+    display_name: &str,
+    password: &str,
+) -> anyhow::Result<i64> {
+    use crate::auth::{ClientInfo, Role, users};
+
+    let pool = PgPoolOptions::new()
+        .max_connections(1)
+        .connect(owner_database_url)
+        .await?;
+    let mut conn = pool.acquire().await?;
+    let created = users::create(
+        &mut conn,
+        None,
+        &ClientInfo::default(),
+        &users::NewUser {
+            username,
+            display_name,
+            role: Role::Admin,
+            password,
+            must_change_password: false,
+        },
+    )
+    .await?;
+    drop(conn);
+    pool.close().await;
+    created.map_err(|e| anyhow::anyhow!("cannot create the admin: {e:?}"))
+}
+
+/// Turns 2FA off for a user who lost their authenticator and recovery codes, and ends
+/// their sessions. An Admin must enrol again at next login. Audited.
+pub async fn reset_2fa(owner_database_url: &str, username: &str) -> anyhow::Result<()> {
+    use crate::audit::{self, AuditAction, AuditEntry};
+    use crate::auth::{session, users};
+
+    let pool = PgPoolOptions::new()
+        .max_connections(1)
+        .connect(owner_database_url)
+        .await?;
+    let mut tx = pool.begin().await?;
+    let id: Option<i64> = sqlx::query_scalar!(
+        "SELECT id FROM app_user WHERE username = $1 FOR UPDATE",
+        users::normalize_username(username)
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
+    let id = id.ok_or_else(|| anyhow::anyhow!("no user named {username:?}"))?;
+    users::clear_totp(&mut tx, id).await?;
+    session::delete_for_user(&mut tx, id, None).await?;
+    let mut e = AuditEntry::new(AuditAction::Update)
+        .entity("app_user", Some(id))
+        .reason("ops reset-2fa");
+    e.changed_fields = Some(
+        ["totp_secret_enc", "totp_enabled", "recovery_codes"]
+            .map(String::from)
+            .to_vec(),
+    );
+    audit::record(&mut tx, &e).await?;
+    tx.commit().await?;
+    pool.close().await;
+    Ok(())
+}

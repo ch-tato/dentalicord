@@ -370,7 +370,12 @@ impl EncryptedColumn {
 }
 
 /// Every encrypted column in the schema. Add each new one here in the same change.
-pub const ENCRYPTED_COLUMNS: &[EncryptedColumn] = &[];
+pub const ENCRYPTED_COLUMNS: &[EncryptedColumn] = &[EncryptedColumn {
+    table: "app_user",
+    id_column: "id",
+    enc_column: "totp_secret_enc",
+    blind_index: None,
+}];
 
 /// Re-encrypts every value in `columns` with the keyring's current key and rebuilds
 /// the blind indexes, in the caller's transaction. Returns the number of values rewritten.

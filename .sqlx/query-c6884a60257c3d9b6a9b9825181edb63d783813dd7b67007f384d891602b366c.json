@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE app_user SET totp_secret_enc = COALESCE(totp_secret_enc, $2)\n           WHERE id = $1 AND NOT totp_enabled\n           RETURNING totp_secret_enc",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "totp_secret_enc",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "totp_secret_enc"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Bytea"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "c6884a60257c3d9b6a9b9825181edb63d783813dd7b67007f384d891602b366c"
+}

@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE app_user SET locale = $2 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        {
+          "Custom": {
+            "name": "ui_locale",
+            "kind": {
+              "Enum": [
+                "id",
+                "en"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "70c5fae24fad7fe19a26b47d24da0b865762d744c7bfdb430628a3587814f23b"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE app_user SET password_hash = $2, must_change_password = true,\n                  failed_logins = 0, locked_until = NULL\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0de0bf2acb46d2e345187a9c3b8d23750d51e42cdfdb55e343e05ff64b1f0e78"
+}

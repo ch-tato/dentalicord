@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE app_user SET failed_logins = 0, locked_until = NULL, last_login_at = now()\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9a155b4453e38c137b220035cb44e6e913703e47a76c2b27936d679d60fdb915"
+}
