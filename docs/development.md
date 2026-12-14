@@ -31,6 +31,8 @@ The database container is managed with `scripts/dev-db.sh up | down | reset | ps
 | Create an Admin account (asks for the password) | `cargo run -- ops create-admin --username drg.demo --display-name "drg. Demo"` |
 | Turn off 2FA for a user who lost their phone and recovery codes | `cargo run -- ops reset-2fa drg.demo` |
 | Synthetic test data | `cargo run -- dev synth` (writes `data/synthetic.json`) |
+| Load reference data (see below) | `cargo run -- ops load-ref <icd10\|icd9cm\|regions\|odontogram> --file data/ref/… [--version …]` |
+| Check the old patient register without importing | `cargo run -- import workbook --dry-run <file.xlsm>` (report in `data/import/`) |
 | Container image | `podman build -t dentalicord -f Containerfile .` |
 
 ## First login
@@ -38,6 +40,19 @@ The database container is managed with `scripts/dev-db.sh up | down | reset | ps
 Create an Admin with `ops create-admin`, then open `http://127.0.0.1:8080` and log in. An Admin must set up two-step verification (an authenticator app such as Aegis or Google Authenticator) before any other page opens, and gets 10 one-time recovery codes. The Admin creates Assistant accounts under **Users** with a temporary password, which the Assistant changes at first login.
 
 Sessions end after 15 minutes without activity and after 12 hours in any case. Five wrong passwords or codes in a row lock the account for 15 minutes. The session cookie is marked `Secure`; browsers accept it on `http://127.0.0.1` and `http://localhost`, but over plain HTTP from another machine you need HTTPS.
+
+## Reference data
+
+The code lists are not in git. Put the source files in `data/ref/` and load each once; loading the same file again changes nothing, and the loaded versions are shown on **Settings**.
+
+| Kind | Source file | Command |
+| --- | --- | --- |
+| ICD-10 | WHO ICD-10 2019 ClaML XML (download it yourself from WHO; it needs their licence acceptance) | `ops load-ref icd10 --file data/ref/icd102019en.xml` |
+| ICD-9-CM | CMS ICD-9-CM v32 descriptions zip | `ops load-ref icd9cm --file data/ref/icd-9-cm-v32-master-descriptions.zip` |
+| Regions | `db/wilayah.sql` from `cahyadsn/wilayah` (MIT) | `ops load-ref regions --file data/ref/wilayah.sql --version cahyadsn/wilayah@<commit>` |
+| Odontogram codes | built in | `ops load-ref odontogram` |
+
+A load fails, and writes nothing, if a code on the dental shortlist is missing from the file.
 
 ## Database roles
 
