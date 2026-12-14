@@ -9,12 +9,17 @@ description = "Electronic medical records for a solo dental practice"
 [dependencies]
 aes-gcm = { version = "0.11.1", features = ["zeroize"] }
 anyhow = "1.0.105"
-axum = "0.8.9"
+argon2 = "0.6.0"
+askama = "0.16.1"
+axum = { version = "0.8.9", features = ["macros"] }
 base64 = "0.22.1"
 clap = { version = "4.6.10", features = ["derive", "env"] }
 dotenvy = "0.15.7"
+fluent-templates = "0.15.1"
+form_urlencoded = "1.2.3"
 hmac = "0.13.0"
 rand = "0.10.5"
+rpassword = "7.5.5"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 sha2 = "0.11.3"
@@ -22,6 +27,7 @@ sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio
 time = { version = "0.3.55", features = ["serde", "macros", "formatting", "parsing"] }
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net", "io-util", "signal", "time"] }
 toml = "1.2.3"
+totp-rs = { version = "6.0.0", features = ["qr", "gen_secret"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["json", "env-filter"] }
 zeroize = { version = "1.9.2", features = ["derive"] }
@@ -40,3 +46,9 @@ unwrap_used = "warn"
 [profile.release]
 strip = true
 lto = "thin"
+
+# Argon2 is unusably slow unoptimised; tests and dev builds hash passwords too.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
