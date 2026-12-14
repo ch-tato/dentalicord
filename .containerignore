@@ -4,3 +4,7 @@
 !.sqlx/
 !migrations/
 !src/
+!templates/
+!locales/
+!assets/
+!web/static/

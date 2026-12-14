@@ -6,6 +6,11 @@ COPY Cargo.toml Cargo.lock ./
 COPY .sqlx .sqlx
 COPY migrations migrations
 COPY src src
+# Embedded at compile time: templates, translations, password list, static files.
+COPY templates templates
+COPY locales locales
+COPY assets assets
+COPY web/static web/static
 # Queries are checked against the committed .sqlx cache; no database at build time.
 ENV SQLX_OFFLINE=true
 RUN cargo build --release --locked
