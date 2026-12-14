@@ -4,5 +4,10 @@
 <section class="card">
   {% if let Some(nav) = l.nav %}<h1>{{ l.t1("home-welcome", "name", nav.display_name) }}</h1>{% endif %}
   <p class="muted">{{ l.t("home-intro") }}</p>
+  <p class="row">
+    <a class="button" href="/queue">{{ l.t("nav-queue") }}</a>
+    <a class="button" href="/patients">{{ l.t("pt-search-title") }}</a>
+    <a class="button" href="/patients/new">{{ l.t("pt-new-title") }}</a>
+  </p>
 </section>
 {% endblock %}

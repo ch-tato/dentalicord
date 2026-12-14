@@ -14,8 +14,13 @@
     {% if let Some(nav) = l.nav %}
     <nav>
       {% if nav.full %}
-      <a href="/">{{ l.t("nav-home") }}</a>
-      {% if nav.is_admin %}<a href="/users">{{ l.t("nav-users") }}</a>{% endif %}
+      <a href="/queue">{{ l.t("nav-queue") }}</a>
+      <a href="/patients">{{ l.t("nav-patients") }}</a>
+      {% if nav.is_admin %}
+      <a href="/corrections">{{ l.t("nav-corrections") }}</a>
+      <a href="/settings">{{ l.t("nav-settings") }}</a>
+      <a href="/users">{{ l.t("nav-users") }}</a>
+      {% endif %}
       <a href="/account">{{ l.t("nav-account") }}</a>
       {% endif %}
       <span class="who">{{ nav.display_name }}</span>

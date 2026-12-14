@@ -3,6 +3,9 @@
 mod account;
 pub mod guard;
 mod login;
+pub mod patients;
+mod queue;
+mod settings;
 mod users;
 
 use std::net::SocketAddr;
@@ -121,7 +124,117 @@ pub fn routes() -> Vec<RouteDef> {
             Admin,
             post(users::password_submit),
         ),
+        r(M::GET, "/patients", User, get(patients::list)),
+        r(M::POST, "/patients", User, post(patients::create)),
+        // Search terms travel in the body: a NIK, BPJS or phone number must not end up in
+        // a URL (browser history, proxy logs; D-050).
+        r(M::POST, "/patients/search", User, post(patients::search)),
+        r(M::POST, "/patients/results", User, post(patients::results)),
+        r(M::GET, "/patients/new", User, get(patients::new_page)),
+        r(M::GET, "/patients/{id}", User, get(patients::overview)),
+        r(
+            M::GET,
+            "/patients/{id}/edit",
+            User,
+            get(patients::edit_page),
+        ),
+        r(
+            M::POST,
+            "/patients/{id}/edit",
+            User,
+            post(patients::edit_submit),
+        ),
+        r(
+            M::GET,
+            "/patients/{id}/versions",
+            Admin,
+            get(patients::versions),
+        ),
+        r(
+            M::GET,
+            "/patients/{id}/versions/{vid}",
+            Admin,
+            get(patients::version),
+        ),
+        r(
+            M::POST,
+            "/patients/{id}/allergies",
+            Admin,
+            post(patients::allergy_add),
+        ),
+        r(
+            M::POST,
+            "/patients/{id}/allergies/{aid}/end",
+            Admin,
+            post(patients::allergy_end),
+        ),
+        r(
+            M::POST,
+            "/patients/{id}/allergy-status",
+            Admin,
+            post(patients::allergy_status),
+        ),
+        r(
+            M::POST,
+            "/patients/{id}/archive",
+            Admin,
+            post(patients::archive),
+        ),
+        r(
+            M::POST,
+            "/patients/{id}/restore",
+            Admin,
+            post(patients::restore),
+        ),
+        r(
+            M::POST,
+            "/patients/{id}/merge",
+            Admin,
+            post(patients::merge),
+        ),
+        r(M::GET, "/corrections", Admin, get(patients::corrections)),
+        r(
+            M::GET,
+            "/corrections/{id}",
+            Admin,
+            get(patients::correction),
+        ),
+        r(
+            M::POST,
+            "/corrections/{id}",
+            Admin,
+            post(patients::decide_correction),
+        ),
+        r(
+            M::GET,
+            "/regions/{level}",
+            User,
+            get(patients::region_options),
+        ),
+        r(M::GET, "/privacy", User, get(patients::privacy)),
+        r(M::GET, "/queue", User, get(queue::page)),
+        r(M::GET, "/queue/table", User, get(queue::table)),
+        r(M::POST, "/queue", User, post(queue::add)),
+        r(M::POST, "/queue/{id}", User, post(queue::act)),
+        r(M::GET, "/settings", Admin, get(settings::page)),
+        r(M::POST, "/settings", Admin, post(settings::save)),
     ]
+}
+
+/// The practice-local (WIB) date of an instant.
+pub fn local_date(at: time::OffsetDateTime) -> time::Date {
+    at.to_offset(crate::jobs::WIB).date()
+}
+
+/// `dd/mm/yyyy hh:mm` in practice-local time (WIB).
+pub fn local_time_text(at: time::OffsetDateTime) -> String {
+    let l = at.to_offset(crate::jobs::WIB);
+    format!(
+        "{} {:02}:{:02}",
+        patients::date_text(l.date()),
+        l.hour(),
+        l.minute()
+    )
 }
 
 /// All routes, each behind its access guard, plus security headers on every response.

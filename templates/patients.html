@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ l.t("pt-search-title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="row spread">
+    <h1>{{ l.t("pt-search-title") }}</h1>
+    <a class="button" href="/patients/new">{{ l.t("pt-new-title") }}</a>
+  </div>
+  <form method="post" action="/patients/search" role="search">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <label for="q">{{ l.t("pt-search-label") }}</label>
+    <div class="row">
+      <input id="q" name="q" type="search" value="{{ q }}" autocomplete="off" autofocus
+             aria-describedby="q-help"
+             hx-post="/patients/results" hx-trigger="input changed delay:300ms, search"
+             hx-target="#results" hx-include="closest form">
+      <button type="submit">{{ l.t("pt-search-button") }}</button>
+    </div>
+    <p id="q-help" class="muted">{{ l.t("pt-search-help") }}</p>
+    {% if is_admin %}
+    <label class="check"><input type="checkbox" name="archived" value="1"{% if archived %} checked{% endif %}
+      hx-post="/patients/results" hx-target="#results" hx-include="closest form"> {{ l.t("pt-search-archived") }}</label>
+    {% endif %}
+  </form>
+</section>
+<section class="card" id="results" aria-live="polite">
+  {% include "patient_results.html" %}
+</section>
+{% endblock %}

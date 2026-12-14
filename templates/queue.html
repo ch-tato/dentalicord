@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ l.t("queue-title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="row spread">
+    <h1>{{ l.t("queue-title") }} · {{ date }}</h1>
+    <a class="button" href="/patients">{{ l.t("queue-add-patient") }}</a>
+  </div>
+  {% if !msg.is_empty() %}<p class="{% if msg_ok %}ok{% else %}error{% endif %}" role="status">{{ msg }}</p>{% endif %}
+  <div id="queue-table" hx-get="/queue/table" hx-trigger="every 15s" hx-swap="innerHTML">
+    {% include "queue_table.html" %}
+  </div>
+</section>
+{% endblock %}

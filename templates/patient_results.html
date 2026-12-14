@@ -1,0 +1,31 @@
+{% if hits.is_empty() %}
+<p class="muted">{% if q.is_empty() %}{{ l.t("pt-search-empty") }}{% else %}{{ l.t("pt-search-none") }}{% endif %}</p>
+{% else %}
+{% if q.is_empty() %}<h2>{{ l.t("pt-search-recent") }}</h2>{% endif %}
+<table>
+  <thead>
+    <tr>
+      <th>{{ l.t("pt-no") }}</th>
+      <th>{{ l.t("pt-full-name") }}</th>
+      <th>{{ l.t("pt-dob") }}</th>
+      <th>{{ l.t("pt-sex") }}</th>
+      <th>{{ l.t("pt-insurance") }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for h in hits %}
+    <tr{% if h.archived %} class="inactive"{% endif %}>
+      <td><a href="/patients/{{ h.id }}">{{ h.patient_no }}</a></td>
+      <td>
+        <a href="/patients/{{ h.id }}">{{ h.name }}</a>
+        {% if h.needs_completion %}<span class="badge warn">{{ l.t("pt-needs-completion") }}</span>{% endif %}
+        {% if h.archived %}<span class="badge">{{ l.t("pt-archived") }}</span>{% endif %}
+      </td>
+      <td>{% if h.estimated %}≈ {% endif %}{{ h.dob }} <span class="muted">{{ h.age }}</span></td>
+      <td>{% if !h.sex_id.is_empty() %}{{ l.t(h.sex_id) }}{% endif %}</td>
+      <td>{{ h.insurance }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}

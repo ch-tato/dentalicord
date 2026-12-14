@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ l.t("corr-title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ l.t("corr-title") }}</h1>
+  <p class="muted">{{ l.t("corr-help") }}</p>
+  {% if !msg.is_empty() %}<p class="notice" role="status">{{ msg }}</p>{% endif %}
+  {% if rows.is_empty() %}
+  <p class="muted">{{ l.t("corr-none") }}</p>
+  {% else %}
+  <table>
+    <thead>
+      <tr>
+        <th>{{ l.t("pt-no") }}</th>
+        <th>{{ l.t("pt-full-name") }}</th>
+        <th>{{ l.t("corr-fields") }}</th>
+        <th>{{ l.t("pt-reason") }}</th>
+        <th>{{ l.t("corr-requested") }}</th>
+        <th><span class="visually-hidden">{{ l.t("users-actions") }}</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><a href="/patients/{{ r.patient_id }}">{{ r.patient_no }}</a></td>
+        <td>{{ r.full_name }}</td>
+        <td>{% for f in r.fields %}{% if !loop.first %}, {% endif %}{{ l.t(f) }}{% endfor %}</td>
+        <td>{{ r.reason }}</td>
+        <td>{{ r.at }} · {{ r.by }}</td>
+        <td><a href="/corrections/{{ r.id }}">{{ l.t("corr-review") }}</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endblock %}

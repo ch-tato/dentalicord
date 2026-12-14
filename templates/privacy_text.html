@@ -1,0 +1,17 @@
+<div class="privacy">
+  <h2>{{ l.t("privacy-title") }}</h2>
+  <p>{{ l.t("privacy-intro") }}</p>
+  <h3>{{ l.t("privacy-purpose-title") }}</h3>
+  <p>{{ l.t("privacy-purpose") }}</p>
+  <h3>{{ l.t("privacy-basis-title") }}</h3>
+  <p>{{ l.t("privacy-basis") }}</p>
+  <h3>{{ l.t("privacy-access-title") }}</h3>
+  <p>{{ l.t("privacy-access") }}</p>
+  <h3>{{ l.t("privacy-retention-title") }}</h3>
+  <p>{{ l.t("privacy-retention") }}</p>
+  <h3>{{ l.t("privacy-rights-title") }}</h3>
+  <p>{{ l.t("privacy-rights") }}</p>
+  <h3>{{ l.t("privacy-contact-title") }}</h3>
+  <p>{% if privacy.contact.is_empty() %}{{ l.t("privacy-contact-staff") }}{% else %}{{ l.t1("privacy-contact", "contact", privacy.contact) }}{% endif %}</p>
+  <p class="muted">{{ l.t1("privacy-version", "version", privacy.version) }}</p>
+</div>

@@ -1,0 +1,5 @@
+<option value="">{{ l.t("choose") }}</option>
+{% for (code, name) in options %}<option value="{{ code }}">{{ name }}</option>
+{% endfor %}
+{% for id in reset %}<template><select id="{{ id }}" hx-swap-oob="innerHTML"><option value="">{{ l.t("choose") }}</option></select></template>
+{% endfor %}

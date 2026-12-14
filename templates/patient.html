@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}{{ patient_no }} · {{ name }}{% endblock %}
+{% block content %}
+<section class="card patient-head">
+  <div class="row spread">
+    <h1>{{ name }} <span class="muted">{{ patient_no }}</span></h1>
+    {% if !archived %}<a class="button" href="/patients/{{ id }}/edit">{{ l.t("pt-edit-title") }}</a>{% endif %}
+  </div>
+  <p class="{{ alert.css() }}" role="{% if alert.is_alert() %}alert{% else %}status{% endif %}">
+    <strong>{{ alert_status }}</strong>{% if alert.is_alert() %}: {{ alert.allergens() }}{% endif %}
+  </p>
+  {% if !msg.is_empty() %}<p class="{% if msg_ok %}ok{% else %}error{% endif %}" role="status">{{ msg }}</p>{% endif %}
+  {% if needs_completion %}<p class="notice">{{ l.t("pt-needs-completion-help") }}</p>{% endif %}
+  {% if archived %}
+  <p class="notice">
+    {% if let Some((mid, mno)) = merged_into %}{{ l.t("pt-merged-into") }} <a href="/patients/{{ mid }}">{{ mno }}</a>{% else %}{{ l.t1("pt-archived-reason", "reason", archive_reason) }}{% endif %}
+  </p>
+  {% endif %}
+  {% for c in pending %}
+  <p class="notice">{{ l.t("pt-pending-correction") }}{% if is_admin %} <a href="/corrections/{{ c.id }}">{{ l.t("corr-review") }}</a>{% endif %}</p>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <h2>{{ l.t("pt-section-identity") }}</h2>
+  <dl>
+    {% for (label, value) in rows %}
+    <dt>{{ l.t(label) }}</dt><dd>{% if value.is_empty() %}<span class="muted">{{ l.t("pt-empty") }}</span>{% else %}{{ value }}{% endif %}</dd>
+    {% endfor %}
+    <dt>{{ l.t("pt-privacy-consent-short") }}</dt><dd>{{ consent }}</dd>
+  </dl>
+  {% if is_admin %}<p><a href="/patients/{{ id }}/versions">{{ l.t("pt-versions-title") }}</a></p>{% endif %}
+</section>
+
+{% if !archived %}
+<section class="card">
+  <h2>{{ l.t("queue-add-title") }}</h2>
+  <form method="post" action="/queue" class="row">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <input type="hidden" name="patient_id" value="{{ id }}">
+    <fieldset class="inline-group">
+      <legend>{{ l.t("queue-channel") }}</legend>
+      <label class="check"><input type="radio" name="channel" value="offline" checked> {{ l.t("channel-offline") }}</label>
+      <label class="check"><input type="radio" name="channel" value="online"> {{ l.t("channel-online") }}</label>
+    </fieldset>
+    <div>
+      <label for="visit_insurance">{{ l.t("queue-visit-insurance") }}</label>
+      <select id="visit_insurance" name="insurance">
+        <option value="UMUM"{% if insurance == "UMUM" %} selected{% endif %}>{{ l.t("insurance-umum") }}</option>
+        <option value="BPJS"{% if insurance == "BPJS" %} selected{% endif %}>{{ l.t("insurance-bpjs") }}</option>
+      </select>
+    </div>
+    <button type="submit">{{ l.t("queue-add") }}</button>
+  </form>
+</section>
+{% endif %}
+
+{% if is_admin %}
+<section class="card">
+  <h2>{{ l.t("allergy-title") }}</h2>
+  {% if !allergies.is_empty() %}
+  <table>
+    <thead><tr><th>{{ l.t("allergy-allergen") }}</th><th>{{ l.t("allergy-reaction") }}</th><th>{{ l.t("allergy-notes") }}</th><th>{{ l.t("allergy-since") }}</th><th><span class="visually-hidden">{{ l.t("users-actions") }}</span></th></tr></thead>
+    <tbody>
+      {% for a in allergies %}
+      <tr>
+        <td>{{ a.allergen }}</td><td>{{ a.reaction }}</td><td>{{ a.notes }}</td><td>{{ a.since }}</td>
+        <td>
+          <form method="post" action="/patients/{{ id }}/allergies/{{ a.id }}/end" class="row">
+            <input type="hidden" name="csrf" value="{{ l.csrf }}">
+            <input name="reason" required maxlength="500" aria-label="{{ l.t("allergy-end-reason") }}" placeholder="{{ l.t("allergy-end-reason") }}">
+            <button type="submit" class="secondary">{{ l.t("allergy-end") }}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <form method="post" action="/patients/{{ id }}/allergy-status" class="row">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <button type="submit" name="status" value="none_known" class="secondary">{{ l.t("allergy-set-none-known") }}</button>
+    <button type="submit" name="status" value="unknown" class="secondary">{{ l.t("allergy-set-unknown") }}</button>
+  </form>
+  {% endif %}
+  <form method="post" action="/patients/{{ id }}/allergies">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <h3>{{ l.t("allergy-add") }}</h3>
+    <div class="grid">
+      <div><label for="allergen">{{ l.t("allergy-allergen") }}</label><input id="allergen" name="allergen" required maxlength="200"></div>
+      <div><label for="reaction">{{ l.t("allergy-reaction") }}</label><input id="reaction" name="reaction" maxlength="500"></div>
+      <div class="wide"><label for="notes">{{ l.t("allergy-notes") }}</label><input id="notes" name="notes" maxlength="1000"></div>
+    </div>
+    <button type="submit">{{ l.t("allergy-add") }}</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>{{ l.t("pt-admin-title") }}</h2>
+  {% if archived %}
+  {% if merged_into.is_none() %}
+  <form method="post" action="/patients/{{ id }}/restore">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <button type="submit" class="secondary">{{ l.t("pt-restore") }}</button>
+  </form>
+  {% endif %}
+  {% else %}
+  <form method="post" action="/patients/{{ id }}/archive">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <h3>{{ l.t("pt-archive") }}</h3>
+    <p class="muted">{{ l.t("pt-archive-help") }}</p>
+    <label for="archive_reason">{{ l.t("pt-reason") }}</label>
+    <input id="archive_reason" name="reason" required maxlength="500">
+    <button type="submit" class="secondary">{{ l.t("pt-archive") }}</button>
+  </form>
+  <form method="post" action="/patients/{{ id }}/merge">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <h3>{{ l.t("pt-merge") }}</h3>
+    <p class="muted">{{ l.t1("pt-merge-help", "no", patient_no) }}</p>
+    <label for="keep_patient_no">{{ l.t("pt-merge-keep") }}</label>
+    <input id="keep_patient_no" name="keep_patient_no" required maxlength="20" autocomplete="off">
+    <label for="merge_reason">{{ l.t("pt-reason") }}</label>
+    <input id="merge_reason" name="reason" required maxlength="500">
+    <button type="submit" class="secondary">{{ l.t("pt-merge") }}</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

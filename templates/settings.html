@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ l.t("settings-title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ l.t("settings-title") }}</h1>
+  {% if !msg.is_empty() %}<p class="ok" role="status">{{ msg }}</p>{% endif %}
+  {% if errors.any() %}<p class="error" role="alert">{{ l.t("err-summary") }}</p>{% endif %}
+  <form method="post" action="/settings" novalidate>
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <fieldset>
+      <legend>{{ l.t("settings-dentist") }}</legend>
+      <div class="grid">
+        <div class="wide"><label for="dentist_name">{{ l.t("settings-dentist-name") }}</label><input id="dentist_name" name="dentist_name" value="{{ f.dentist_name }}" maxlength="300">{% let m = self.e("dentist_name") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
+        <div><label for="sip_number">{{ l.t("settings-sip") }}</label><input id="sip_number" name="sip_number" value="{{ f.sip_number }}" maxlength="300">{% let m = self.e("sip_number") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
+        <div><label for="str_number">{{ l.t("settings-str") }}</label><input id="str_number" name="str_number" value="{{ f.str_number }}" maxlength="300">{% let m = self.e("str_number") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
+        <div><label for="bpjs_facility_code">{{ l.t("settings-bpjs-code") }}</label><input id="bpjs_facility_code" name="bpjs_facility_code" value="{{ f.bpjs_facility_code }}" maxlength="300">{% let m = self.e("bpjs_facility_code") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>{{ l.t("settings-practice") }}</legend>
+      <div class="grid">
+        <div class="wide"><label for="practice_name">{{ l.t("settings-practice-name") }}</label><input id="practice_name" name="practice_name" value="{{ f.practice_name }}" maxlength="300">{% let m = self.e("practice_name") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
+        <div class="wide"><label for="practice_address">{{ l.t("settings-address") }}</label><input id="practice_address" name="practice_address" value="{{ f.practice_address }}" maxlength="300">{% let m = self.e("practice_address") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
+        <div><label for="practice_city">{{ l.t("settings-city") }}</label><input id="practice_city" name="practice_city" value="{{ f.practice_city }}" maxlength="300">{% let m = self.e("practice_city") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
+        <div><label for="practice_mobile_phone">{{ l.t("settings-mobile") }}</label><input id="practice_mobile_phone" name="practice_mobile_phone" value="{{ f.practice_mobile_phone }}" maxlength="300">{% let m = self.e("practice_mobile_phone") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
+        <div><label for="email">{{ l.t("settings-email") }}</label><input id="email" name="email" type="email" value="{{ f.email }}" maxlength="300">{% let m = self.e("email") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>{{ l.t("settings-office") }}</legend>
+      <p class="muted">{{ l.t("settings-office-help") }}</p>
+      <label class="check"><input type="checkbox" name="show_office_block" value="on"{% if f.show_office_block.is_some() %} checked{% endif %}> {{ l.t("settings-show-office") }}</label>
+      <div class="grid">
+        <div class="wide"><label for="office_name">{{ l.t("settings-office-name") }}</label><input id="office_name" name="office_name" value="{{ f.office_name }}" maxlength="300">{% let m = self.e("office_name") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
+        <div class="wide"><label for="office_address">{{ l.t("settings-address") }}</label><input id="office_address" name="office_address" value="{{ f.office_address }}" maxlength="300">{% let m = self.e("office_address") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
+        <div><label for="office_city">{{ l.t("settings-city") }}</label><input id="office_city" name="office_city" value="{{ f.office_city }}" maxlength="300">{% let m = self.e("office_city") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
+        <div><label for="office_phone">{{ l.t("settings-office-phone") }}</label><input id="office_phone" name="office_phone" value="{{ f.office_phone }}" maxlength="300">{% let m = self.e("office_phone") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>{{ l.t("settings-numbering") }}</legend>
+      <label for="patient_no_next">{{ l.t("settings-next-no") }}</label>
+      <input id="patient_no_next" name="patient_no_next" value="{{ f.patient_no_next }}" inputmode="numeric" aria-describedby="next-help">
+      <p id="next-help" class="muted">{{ l.t1("settings-next-no-help", "highest", highest.to_string().as_str()) }}</p>
+      {% let m = self.e("patient_no_next") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+    </fieldset>
+    <button type="submit">{{ l.t("save") }}</button>
+  </form>
+</section>
+<section class="card">
+  <h2>{{ l.t("ref-title") }}</h2>
+  <table>
+    <thead><tr><th>{{ l.t("ref-dataset") }}</th><th>{{ l.t("ref-version") }}</th><th>{{ l.t("ref-rows") }}</th><th>{{ l.t("ref-loaded") }}</th></tr></thead>
+    <tbody>
+      {% for d in datasets %}
+      <tr><td>{{ l.t(d.kind_id) }}</td><td>{{ d.version }}</td><td>{{ d.rows }}</td><td>{{ d.loaded }}</td></tr>
+      {% endfor %}
+      {% for k in missing %}
+      <tr class="inactive"><td>{{ l.t(k) }}</td><td colspan="3">{{ l.t("ref-not-loaded") }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">{{ l.t("ref-help") }}</p>
+  <p class="muted">{{ l.t1("privacy-version", "version", privacy_version) }} · <a href="/privacy">{{ l.t("privacy-title") }}</a></p>
+</section>
+{% endblock %}

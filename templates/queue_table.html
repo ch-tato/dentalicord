@@ -1,0 +1,35 @@
+{% if rows.is_empty() %}
+<p class="muted">{{ l.t("queue-empty") }}</p>
+{% else %}
+<table>
+  <thead>
+    <tr>
+      <th>{{ l.t("queue-no") }}</th>
+      <th>{{ l.t("pt-full-name") }}</th>
+      <th>{{ l.t("queue-channel") }}</th>
+      <th>{{ l.t("queue-visit-insurance") }}</th>
+      <th>{{ l.t("queue-status") }}</th>
+      <th><span class="visually-hidden">{{ l.t("users-actions") }}</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in rows %}
+    <tr class="q-{{ r.status_css }}">
+      <td class="qno">{{ r.queue_no }}</td>
+      <td><a href="/patients/{{ r.patient_id }}">{{ r.name }}</a> <span class="muted">{{ r.patient_no }}</span></td>
+      <td>{{ l.t(r.channel_id) }}</td>
+      <td>{{ r.insurance }}</td>
+      <td><span class="badge status-{{ r.status_css }}">{{ l.t(r.status_id) }}</span></td>
+      <td class="actions">
+        {% for (code, label) in r.actions %}
+        <form method="post" action="/queue/{{ r.id }}" class="inline">
+          <input type="hidden" name="csrf" value="{{ l.csrf }}">
+          <button type="submit" name="action" value="{{ code }}"{% if *code == "cancel" || *code == "skip" %} class="secondary"{% endif %}>{{ l.t(label) }}</button>
+        </form>
+        {% endfor %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}

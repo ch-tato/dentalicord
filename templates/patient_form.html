@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}{{ l.t(title_id) }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ l.t(title_id) }}{% if editing %} · {{ patient_no }}{% endif %}</h1>
+  {% if !outcome.is_empty() %}<p class="notice" role="alert">{{ outcome }}</p>{% endif %}
+  {% if errors.any() %}<p class="error" role="alert">{{ l.t("err-summary") }}</p>{% endif %}
+  <form method="post" action="{{ action }}" novalidate>
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+
+    {% if !duplicates.is_empty() %}
+    <section class="notice dup" role="alert">
+      <h2>{{ l.t("dup-title") }}</h2>
+      <p>{{ l.t("dup-help") }}</p>
+      <ul>
+        {% for d in duplicates %}
+        <li>
+          <a href="/patients/{{ d.id }}" target="_blank" rel="noopener">{{ d.patient_no }} · {{ d.full_name }}</a>
+          {% for r in d.reasons %}<span class="badge warn">{{ l.t(r) }}</span>{% endfor %}
+          {% if d.archived %}<span class="badge">{{ l.t("pt-archived") }}</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <label class="check"><input type="checkbox" name="not_duplicate" value="1"> {{ l.t("dup-confirm") }}</label>
+    </section>
+    {% endif %}
+
+    <fieldset>
+      <legend>{{ l.t("pt-section-identity") }}</legend>
+      <div class="grid">
+        <div>
+          <label for="pronoun">{{ l.t("pt-pronoun") }}</label>
+          <select id="pronoun" name="pronoun" required>
+            <option value="">{{ l.t("choose") }}</option>
+            {% for (code, id) in pronouns %}
+            <option value="{{ code }}"{% if f.pronoun.as_str() == *code %} selected{% endif %}>{{ code }} · {{ l.t(id) }}</option>
+            {% endfor %}
+          </select>
+          {% let m = self.e("pronoun") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+        <div class="wide">
+          <label for="full_name">{{ l.t("pt-full-name") }}</label>
+          <input id="full_name" name="full_name" value="{{ f.full_name }}" maxlength="200" required autocomplete="off" aria-describedby="full_name-help">
+          <p id="full_name-help" class="muted">{{ l.t("pt-full-name-help") }}</p>
+          {% let m = self.e("full_name") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="sex">{{ l.t("pt-sex") }}</label>
+          <select id="sex" name="sex" required>
+            <option value="">{{ l.t("choose") }}</option>
+            <option value="L"{% if f.sex == "L" %} selected{% endif %}>{{ l.t("sex-l") }}</option>
+            <option value="P"{% if f.sex == "P" %} selected{% endif %}>{{ l.t("sex-p") }}</option>
+          </select>
+          {% let m = self.e("sex") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="insurance">{{ l.t("pt-insurance") }}</label>
+          <select id="insurance" name="insurance" required>
+            <option value="">{{ l.t("choose") }}</option>
+            <option value="BPJS"{% if f.insurance == "BPJS" %} selected{% endif %}>{{ l.t("insurance-bpjs") }}</option>
+            <option value="UMUM"{% if f.insurance == "UMUM" %} selected{% endif %}>{{ l.t("insurance-umum") }}</option>
+          </select>
+          {% let m = self.e("insurance") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="dob">{{ l.t("pt-dob") }}</label>
+          <input id="dob" name="dob" type="date" value="{{ f.dob }}">
+          {% let m = self.e("dob") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="age_years">{{ l.t("pt-age-years") }}</label>
+          <input id="age_years" name="age_years" value="{{ f.age_years }}" inputmode="numeric" maxlength="3" aria-describedby="age-help">
+          <p id="age-help" class="muted">{{ l.t("pt-age-help") }}</p>
+          {% let m = self.e("age_years") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+        <div>
+          <label class="check"><input type="checkbox" name="dob_is_estimated" value="on"{% if f.dob_is_estimated.is_some() %} checked{% endif %}> {{ l.t("pt-dob-estimated") }}</label>
+        </div>
+        <div>
+          <label for="occupation">{{ l.t("pt-occupation") }}</label>
+          <input id="occupation" name="occupation" value="{{ f.occupation }}" maxlength="100" required>
+          {% let m = self.e("occupation") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>{{ l.t("pt-section-ids") }}</legend>
+      <div class="grid">
+        <div>
+          <label for="nik">{{ l.t("pt-nik") }}</label>
+          <input id="nik" name="nik" value="{{ f.nik }}" inputmode="numeric" maxlength="16" autocomplete="off" aria-describedby="nik-help">
+          <p id="nik-help" class="muted">{{ l.t("pt-nik-help") }}</p>
+          {% let m = self.e("nik") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="parent_nik">{{ l.t("pt-parent-nik") }}</label>
+          <input id="parent_nik" name="parent_nik" value="{{ f.parent_nik }}" inputmode="numeric" maxlength="16" autocomplete="off" aria-describedby="parent-help">
+          <p id="parent-help" class="muted">{{ l.t("pt-parent-nik-help") }}</p>
+          {% let m = self.e("parent_nik") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="parent_rel">{{ l.t("pt-parent-rel") }}</label>
+          <select id="parent_rel" name="parent_rel">
+            <option value="">{{ l.t("choose") }}</option>
+            <option value="mother"{% if f.parent_rel == "mother" %} selected{% endif %}>{{ l.t("parent-mother") }}</option>
+            <option value="father"{% if f.parent_rel == "father" %} selected{% endif %}>{{ l.t("parent-father") }}</option>
+          </select>
+          {% let m = self.e("parent_rel") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="bpjs_no">{{ l.t("pt-bpjs-no") }}</label>
+          <input id="bpjs_no" name="bpjs_no" value="{{ f.bpjs_no }}" inputmode="numeric" maxlength="13" autocomplete="off" aria-describedby="bpjs-help">
+          <p id="bpjs-help" class="muted">{{ l.t("pt-bpjs-help") }}</p>
+          {% let m = self.e("bpjs_no") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+        <div class="wide">
+          <label for="bpjs_faskes_name">{{ l.t("pt-bpjs-faskes") }}</label>
+          <input id="bpjs_faskes_name" name="bpjs_faskes_name" value="{{ f.bpjs_faskes_name }}" maxlength="200" aria-describedby="faskes-help">
+          <p id="faskes-help" class="muted">{{ l.t("pt-bpjs-faskes-help") }}</p>
+          {% let m = self.e("bpjs_faskes_name") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>{{ l.t("pt-section-address") }}</legend>
+      <div class="grid">
+        <div class="wide">
+          <label for="addr_street">{{ l.t("pt-addr-street") }}</label>
+          <input id="addr_street" name="addr_street" value="{{ f.addr_street }}" maxlength="300" required>
+          {% let m = self.e("addr_street") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="addr_rt">{{ l.t("pt-addr-rt") }}</label>
+          <input id="addr_rt" name="addr_rt" value="{{ f.addr_rt }}" inputmode="numeric" maxlength="3">
+          {% let m = self.e("addr_rt") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="addr_rw">{{ l.t("pt-addr-rw") }}</label>
+          <input id="addr_rw" name="addr_rw" value="{{ f.addr_rw }}" inputmode="numeric" maxlength="3">
+          {% let m = self.e("addr_rw") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="province">{{ l.t("pt-addr-province") }}</label>
+          <select id="province" name="province" hx-get="/regions/regency" hx-target="#regency" hx-trigger="change">
+            <option value="">{{ l.t("choose") }}</option>
+            {% for (code, name) in regions.provinces %}<option value="{{ code }}"{% if code.as_str() == f.province.as_str() %} selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="regency">{{ l.t("pt-addr-regency") }}</label>
+          <select id="regency" name="regency" hx-get="/regions/district" hx-target="#district" hx-trigger="change">
+            <option value="">{{ l.t("choose") }}</option>
+            {% for (code, name) in regions.regencies %}<option value="{{ code }}"{% if code.as_str() == f.regency.as_str() %} selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="district">{{ l.t("pt-addr-district") }}</label>
+          <select id="district" name="district" hx-get="/regions/village" hx-target="#village" hx-trigger="change">
+            <option value="">{{ l.t("choose") }}</option>
+            {% for (code, name) in regions.districts %}<option value="{{ code }}"{% if code.as_str() == f.district.as_str() %} selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="village">{{ l.t("pt-addr-village") }}</label>
+          <select id="village" name="addr_village_code" required>
+            <option value="">{{ l.t("choose") }}</option>
+            {% for (code, name) in regions.villages %}<option value="{{ code }}"{% if code.as_str() == f.addr_village_code.as_str() %} selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+          </select>
+          {% let m = self.e("addr_village_code") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="addr_postal_code">{{ l.t("pt-addr-postal") }}</label>
+          <input id="addr_postal_code" name="addr_postal_code" value="{{ f.addr_postal_code }}" inputmode="numeric" maxlength="5">
+          {% let m = self.e("addr_postal_code") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>{{ l.t("pt-section-family") }}</legend>
+      <div class="grid">
+        <div>
+          <label for="phone">{{ l.t("pt-phone") }}</label>
+          <input id="phone" name="phone" type="tel" value="{{ f.phone }}" inputmode="tel" maxlength="20" required autocomplete="off" aria-describedby="phone-help">
+          <p id="phone-help" class="muted">{{ l.t("pt-phone-help") }}</p>
+          {% let m = self.e("phone") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="head_of_family_name">{{ l.t("pt-hof-name") }}</label>
+          <input id="head_of_family_name" name="head_of_family_name" value="{{ f.head_of_family_name }}" maxlength="200" required>
+          {% let m = self.e("head_of_family_name") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="head_of_family_occupation">{{ l.t("pt-hof-occupation") }}</label>
+          <input id="head_of_family_occupation" name="head_of_family_occupation" value="{{ f.head_of_family_occupation }}" maxlength="100" required>
+          {% let m = self.e("head_of_family_occupation") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="emergency_name">{{ l.t("pt-em-name") }}</label>
+          <input id="emergency_name" name="emergency_name" value="{{ f.emergency_name }}" maxlength="200" required aria-describedby="em-help">
+          <p id="em-help" class="muted">{{ l.t("pt-em-help") }}</p>
+          {% let m = self.e("emergency_name") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="emergency_relationship">{{ l.t("pt-em-rel") }}</label>
+          <input id="emergency_relationship" name="emergency_relationship" value="{{ f.emergency_relationship }}" maxlength="100" required>
+          {% let m = self.e("emergency_relationship") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="emergency_phone">{{ l.t("pt-em-phone") }}</label>
+          <input id="emergency_phone" name="emergency_phone" type="tel" value="{{ f.emergency_phone }}" inputmode="tel" maxlength="20" required autocomplete="off">
+          {% let m = self.e("emergency_phone") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+        </div>
+      </div>
+    </fieldset>
+
+    {% if editing %}
+    <fieldset>
+      <legend>{{ l.t("pt-section-change") }}</legend>
+      <label class="check"><input type="radio" name="kind" value="update"{% if kind != "correction" %} checked{% endif %}> {{ l.t("change-update") }}</label>
+      <p class="muted">{{ l.t("pt-change-update-help") }}</p>
+      <label class="check"><input type="radio" name="kind" value="correction"{% if kind == "correction" %} checked{% endif %}> {{ l.t("change-correction") }}</label>
+      <p class="muted">{{ l.t("pt-change-correction-help") }}</p>
+      {% if late %}<p class="notice">{% if is_admin %}{{ l.t("pt-late-admin") }}{% else %}{{ l.t("pt-late-assistant") }}{% endif %}</p>{% endif %}
+      <label for="reason">{{ l.t("pt-reason") }}</label>
+      <textarea id="reason" name="reason" maxlength="1000" rows="2">{{ reason }}</textarea>
+      {% let m = self.e("reason") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+      {% if late && is_admin %}
+      <label class="check"><input type="checkbox" name="self_approve" value="1"{% if self_approve %} checked{% endif %}> {{ l.t("pt-self-approve") }}</label>
+      {% let m = self.e("self_approve") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+      {% endif %}
+      <input type="hidden" name="base_version_id" value="{{ base_version_id }}">
+    </fieldset>
+    {% else %}
+    <fieldset>
+      <legend>{{ l.t("pt-section-privacy") }}</legend>
+      <details>
+        <summary>{{ l.t("privacy-show") }}</summary>
+        {% include "privacy_text.html" %}
+      </details>
+      <label class="check"><input type="checkbox" name="privacy_consent" value="1"{% if consent %} checked{% endif %}> {{ l.t("pt-privacy-consent") }}</label>
+      {% let m = self.e("privacy_consent") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
+    </fieldset>
+    {% endif %}
+
+    <button type="submit">{{ l.t("save") }}</button>
+  </form>
+</section>
+{% endblock %}

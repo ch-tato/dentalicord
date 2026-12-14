@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ l.t("pt-versions-title") }} · {{ patient_no }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ l.t("pt-versions-title") }} · <a href="/patients/{{ id }}">{{ patient_no }}</a></h1>
+  <table>
+    <thead>
+      <tr>
+        <th>{{ l.t("pt-version-no") }}</th>
+        <th>{{ l.t("pt-change-kind") }}</th>
+        <th>{{ l.t("pt-changed-at") }}</th>
+        <th>{{ l.t("pt-changed-by") }}</th>
+        <th>{{ l.t("pt-reason") }}</th>
+        <th>{{ l.t("pt-approved-by") }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for v in versions %}
+      <tr>
+        <td><a href="/patients/{{ id }}/versions/{{ v.id }}">{{ v.version_no }}</a></td>
+        <td>{{ l.t(v.kind_id) }}{% if v.late %} <span class="badge warn">{{ l.t("pt-late-correction") }}</span>{% endif %}</td>
+        <td>{{ v.at }}</td>
+        <td>{{ v.by }}</td>
+        <td>{{ v.reason }}</td>
+        <td>{{ v.approved_by }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
