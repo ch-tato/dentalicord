@@ -1,0 +1,34 @@
+code,group,label_id,label_en,takes_surfaces,symbol,colour
+sou,condition,"Gigi sehat, normal, tanpa kelainan","Sound, normal",false,outline,
+non,condition,Gigi tidak ada / tidak diketahui,Absent or unknown,false,text-above-non,
+une,condition,Un-erupted,Unerupted,false,text-above-une,
+pre,condition,Partial erupted,Partially erupted,false,text-above-pre,
+imv,condition,Impacted visible (impaksi),"Impacted, visible",false,none,
+ano,condition,"Anomali (peg shape, rudimentary, supernumerary, fusion)",Anomaly,false,text-above-ano,
+dia,condition,Diastema (ada jarak antar gigi),Diastema,false,none,
+att,condition,Atrisi,Attrition,false,none,
+abr,condition,Abrasi,Abrasion,false,none,
+car,condition,Karies; juga tambalan sementara,Caries; also temporary filling,true,surface-outline,
+cfr,condition,Fraktur mahkota,Crown fracture,false,hash-over,
+nvt,condition,Gigi non vital,Non-vital,false,triangle-open-below,
+rrx,condition,Sisa akar,Retained root,false,root-check-over,
+mis,condition,Gigi hilang,Missing,false,cross-over,
+amf,material,Tambalan amalgam,Amalgam filling,true,surface-solid,black
+gif,material,Tambalan GIC / silika,Glass-ionomer filling,true,surface-hatched,green
+cof,material,Tambalan komposit,Composite filling,true,surface-hatched,green
+fis,material,Fissure sealant,Fissure sealant,true,surface-hatched,pink
+inl,material,Inlay,Inlay,true,surface-solid,
+fmc,restoration,Mahkota logam,Full metal crown,false,crown-border,black
+poc,restoration,Mahkota porselen,Porcelain crown,false,crown-border-hatched,green
+mpc,restoration,Mahkota logam porselen,Metal-porcelain crown,false,crown-border-hatched,green
+gmc,restoration,Mahkota emas,Gold crown,false,crown-border,red
+rct,restoration,Perawatan saluran akar,Root canal treatment,false,triangle-solid-below,
+ipx,restoration,Implan,Implant,false,text-below-ipx,
+meb,restoration,Jembatan logam,Metal bridge,false,bridge,black
+pob,restoration,Jembatan porselen,Porcelain bridge,false,bridge-hatched,green
+pon,restoration,Pontik,Pontic,false,pontic-cross,
+abu,restoration,Gigi abutment (gigi penyangga),Abutment,false,bridge-end,
+prd,prosthesis,Gigi tiruan sebagian,Partial denture,false,cross-text-prd,
+fld,prosthesis,Gigi tiruan lengkap,Full denture,false,cross-text-fld,
+acr,prosthesis,Akrilik,Acrylic,false,text-only,
+frm,prosthesis,Kerangka logam,Metal frame,false,text-only,
