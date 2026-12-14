@@ -1,0 +1,254 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT * FROM practice_settings WHERE id = 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "dentist_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "dentist_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "sip_number",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "sip_number"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "str_number",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "str_number"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "bpjs_facility_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "bpjs_facility_code"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "practice_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "practice_name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "practice_address",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "practice_address"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "practice_city",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "practice_city"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "practice_mobile_phone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "practice_mobile_phone"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "office_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "office_name"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "office_address",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "office_address"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "office_city",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "office_city"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "office_phone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "office_phone"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "show_office_block",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "show_office_block"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "patient_no_next",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "patient_no_next"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "timezone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "timezone"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "privacy_notice_version",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "privacy_notice_version"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "updated_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "updated_at"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "updated_by",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "updated_by"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "5236d1d2bd57c4b45c8a4b4aaaeb6d1ea1d5a60890308ab0db35a4b9dc41bfc7"
+}

@@ -1,0 +1,148 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.patient_no, p.current_version_id AS \"current_version_id!\",\n                  p.needs_completion, p.privacy_consent_at, p.privacy_notice_version,\n                  p.archived_at, p.archive_reason, p.merged_into_id, m.patient_no AS \"merged_into_no?\",\n                  p.created_at\n           FROM patient p LEFT JOIN patient m ON m.id = p.merged_into_id\n           WHERE p.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "patient_no",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "patient_no"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "current_version_id!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "current_version_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "needs_completion",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "needs_completion"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "privacy_consent_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "privacy_consent_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "privacy_notice_version",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "privacy_notice_version"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "archived_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "archived_at"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "archive_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "archive_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "merged_into_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "merged_into_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "merged_into_no?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "patient_no"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "132e5e50a0e2a29085bdfdecd816d153f099bf2c039274aff1d0274977226990"
+}

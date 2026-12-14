@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO patient (patient_no, privacy_consent_at, privacy_consent_by,\n                                privacy_notice_version, created_by)\n           VALUES ($1, now(), $2, $3, $2) RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8b3d38e91b304c34cdfe831304601c202703abc646ce82c81c64360fdb9bb2b7"
+}

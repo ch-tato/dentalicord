@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO region (code, name, level, parent_code, dataset_version)\n                       SELECT c, n, l::region_level, p, $5\n                       FROM UNNEST($1::text[], $2::text[], $3::text[], $4::text[]) AS x(c, n, l, p)\n                       ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name,\n                           level = EXCLUDED.level, parent_code = EXCLUDED.parent_code,\n                           dataset_version = EXCLUDED.dataset_version",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6579b842e86de54469657c3b0bedf8407999e7a788786abfba94e158b24d54b3"
+}

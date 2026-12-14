@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO queue_entry (queue_date, queue_no, patient_id, channel,\n                                    visit_insurance_status, arrived_at, created_by)\n           VALUES ($1, (SELECT COALESCE(max(queue_no), 0) + 1 FROM queue_entry WHERE queue_date = $1),\n                   $2, $3, $4, CASE WHEN $3 = 'offline'::queue_channel THEN now() END, $5)\n           RETURNING id, queue_no",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "queue_entry",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "queue_no",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "queue_entry",
+            "name": "queue_no"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Int8",
+        {
+          "Custom": {
+            "name": "queue_channel",
+            "kind": {
+              "Enum": [
+                "online",
+                "offline",
+                "self_registration"
+              ]
+            }
+          }
+        },
+        {
+          "Custom": {
+            "name": "insurance_status",
+            "kind": {
+              "Enum": [
+                "BPJS",
+                "UMUM"
+              ]
+            }
+          }
+        },
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "1dca37a33f2243a41095bc9bce17758d9a9fb24be4b0387f9e151b1f1ea8684e"
+}

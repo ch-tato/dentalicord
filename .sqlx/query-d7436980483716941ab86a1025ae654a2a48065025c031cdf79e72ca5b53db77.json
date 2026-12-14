@@ -1,0 +1,185 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT q.id, q.queue_no, q.patient_id, p.patient_no, v.full_name,\n                  v.pronoun AS \"pronoun: Pronoun\", q.channel AS \"channel: Channel\",\n                  q.status AS \"status: Status\", q.visit_insurance_status AS \"ins: Insurance\",\n                  q.created_at\n           FROM queue_entry q\n           JOIN patient p ON p.id = q.patient_id\n           JOIN patient_version v ON v.id = p.current_version_id\n           WHERE q.queue_date = $1 ORDER BY q.queue_no",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "queue_entry",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "queue_no",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "queue_entry",
+            "name": "queue_no"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "patient_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "queue_entry",
+            "name": "patient_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "patient_no",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "patient_no"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "full_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "pronoun: Pronoun",
+        "type_info": {
+          "Custom": {
+            "name": "pronoun",
+            "kind": {
+              "Enum": [
+                "Tn.",
+                "Ny.",
+                "Sdr.",
+                "Nn.",
+                "An.",
+                "By."
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "pronoun"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "channel: Channel",
+        "type_info": {
+          "Custom": {
+            "name": "queue_channel",
+            "kind": {
+              "Enum": [
+                "online",
+                "offline",
+                "self_registration"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "queue_entry",
+            "name": "channel"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "status: Status",
+        "type_info": {
+          "Custom": {
+            "name": "queue_status",
+            "kind": {
+              "Enum": [
+                "waiting",
+                "called",
+                "in_treatment",
+                "done",
+                "skipped",
+                "cancelled"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "queue_entry",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "ins: Insurance",
+        "type_info": {
+          "Custom": {
+            "name": "insurance_status",
+            "kind": {
+              "Enum": [
+                "BPJS",
+                "UMUM"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "queue_entry",
+            "name": "visit_insurance_status"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "queue_entry",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "d7436980483716941ab86a1025ae654a2a48065025c031cdf79e72ca5b53db77"
+}

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE patient_allergy SET ended_at = now(), ended_by = $3, ended_reason = $4\n           WHERE id = $1 AND patient_id = $2 AND ended_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a0bea908e8267c7bd9944bbf9ee7add8a6db86dfddb22e8f71ceb9b86c590563"
+}

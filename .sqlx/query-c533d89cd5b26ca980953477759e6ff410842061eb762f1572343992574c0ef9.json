@@ -1,0 +1,112 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.patient_id, r.based_on_version_id, r.proposed_enc, r.reason, r.requested_at,\n                  u.display_name, p.patient_no, p.current_version_id AS \"current!\"\n           FROM patient_correction_request r\n           JOIN app_user u ON u.id = r.requested_by\n           JOIN patient p ON p.id = r.patient_id\n           WHERE r.id = $1 AND r.status = 'pending'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "patient_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "patient_correction_request",
+            "name": "patient_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "based_on_version_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "patient_correction_request",
+            "name": "based_on_version_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "proposed_enc",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "patient_correction_request",
+            "name": "proposed_enc"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_correction_request",
+            "name": "reason"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "requested_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "patient_correction_request",
+            "name": "requested_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "display_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "patient_no",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "patient_no"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "current!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "current_version_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "c533d89cd5b26ca980953477759e6ff410842061eb762f1572343992574c0ef9"
+}

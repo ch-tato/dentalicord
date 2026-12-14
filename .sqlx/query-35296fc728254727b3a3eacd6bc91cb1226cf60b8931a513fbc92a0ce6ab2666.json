@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE patient SET archived_at = now(), archived_by = $2, archive_reason = $3,\n                              merged_into_id = $4\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "35296fc728254727b3a3eacd6bc91cb1226cf60b8931a513fbc92a0ce6ab2666"
+}

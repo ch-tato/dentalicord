@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT patient_no_next FROM practice_settings WHERE id = 1 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "patient_no_next",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "patient_no_next"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c6543cd810675661451a2af5336adf33e9c6cebdbc187108e0dc2ae48a05b174"
+}

@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COALESCE(max(substr(patient_no, 3)::int), 0) AS \"n!\" FROM patient",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "60c21fb7d243fafaf2e2a2db1234c1b30a1d400f1e6553fc1726d4701284daa7"
+}

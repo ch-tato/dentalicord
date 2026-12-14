@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE patient_correction_request\n               SET status = 'rejected', reviewed_at = now(), reviewed_by = $2 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9ddfbd08b8b43d0a1a95b4446e2507019def1cef3d6aaa250fcb1c1eec6010d6"
+}

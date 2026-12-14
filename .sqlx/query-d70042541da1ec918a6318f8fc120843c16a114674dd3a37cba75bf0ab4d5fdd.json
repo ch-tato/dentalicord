@@ -1,0 +1,177 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.patient_no, v.full_name, v.pronoun AS \"pronoun: Pronoun\",\n                  v.sex AS \"sex: Sex\", v.insurance_status AS \"insurance: Insurance\",\n                  v.dob, v.dob_is_estimated, p.needs_completion,\n                  p.archived_at IS NOT NULL AS \"archived!\"\n           FROM patient p JOIN patient_version v ON v.id = p.current_version_id\n           WHERE ($1 OR p.archived_at IS NULL)\n             AND ($2\n                  OR p.patient_no = $3\n                  OR p.patient_no LIKE $4\n                  OR v.nik_bidx = $5 OR v.parent_nik_bidx = $5\n                  OR v.bpjs_no_bidx = $6\n                  OR v.phone_bidx = $7\n                  OR (v.dob >= $8 AND v.dob < $9)\n                  OR lower(v.full_name) LIKE $10\n                  OR word_similarity($11, lower(v.full_name)) >= $12)\n           ORDER BY (p.patient_no = $3) DESC NULLS LAST,\n                    -- Names: the fragment as typed first, then the closest spelling of the\n                    -- name's start, then trigram similarity.\n                    CASE WHEN $11::text IS NULL OR lower(v.full_name) LIKE $10 THEN 0\n                         ELSE levenshtein($11, lower(left(v.full_name, length($11)))) END,\n                    CASE WHEN $11::text IS NULL THEN 0\n                         ELSE word_similarity($11, lower(v.full_name)) END DESC,\n                    p.id DESC\n           LIMIT $13",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "patient_no",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "patient_no"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "full_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "pronoun: Pronoun",
+        "type_info": {
+          "Custom": {
+            "name": "pronoun",
+            "kind": {
+              "Enum": [
+                "Tn.",
+                "Ny.",
+                "Sdr.",
+                "Nn.",
+                "An.",
+                "By."
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "pronoun"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "sex: Sex",
+        "type_info": {
+          "Custom": {
+            "name": "sex",
+            "kind": {
+              "Enum": [
+                "L",
+                "P"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "sex"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "insurance: Insurance",
+        "type_info": {
+          "Custom": {
+            "name": "insurance_status",
+            "kind": {
+              "Enum": [
+                "BPJS",
+                "UMUM"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "insurance_status"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "dob",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "dob"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "dob_is_estimated",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "dob_is_estimated"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "needs_completion",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "needs_completion"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "archived!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bool",
+        "Bool",
+        "Text",
+        "Text",
+        "Bytea",
+        "Bytea",
+        "Bytea",
+        "Date",
+        "Date",
+        "Text",
+        "Text",
+        "Float4",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "d70042541da1ec918a6318f8fc120843c16a114674dd3a37cba75bf0ab4d5fdd"
+}

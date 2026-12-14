@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE queue_entry SET status = $2,\n               called_at = CASE WHEN $2 = 'called'::queue_status THEN now() ELSE called_at END,\n               arrived_at = CASE WHEN $2 = 'called'::queue_status THEN COALESCE(arrived_at, now())\n                                 ELSE arrived_at END,\n               started_at = CASE WHEN $2 = 'in_treatment'::queue_status THEN now() ELSE started_at END,\n               finished_at = CASE WHEN $2 IN ('done'::queue_status, 'cancelled'::queue_status)\n                                  THEN now() ELSE finished_at END\n           WHERE id = $1 AND status = ANY($3)\n           RETURNING patient_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "patient_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "queue_entry",
+            "name": "patient_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        {
+          "Custom": {
+            "name": "queue_status",
+            "kind": {
+              "Enum": [
+                "waiting",
+                "called",
+                "in_treatment",
+                "done",
+                "skipped",
+                "cancelled"
+              ]
+            }
+          }
+        },
+        {
+          "Custom": {
+            "name": "queue_status[]",
+            "kind": {
+              "Array": {
+                "Custom": {
+                  "name": "queue_status",
+                  "kind": {
+                    "Enum": [
+                      "waiting",
+                      "called",
+                      "in_treatment",
+                      "done",
+                      "skipped",
+                      "cancelled"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "cdf28864ef09ea2472a14449c2e91c0d201fa05af652ecb6570e80964009975f"
+}

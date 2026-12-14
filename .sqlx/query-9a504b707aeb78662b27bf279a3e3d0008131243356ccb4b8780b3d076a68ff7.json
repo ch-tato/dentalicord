@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE patient_correction_request\n           SET status = 'approved', reviewed_at = now(), reviewed_by = $2, result_version_id = $3\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9a504b707aeb78662b27bf279a3e3d0008131243356ccb4b8780b3d076a68ff7"
+}

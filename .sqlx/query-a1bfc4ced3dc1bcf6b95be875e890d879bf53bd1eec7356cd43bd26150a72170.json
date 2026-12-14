@@ -1,0 +1,62 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT kind, version, row_count, loaded_at FROM ref_dataset ORDER BY kind",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ref_dataset",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ref_dataset",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "row_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "ref_dataset",
+            "name": "row_count"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "loaded_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "ref_dataset",
+            "name": "loaded_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a1bfc4ced3dc1bcf6b95be875e890d879bf53bd1eec7356cd43bd26150a72170"
+}

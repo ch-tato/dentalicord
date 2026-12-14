@@ -1,0 +1,123 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.id, v.version_no, v.change_kind AS \"kind: IdentityChange\", v.is_late_correction,\n                  v.change_reason, v.created_at, uc.display_name AS \"created_by_name?\",\n                  ua.display_name AS \"approved_by_name?\"\n           FROM patient_version v\n           LEFT JOIN app_user uc ON uc.id = v.created_by\n           LEFT JOIN app_user ua ON ua.id = v.correction_approved_by\n           WHERE v.patient_id = $1 ORDER BY v.version_no DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version_no",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "version_no"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "kind: IdentityChange",
+        "type_info": {
+          "Custom": {
+            "name": "identity_change",
+            "kind": {
+              "Enum": [
+                "create",
+                "update",
+                "correction"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "change_kind"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "is_late_correction",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "is_late_correction"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "change_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "change_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "created_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "approved_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "display_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "7185ab0cd46ea727cf0146c817f6f9b87b1af59e3dbfac2555017fc8309e94ac"
+}

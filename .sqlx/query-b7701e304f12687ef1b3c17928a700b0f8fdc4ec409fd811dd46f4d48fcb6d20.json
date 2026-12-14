@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE queue_entry SET patient_id = $2 WHERE patient_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b7701e304f12687ef1b3c17928a700b0f8fdc4ec409fd811dd46f4d48fcb6d20"
+}

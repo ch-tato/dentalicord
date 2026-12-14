@@ -1,0 +1,116 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO patient_version (\n               patient_id, version_no, change_kind, is_late_correction,\n               correction_approved_by, correction_approved_at,\n               nik_enc, nik_bidx, parent_nik_enc, parent_nik_bidx, parent_nik_relationship,\n               bpjs_no_enc, bpjs_no_bidx, bpjs_faskes_name, pronoun, full_name, sex,\n               insurance_status, dob, dob_is_estimated, occupation, addr_street, addr_rt,\n               addr_rw, addr_village_code, addr_postal_code, head_of_family_name,\n               head_of_family_occupation, phone_enc, phone_bidx, emergency_name,\n               emergency_relationship, emergency_phone_enc, emergency_phone_bidx,\n               change_reason, created_by)\n           VALUES ($1,\n               (SELECT COALESCE(max(version_no), 0) + 1 FROM patient_version WHERE patient_id = $1),\n               $2, $3, $4, CASE WHEN $4::bigint IS NULL THEN NULL ELSE now() END,\n               $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,\n               $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34)\n           RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        {
+          "Custom": {
+            "name": "identity_change",
+            "kind": {
+              "Enum": [
+                "create",
+                "update",
+                "correction"
+              ]
+            }
+          }
+        },
+        "Bool",
+        "Int8",
+        "Bytea",
+        "Bytea",
+        "Bytea",
+        "Bytea",
+        {
+          "Custom": {
+            "name": "parent_relationship",
+            "kind": {
+              "Enum": [
+                "mother",
+                "father"
+              ]
+            }
+          }
+        },
+        "Bytea",
+        "Bytea",
+        "Text",
+        {
+          "Custom": {
+            "name": "pronoun",
+            "kind": {
+              "Enum": [
+                "Tn.",
+                "Ny.",
+                "Sdr.",
+                "Nn.",
+                "An.",
+                "By."
+              ]
+            }
+          }
+        },
+        "Text",
+        {
+          "Custom": {
+            "name": "sex",
+            "kind": {
+              "Enum": [
+                "L",
+                "P"
+              ]
+            }
+          }
+        },
+        {
+          "Custom": {
+            "name": "insurance_status",
+            "kind": {
+              "Enum": [
+                "BPJS",
+                "UMUM"
+              ]
+            }
+          }
+        },
+        "Date",
+        "Bool",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Bytea",
+        "Bytea",
+        "Text",
+        "Text",
+        "Bytea",
+        "Bytea",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "6012822e73b33473f46d85f14f6e0c5359da12be82de776d1a2e1fb9dc71e1f5"
+}

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO ref_dataset (kind, version, source_sha256, row_count, loaded_at)\n           VALUES ($1, $2, $3, $4, now())\n           ON CONFLICT (kind) DO UPDATE SET version = $2, source_sha256 = $3,\n               row_count = $4, loaded_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0a152be9d1aae129f84511d1fc06fb9a92f9f7e0d14a5142f094ee4c8916cfe5"
+}

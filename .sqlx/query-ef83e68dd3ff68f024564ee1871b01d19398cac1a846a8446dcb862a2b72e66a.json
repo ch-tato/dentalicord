@@ -1,0 +1,455 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.id, v.patient_id, v.version_no, v.change_kind AS \"kind: IdentityChange\",\n                  v.is_late_correction, ua.display_name AS \"approved_by_name?\",\n                  v.change_reason, v.created_at, uc.display_name AS \"created_by_name?\",\n                  v.nik_enc, v.parent_nik_enc,\n                  v.parent_nik_relationship AS \"parent_rel: identity::ParentRel\",\n                  v.bpjs_no_enc, v.bpjs_faskes_name, v.pronoun AS \"pronoun: identity::Pronoun\",\n                  v.full_name, v.sex AS \"sex: identity::Sex\",\n                  v.insurance_status AS \"insurance: identity::Insurance\", v.dob,\n                  v.dob_is_estimated, v.occupation, v.addr_street, v.addr_rt, v.addr_rw,\n                  v.addr_village_code, v.addr_postal_code, v.head_of_family_name,\n                  v.head_of_family_occupation, v.phone_enc, v.emergency_name,\n                  v.emergency_relationship, v.emergency_phone_enc\n           FROM patient_version v\n           LEFT JOIN app_user ua ON ua.id = v.correction_approved_by\n           LEFT JOIN app_user uc ON uc.id = v.created_by\n           WHERE v.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "patient_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "patient_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "version_no",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "version_no"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "kind: IdentityChange",
+        "type_info": {
+          "Custom": {
+            "name": "identity_change",
+            "kind": {
+              "Enum": [
+                "create",
+                "update",
+                "correction"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "change_kind"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "is_late_correction",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "is_late_correction"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "approved_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "change_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "change_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "created_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "nik_enc",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "nik_enc"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "parent_nik_enc",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "parent_nik_enc"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "parent_rel: identity::ParentRel",
+        "type_info": {
+          "Custom": {
+            "name": "parent_relationship",
+            "kind": {
+              "Enum": [
+                "mother",
+                "father"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "parent_nik_relationship"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "bpjs_no_enc",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "bpjs_no_enc"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "bpjs_faskes_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "bpjs_faskes_name"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "pronoun: identity::Pronoun",
+        "type_info": {
+          "Custom": {
+            "name": "pronoun",
+            "kind": {
+              "Enum": [
+                "Tn.",
+                "Ny.",
+                "Sdr.",
+                "Nn.",
+                "An.",
+                "By."
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "pronoun"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "full_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "sex: identity::Sex",
+        "type_info": {
+          "Custom": {
+            "name": "sex",
+            "kind": {
+              "Enum": [
+                "L",
+                "P"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "sex"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "insurance: identity::Insurance",
+        "type_info": {
+          "Custom": {
+            "name": "insurance_status",
+            "kind": {
+              "Enum": [
+                "BPJS",
+                "UMUM"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "insurance_status"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "dob",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "dob"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "dob_is_estimated",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "dob_is_estimated"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "occupation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "occupation"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "addr_street",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "addr_street"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "addr_rt",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "addr_rt"
+          }
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "addr_rw",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "addr_rw"
+          }
+        }
+      },
+      {
+        "ordinal": 24,
+        "name": "addr_village_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "addr_village_code"
+          }
+        }
+      },
+      {
+        "ordinal": 25,
+        "name": "addr_postal_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "addr_postal_code"
+          }
+        }
+      },
+      {
+        "ordinal": 26,
+        "name": "head_of_family_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "head_of_family_name"
+          }
+        }
+      },
+      {
+        "ordinal": 27,
+        "name": "head_of_family_occupation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "head_of_family_occupation"
+          }
+        }
+      },
+      {
+        "ordinal": 28,
+        "name": "phone_enc",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "phone_enc"
+          }
+        }
+      },
+      {
+        "ordinal": 29,
+        "name": "emergency_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "emergency_name"
+          }
+        }
+      },
+      {
+        "ordinal": 30,
+        "name": "emergency_relationship",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "emergency_relationship"
+          }
+        }
+      },
+      {
+        "ordinal": 31,
+        "name": "emergency_phone_enc",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "emergency_phone_enc"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "ef83e68dd3ff68f024564ee1871b01d19398cac1a846a8446dcb862a2b72e66a"
+}

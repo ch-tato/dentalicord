@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE practice_settings SET patient_no_next = $1 WHERE id = 1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "27a369e13ba0947a49b769493e9fbc1c1a72202d669501bc192d5a3447f109a4"
+}

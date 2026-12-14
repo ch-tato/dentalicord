@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO tooth_condition_code (code, code_group, label_id, label_en,\n                                                         takes_surfaces, symbol, colour, version)\n                       VALUES ($1, $2::text::tooth_code_group, $3, $4, $5, $6, $7, $8)\n                       ON CONFLICT (code) DO UPDATE SET code_group = EXCLUDED.code_group,\n                           label_id = EXCLUDED.label_id, label_en = EXCLUDED.label_en,\n                           takes_surfaces = EXCLUDED.takes_surfaces, symbol = EXCLUDED.symbol,\n                           colour = EXCLUDED.colour, version = EXCLUDED.version",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1ad16dd5d5dec6c575ce080ae9e95c2cd9b048c9af3fc1b093dc953adaf0d632"
+}

@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO patient_allergy_status (patient_id, status, recorded_by) VALUES ($1, $2, $3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        {
+          "Custom": {
+            "name": "allergy_status",
+            "kind": {
+              "Enum": [
+                "unknown",
+                "none_known",
+                "has_allergies"
+              ]
+            }
+          }
+        },
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "47398c484441c3386c4b0ee141b058531d9e92c68908d703a4814a87f681081f"
+}

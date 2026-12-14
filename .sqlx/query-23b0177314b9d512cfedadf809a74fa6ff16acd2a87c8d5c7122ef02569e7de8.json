@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE patient SET current_version_id = $2, needs_completion = false WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "23b0177314b9d512cfedadf809a74fa6ff16acd2a87c8d5c7122ef02569e7de8"
+}

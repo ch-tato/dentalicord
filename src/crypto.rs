@@ -369,13 +369,59 @@ impl EncryptedColumn {
     }
 }
 
+use crate::patients::identity::{
+    BPJS_DOMAIN, NIK_DOMAIN, PHONE_DOMAIN, normalize_digits, normalize_phone_index,
+};
+
 /// Every encrypted column in the schema. Add each new one here in the same change.
-pub const ENCRYPTED_COLUMNS: &[EncryptedColumn] = &[EncryptedColumn {
-    table: "app_user",
-    id_column: "id",
-    enc_column: "totp_secret_enc",
-    blind_index: None,
-}];
+pub const ENCRYPTED_COLUMNS: &[EncryptedColumn] = &[
+    EncryptedColumn {
+        table: "app_user",
+        id_column: "id",
+        enc_column: "totp_secret_enc",
+        blind_index: None,
+    },
+    pv("nik_enc", "nik_bidx", NIK_DOMAIN, normalize_digits),
+    pv(
+        "parent_nik_enc",
+        "parent_nik_bidx",
+        NIK_DOMAIN,
+        normalize_digits,
+    ),
+    pv("bpjs_no_enc", "bpjs_no_bidx", BPJS_DOMAIN, normalize_digits),
+    pv(
+        "phone_enc",
+        "phone_bidx",
+        PHONE_DOMAIN,
+        normalize_phone_index,
+    ),
+    pv(
+        "emergency_phone_enc",
+        "emergency_phone_bidx",
+        PHONE_DOMAIN,
+        normalize_phone_index,
+    ),
+    EncryptedColumn {
+        table: "patient_correction_request",
+        id_column: "id",
+        enc_column: "proposed_enc",
+        blind_index: None,
+    },
+];
+
+const fn pv(
+    enc_column: &'static str,
+    bidx: &'static str,
+    domain: &'static str,
+    normalize: fn(&str) -> String,
+) -> EncryptedColumn {
+    EncryptedColumn {
+        table: "patient_version",
+        id_column: "id",
+        enc_column,
+        blind_index: Some((bidx, domain, normalize)),
+    }
+}
 
 /// Re-encrypts every value in `columns` with the keyring's current key and rebuilds
 /// the blind indexes, in the caller's transaction. Returns the number of values rewritten.

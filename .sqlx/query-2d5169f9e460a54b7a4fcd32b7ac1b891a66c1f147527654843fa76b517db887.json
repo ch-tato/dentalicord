@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO icd10_code (code, title_en, chapter, is_billable,\n                                              is_dental_shortlist, code_set_version)\n                       SELECT c, t, ch, b, s, $6\n                       FROM UNNEST($1::text[], $2::text[], $3::text[], $4::bool[], $5::bool[])\n                            AS x(c, t, ch, b, s)\n                       ON CONFLICT (code) DO UPDATE SET title_en = EXCLUDED.title_en,\n                           chapter = EXCLUDED.chapter, is_billable = EXCLUDED.is_billable,\n                           code_set_version = EXCLUDED.code_set_version",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "BoolArray",
+        "BoolArray",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2d5169f9e460a54b7a4fcd32b7ac1b891a66c1f147527654843fa76b517db887"
+}

@@ -177,3 +177,30 @@ pub async fn reset_2fa(owner_database_url: &str, username: &str) -> anyhow::Resu
     pool.close().await;
     Ok(())
 }
+
+/// Loads one reference dataset in a single transaction (audited as an import).
+pub async fn load_ref(
+    owner_database_url: &str,
+    kind: crate::refdata::Kind,
+    file: Option<&std::path::Path>,
+    version: &str,
+) -> anyhow::Result<crate::refdata::LoadReport> {
+    use crate::audit::{self, AuditAction, AuditEntry};
+
+    let pool = PgPoolOptions::new()
+        .max_connections(1)
+        .connect(owner_database_url)
+        .await?;
+    let mut tx = pool.begin().await?;
+    let report = crate::refdata::load(&mut tx, kind, file, version).await?;
+    if !report.unchanged {
+        let mut e = AuditEntry::new(AuditAction::Import)
+            .entity("ref_dataset", None)
+            .reason(&format!("ops load-ref {}: {}", kind.name(), report.version));
+        e.changed_fields = Some(vec![kind.name().to_owned()]);
+        audit::record(&mut tx, &e).await?;
+    }
+    tx.commit().await?;
+    pool.close().await;
+    Ok(report)
+}

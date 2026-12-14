@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT patient_no_next, privacy_notice_version FROM practice_settings WHERE id = 1 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "patient_no_next",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "patient_no_next"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "privacy_notice_version",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "privacy_notice_version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "2bd49dc56de1a641c08d597a9a64d123ab6c7b0f00948790e766fe1f75beb953"
+}

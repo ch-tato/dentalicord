@@ -38,9 +38,27 @@ enum Command {
     /// Operator commands, run on the server.
     #[command(subcommand)]
     Ops(OpsCommand),
+    /// Legacy workbook import (read-only on the source; never runs macros).
+    #[command(subcommand)]
+    Import(ImportCommand),
     /// Developer tools. Never point these at production.
     #[command(subcommand)]
     Dev(DevCommand),
+}
+
+#[derive(Subcommand)]
+enum ImportCommand {
+    /// Patient register (`DATA PASIEN`): counts and an issue report without patient values.
+    Workbook {
+        /// The `.xlsm`/`.xlsx` file.
+        file: PathBuf,
+        /// Only analyse; write nothing to the database (the apply step comes in M6).
+        #[arg(long)]
+        dry_run: bool,
+        /// Where to write the issue report (CSV).
+        #[arg(long, default_value = "data/import/register-dry-run.csv")]
+        report: PathBuf,
+    },
 }
 
 #[derive(Subcommand)]
@@ -88,6 +106,20 @@ enum OpsCommand {
         /// Full name shown in the app and the audit log.
         #[arg(long)]
         display_name: String,
+    },
+    /// Load a reference code set from its official file; the same file twice changes nothing.
+    LoadRef {
+        #[arg(long, env = "DATABASE_OWNER_URL", hide_env_values = true)]
+        owner_database_url: String,
+        /// `icd10` (WHO ClaML XML or zip), `icd9cm` (CMS v32 zip or CMS32_DESC_LONG_SG.txt),
+        /// `regions` (cahyadsn/wilayah db/wilayah.sql), `odontogram` (built in).
+        kind: String,
+        /// Source file (not for `odontogram`).
+        #[arg(long)]
+        file: Option<PathBuf>,
+        /// Dataset version to record; for `regions` give the dataset commit.
+        #[arg(long)]
+        version: Option<String>,
     },
     /// Turn 2FA off for a user and end their sessions (lost phone and recovery codes).
     #[command(name = "reset-2fa")]
@@ -211,6 +243,83 @@ async fn run(command: Command) -> anyhow::Result<()> {
         }) => {
             dentalicord::ops::reset_2fa(&owner_database_url, &username).await?;
             tracing::info!("2FA reset; the user's sessions were ended");
+            Ok(())
+        }
+        Command::Ops(OpsCommand::LoadRef {
+            owner_database_url,
+            kind,
+            file,
+            version,
+        }) => {
+            use dentalicord::refdata::Kind;
+            let kind = Kind::parse(&kind).ok_or_else(|| {
+                anyhow::anyhow!("unknown kind {kind:?}: icd10, icd9cm, regions, odontogram")
+            })?;
+            let version = match (version, kind) {
+                (Some(v), _) => v,
+                (None, Kind::Icd10) => "WHO ICD-10 2019".to_owned(),
+                (None, Kind::Icd9cm) => "CMS ICD-9-CM v32 (FY2015)".to_owned(),
+                (None, Kind::Odontogram) => dentalicord::refdata::ODONTOGRAM_VERSION.to_owned(),
+                (None, Kind::Regions) => {
+                    anyhow::bail!("--version is required for regions (the dataset commit)")
+                }
+            };
+            let r =
+                dentalicord::ops::load_ref(&owner_database_url, kind, file.as_deref(), &version)
+                    .await?;
+            tracing::info!(
+                kind = r.kind.name(),
+                version = %r.version,
+                rows = r.rows,
+                unchanged = r.unchanged,
+                "reference data loaded"
+            );
+            Ok(())
+        }
+        Command::Import(ImportCommand::Workbook {
+            file,
+            dry_run,
+            report,
+        }) => {
+            use dentalicord::import::register;
+            anyhow::ensure!(
+                dry_run,
+                "only --dry-run exists yet; the apply step comes in M6"
+            );
+            let today = dentalicord::patients::identity::today_wib();
+            let r = register::dry_run(&file, today)?;
+            register::write_report(&r, &report)?;
+            let c = &r.counts;
+            println!(
+                "register dry run ({}): nothing was written to the database",
+                register::SHEET
+            );
+            println!("  source rows            {}", c.source_rows);
+            println!("  blank rows             {}", c.blank_rows);
+            println!("  importable             {}", c.importable);
+            println!("    needs completion     {}", c.needs_completion);
+            println!("    needs review         {}", c.needs_review);
+            println!("  rejected               {}", c.rejected);
+            println!("  merged duplicates      {}", c.merged_duplicates);
+            println!("  renumbered duplicates  {}", c.renumbered_duplicates);
+            println!("  with NIK               {}", c.with_nik);
+            println!("  with BPJS number       {}", c.with_bpjs);
+            println!("  estimated DOB          {}", c.with_estimated_dob);
+            println!("  highest valid number   P_{}", c.highest_valid_legacy_no);
+            println!(
+                "  next patient number    P_{}",
+                c.highest_valid_legacy_no + 1
+            );
+            println!(
+                "  check: importable + rejected + merged = {} (source rows {})",
+                c.importable + c.rejected + c.merged_duplicates,
+                c.source_rows
+            );
+            println!("issues by rule:");
+            for ((rule, severity, code), n) in r.summary() {
+                println!("  {rule:5} {severity:16} {code:36} {n}");
+            }
+            println!("issue report: {}", report.display());
             Ok(())
         }
         Command::Dev(DevCommand::Synth {

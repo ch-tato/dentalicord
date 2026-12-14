@@ -1,0 +1,39 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT status AS \"s: AllergyStatus\" FROM patient_allergy_status\n           WHERE patient_id = $1 ORDER BY id DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "s: AllergyStatus",
+        "type_info": {
+          "Custom": {
+            "name": "allergy_status",
+            "kind": {
+              "Enum": [
+                "unknown",
+                "none_known",
+                "has_allergies"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "patient_allergy_status",
+            "name": "status"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b135d7bb1ecd71068235a39281092fa5efbac0caeb5f37e83d5f6685e9ebb89c"
+}

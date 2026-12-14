@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n             SELECT FROM queue_entry a JOIN queue_entry b ON a.queue_date = b.queue_date\n             WHERE a.patient_id = $1 AND b.patient_id = $2\n               AND a.status NOT IN ('done', 'cancelled')\n               AND b.status NOT IN ('done', 'cancelled')) AS \"e!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "e!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "11adbe8542465f78d27c643169e45e3d4dffcdb459a830927064d4feb2298dc8"
+}

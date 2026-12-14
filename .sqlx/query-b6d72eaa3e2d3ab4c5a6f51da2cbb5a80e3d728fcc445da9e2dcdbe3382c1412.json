@@ -1,0 +1,84 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.patient_no, v.full_name, p.archived_at IS NOT NULL AS \"archived!\",\n                  ($1::bytea IS NOT NULL AND v.nik_bidx = $1) AS \"nik!\",\n                  ($2::bytea IS NOT NULL AND v.bpjs_no_bidx = $2) AS \"bpjs!\",\n                  (lower(v.full_name) = lower($3) AND v.dob = $4) AS \"name_dob!\"\n           FROM patient p JOIN patient_version v ON v.id = p.current_version_id\n           WHERE p.merged_into_id IS NULL\n             AND ($5::bigint IS NULL OR p.id <> $5)\n             AND ((v.nik_bidx = $1) OR (v.bpjs_no_bidx = $2)\n                  OR (lower(v.full_name) = lower($3) AND v.dob = $4))\n           ORDER BY p.id\n           LIMIT 20",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "patient_no",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "patient_no"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "full_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "archived!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "nik!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "bpjs!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "name_dob!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Bytea",
+        "Text",
+        "Date",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "b6d72eaa3e2d3ab4c5a6f51da2cbb5a80e3d728fcc445da9e2dcdbe3382c1412"
+}
