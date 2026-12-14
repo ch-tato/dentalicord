@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ l.t("login-title") }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ l.t("login-title") }}</h1>
+  {% if let Some(e) = error %}<p class="error" role="alert">{{ e }}</p>{% endif %}
+  <form method="post" action="/login">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <label for="username">{{ l.t("login-username") }}</label>
+    <input id="username" name="username" value="{{ username }}" autocomplete="username" autocapitalize="none" required autofocus>
+    <label for="password">{{ l.t("login-password") }}</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button type="submit">{{ l.t("login-submit") }}</button>
+  </form>
+</section>
+{% endblock %}

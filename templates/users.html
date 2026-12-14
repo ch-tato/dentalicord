@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ l.t("users-title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="row spread">
+    <h1>{{ l.t("users-title") }}</h1>
+    <a class="button" href="/users/new">{{ l.t("users-new") }}</a>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>{{ l.t("login-username") }}</th>
+        <th>{{ l.t("user-display-name") }}</th>
+        <th>{{ l.t("account-role") }}</th>
+        <th>{{ l.t("account-2fa") }}</th>
+        <th>{{ l.t("users-status") }}</th>
+        <th><span class="visually-hidden">{{ l.t("users-actions") }}</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr{% if !u.is_active %} class="inactive"{% endif %}>
+        <td>{{ u.username }}</td>
+        <td>{{ u.display_name }}</td>
+        <td>{{ l.t(u.role_id) }}</td>
+        <td>{% if u.totp_enabled %}{{ l.t("yes") }}{% else %}{{ l.t("no") }}{% endif %}</td>
+        <td>{% if u.is_active %}{{ l.t("users-active") }}{% else %}{{ l.t("users-inactive") }}{% endif %}</td>
+        <td class="actions">
+          {% if !u.is_self %}
+          <form method="post" action="/users/{{ u.id }}/active" class="inline">
+            <input type="hidden" name="csrf" value="{{ l.csrf }}">
+            {% if u.is_active %}
+            <input type="hidden" name="active" value="false">
+            <button type="submit" class="secondary">{{ l.t("users-deactivate") }}</button>
+            {% else %}
+            <input type="hidden" name="active" value="true">
+            <button type="submit" class="secondary">{{ l.t("users-reactivate") }}</button>
+            {% endif %}
+          </form>
+          {% endif %}
+          {% if u.is_assistant %}<a href="/users/{{ u.id }}/password">{{ l.t("users-reset-password") }}</a>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ l.t("users-new") }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ l.t("users-new") }}</h1>
+  {% if let Some(e) = error %}<p class="error" role="alert">{{ e }}</p>{% endif %}
+  <form method="post" action="/users">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <label for="username">{{ l.t("login-username") }}</label>
+    <input id="username" name="username" value="{{ username }}" autocomplete="off" autocapitalize="none" required aria-describedby="username-rule">
+    <p id="username-rule" class="muted">{{ l.t("user-username-rule") }}</p>
+    <label for="display_name">{{ l.t("user-display-name") }}</label>
+    <input id="display_name" name="display_name" value="{{ display_name }}" required>
+    <label for="role">{{ l.t("account-role") }}</label>
+    <select id="role" name="role">
+      <option value="assistant"{% if role == "assistant" %} selected{% endif %}>{{ l.t("role-assistant") }}</option>
+      <option value="admin"{% if role == "admin" %} selected{% endif %}>{{ l.t("role-admin") }}</option>
+    </select>
+    <label for="password">{{ l.t("user-temp-password") }}</label>
+    <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" required aria-describedby="temp-rule">
+    <p id="temp-rule" class="muted">{{ l.t("user-temp-password-help") }}</p>
+    <button type="submit">{{ l.t("save") }}</button>
+  </form>
+</section>
+{% endblock %}

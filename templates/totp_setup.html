@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ l.t("totp-title") }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ l.t("totp-title") }}</h1>
+  {% if forced %}<p class="notice">{{ l.t("totp-forced") }}</p>{% endif %}
+  <ol>
+    <li>{{ l.t("totp-step-app") }}</li>
+    <li>{{ l.t("totp-step-scan") }}</li>
+    <li>{{ l.t("totp-step-code") }}</li>
+  </ol>
+  <img class="qr" src="data:image/png;base64,{{ qr_png_base64 }}" alt="{{ l.t("totp-qr-alt") }}" width="200" height="200">
+  <p class="muted">{{ l.t("totp-manual") }}</p>
+  <p><code class="secret">{{ secret }}</code></p>
+  {% if let Some(e) = error %}<p class="error" role="alert">{{ e }}</p>{% endif %}
+  <form method="post" action="/account/2fa">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <label for="code">{{ l.t("login-2fa-code") }}</label>
+    <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required autofocus>
+    <button type="submit">{{ l.t("totp-confirm") }}</button>
+  </form>
+</section>
+{% endblock %}

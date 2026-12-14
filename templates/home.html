@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ l.t("nav-home") }}{% endblock %}
+{% block content %}
+<section class="card">
+  {% if let Some(nav) = l.nav %}<h1>{{ l.t1("home-welcome", "name", nav.display_name) }}</h1>{% endif %}
+  <p class="muted">{{ l.t("home-intro") }}</p>
+</section>
+{% endblock %}

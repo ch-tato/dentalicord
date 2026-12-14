@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="{{ l.lang() }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
+  <title>{% block title %}{% endblock %} · {{ l.t("app-name") }}</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/htmx-2.0.11.min.js" defer></script>
+</head>
+<body{% if !l.csrf.is_empty() %} hx-headers='{"X-CSRF-Token": "{{ l.csrf }}"}'{% endif %}>
+  <header class="top">
+    <a class="brand" href="/">{{ l.t("app-name") }}</a>
+    {% if let Some(nav) = l.nav %}
+    <nav>
+      {% if nav.full %}
+      <a href="/">{{ l.t("nav-home") }}</a>
+      {% if nav.is_admin %}<a href="/users">{{ l.t("nav-users") }}</a>{% endif %}
+      <a href="/account">{{ l.t("nav-account") }}</a>
+      {% endif %}
+      <span class="who">{{ nav.display_name }}</span>
+      <form method="post" action="/logout" class="inline">
+        <input type="hidden" name="csrf" value="{{ l.csrf }}">
+        <button type="submit" class="link">{{ l.t("nav-logout") }}</button>
+      </form>
+    </nav>
+    {% endif %}
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

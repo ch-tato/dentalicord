@@ -1,19 +1,28 @@
 //! HTTP layer.
 
-use std::net::SocketAddr;
-use std::time::Duration;
+mod account;
+pub mod guard;
+mod login;
+mod users;
 
-use axum::Router;
-use axum::extract::State;
-use axum::http::StatusCode;
-use axum::routing::get;
+use std::net::SocketAddr;
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
 
+use askama::Template;
+use axum::Router;
+use axum::extract::{Request, State};
+use axum::http::{HeaderValue, Method, StatusCode, header};
+use axum::middleware::{self, Next};
+use axum::response::{Html, IntoResponse, Response};
+use axum::routing::{MethodRouter, get, post};
 use sqlx::PgPool;
 
 use crate::crypto::Keyring;
 use crate::db;
+use crate::i18n::{Locale, Tr};
+pub use guard::{Access, Ctx};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -21,11 +30,141 @@ pub struct AppState {
     pub keys: Arc<Keyring>,
 }
 
-/// All routes. `/healthz` is public by design: it reveals only up/down.
+/// One route: method, path, who may use it, handler.
+pub struct RouteDef {
+    pub method: Method,
+    pub path: &'static str,
+    pub access: Access,
+    handler: MethodRouter<AppState>,
+}
+
+fn r(
+    method: Method,
+    path: &'static str,
+    access: Access,
+    handler: MethodRouter<AppState>,
+) -> RouteDef {
+    RouteDef {
+        method,
+        path,
+        access,
+        handler,
+    }
+}
+
+/// Every route of the app. The router is built only from this table, so a route cannot
+/// exist without a declared [`Access`].
+pub fn routes() -> Vec<RouteDef> {
+    use Access::*;
+    use Method as M;
+    vec![
+        // Public by design: reveals only up/down.
+        r(M::GET, "/healthz", Public, get(healthz)),
+        r(M::GET, "/static/app.css", Public, get(app_css)),
+        r(M::GET, "/static/htmx-2.0.11.min.js", Public, get(htmx_js)),
+        r(M::GET, "/login", Public, get(login::page)),
+        r(M::POST, "/login", Public, post(login::submit)),
+        r(
+            M::GET,
+            "/login/2fa",
+            SecondFactor,
+            get(login::second_factor_page),
+        ),
+        r(
+            M::POST,
+            "/login/2fa",
+            SecondFactor,
+            post(login::second_factor_submit),
+        ),
+        r(M::POST, "/logout", Session, post(login::logout)),
+        r(M::GET, "/", User, get(account::home)),
+        r(M::GET, "/account", User, get(account::page)),
+        r(M::POST, "/account/locale", User, post(account::set_locale)),
+        r(
+            M::GET,
+            "/account/password",
+            ChangePassword,
+            get(account::password_page),
+        ),
+        r(
+            M::POST,
+            "/account/password",
+            ChangePassword,
+            post(account::password_submit),
+        ),
+        r(M::GET, "/account/2fa", Enrol, get(account::totp_page)),
+        r(M::POST, "/account/2fa", Enrol, post(account::totp_confirm)),
+        r(
+            M::POST,
+            "/account/2fa/disable",
+            User,
+            post(account::totp_disable),
+        ),
+        r(M::GET, "/users", Admin, get(users::list)),
+        r(M::GET, "/users/new", Admin, get(users::new_page)),
+        r(M::POST, "/users", Admin, post(users::create)),
+        r(
+            M::POST,
+            "/users/{id}/active",
+            Admin,
+            post(users::set_active),
+        ),
+        r(
+            M::GET,
+            "/users/{id}/password",
+            Admin,
+            get(users::password_page),
+        ),
+        r(
+            M::POST,
+            "/users/{id}/password",
+            Admin,
+            post(users::password_submit),
+        ),
+    ]
+}
+
+/// All routes, each behind its access guard, plus security headers on every response.
 pub fn router(state: AppState) -> Router {
-    Router::new()
-        .route("/healthz", get(healthz))
+    let mut router = Router::new();
+    for def in routes() {
+        let guarded = def.handler.route_layer(middleware::from_fn_with_state(
+            (state.clone(), def.access),
+            guard::guard,
+        ));
+        router = router.route(def.path, guarded);
+    }
+    router
+        .fallback(|| async { error_page(StatusCode::NOT_FOUND) })
+        .layer(middleware::from_fn(security_headers))
         .with_state(state)
+}
+
+async fn security_headers(req: Request, next: Next) -> Response {
+    let is_static = req.uri().path().starts_with("/static/");
+    let mut res = next.run(req).await;
+    let h = res.headers_mut();
+    h.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static(
+            "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; \
+             frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'",
+        ),
+    );
+    h.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    h.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("no-referrer"),
+    );
+    h.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
+    if !is_static {
+        // Pages can show patient data: never cache them.
+        h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    }
+    res
 }
 
 /// 200 when the database answers within 2 s, otherwise 503. Used by the container
@@ -34,6 +173,141 @@ async fn healthz(State(state): State<AppState>) -> StatusCode {
     match tokio::time::timeout(Duration::from_secs(2), db::ping(&state.db)).await {
         Ok(Ok(())) => StatusCode::OK,
         _ => StatusCode::SERVICE_UNAVAILABLE,
+    }
+}
+
+fn static_file(content_type: &'static str, max_age: &'static str, body: &'static [u8]) -> Response {
+    (
+        [
+            (header::CONTENT_TYPE, content_type),
+            (header::CACHE_CONTROL, max_age),
+        ],
+        body,
+    )
+        .into_response()
+}
+
+async fn app_css() -> Response {
+    static CSS: &[u8] = include_bytes!("../../web/static/app.css");
+    static_file("text/css; charset=utf-8", "max-age=3600", CSS)
+}
+
+async fn htmx_js() -> Response {
+    static JS: &[u8] = include_bytes!("../../web/static/vendor/htmx-2.0.11.min.js");
+    static_file(
+        "text/javascript; charset=utf-8",
+        "max-age=31536000, immutable",
+        JS,
+    )
+}
+
+/// What every page template gets: translator, navigation and the CSRF token.
+pub struct Layout {
+    pub tr: Tr,
+    pub nav: Option<Nav>,
+    pub csrf: String,
+}
+
+pub struct Nav {
+    pub display_name: String,
+    pub is_admin: bool,
+    /// False while a login step (2FA, password change) is still required: only logout shows.
+    pub full: bool,
+}
+
+impl Layout {
+    pub fn t(&self, id: &str) -> String {
+        self.tr.t(id)
+    }
+
+    pub fn t1(&self, id: &str, name: &'static str, value: &str) -> String {
+        self.tr.t1(id, name, value)
+    }
+
+    pub fn lang(&self) -> &'static str {
+        self.tr.locale.code()
+    }
+
+    pub fn public(tr: Tr, csrf: String) -> Self {
+        Self {
+            tr,
+            nav: None,
+            csrf,
+        }
+    }
+
+    pub fn for_ctx(ctx: &Ctx) -> Self {
+        Self {
+            tr: ctx.tr(),
+            nav: Some(Nav {
+                display_name: ctx.user.display_name.clone(),
+                is_admin: ctx.user.is_admin(),
+                full: ctx.stage == guard::Stage::Full,
+            }),
+            csrf: ctx.session.csrf_token.clone(),
+        }
+    }
+}
+
+/// An internal error: logged, shown as a generic page.
+pub struct AppError(anyhow::Error);
+
+impl<E: Into<anyhow::Error>> From<E> for AppError {
+    fn from(e: E) -> Self {
+        AppError(e.into())
+    }
+}
+
+impl IntoResponse for AppError {
+    fn into_response(self) -> Response {
+        // Our errors name fields and ids, never values.
+        tracing::error!(error = %self.0, "request failed");
+        error_page(StatusCode::INTERNAL_SERVER_ERROR)
+    }
+}
+
+pub type Result<T = Response> = std::result::Result<T, AppError>;
+
+pub fn render(t: &impl Template) -> Result {
+    Ok(Html(t.render()?).into_response())
+}
+
+#[derive(Template)]
+#[template(path = "error.html")]
+struct ErrorPage {
+    l: Layout,
+    /// Shown in both languages: the user's locale is not always known here.
+    other: Tr,
+    message_id: &'static str,
+}
+
+fn error_message_id(status: StatusCode) -> &'static str {
+    match status {
+        StatusCode::FORBIDDEN => "error-forbidden",
+        StatusCode::NOT_FOUND => "error-not-found",
+        _ => "error-internal",
+    }
+}
+
+/// A bilingual error page.
+pub fn error_page(status: StatusCode) -> Response {
+    error_page_tr(status, Tr::new(Locale::Id))
+}
+
+/// An error page in `tr`'s language first, then the other one.
+pub fn error_page_tr(status: StatusCode, tr: Tr) -> Response {
+    let other = Tr::new(match tr.locale {
+        Locale::Id => Locale::En,
+        Locale::En => Locale::Id,
+    });
+    let page = ErrorPage {
+        l: Layout::public(tr, String::new()),
+        other,
+        message_id: error_message_id(status),
+    };
+    match page.render() {
+        Ok(html) => (status, Html(html)).into_response(),
+        Err(_) => status.into_response(),
     }
 }
 
@@ -46,9 +320,19 @@ pub async fn serve(database_url: &str, bind: SocketAddr, key_file: &Path) -> any
     }
     let listener = tokio::net::TcpListener::bind(bind).await?;
     tracing::info!(addr = %listener.local_addr()?, "listening");
-    axum::serve(listener, router(AppState { db: pool, keys }))
-        .with_graceful_shutdown(shutdown_signal())
-        .await?;
+    let background = crate::jobs::spawn(pool.clone());
+    let app = router(AppState { db: pool, keys });
+    let served = axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(shutdown_signal())
+    .await;
+    // An interrupted job is claimed again when its lease runs out.
+    for task in background {
+        task.abort();
+    }
+    served?;
     Ok(())
 }
 

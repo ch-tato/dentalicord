@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ l.t(message_id) }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ l.t(message_id) }}</h1>
+  <p class="muted" lang="{{ other.locale.code() }}">{{ other.t(message_id) }}</p>
+  <p><a href="/">{{ l.t("error-back") }}</a></p>
+</section>
+{% endblock %}

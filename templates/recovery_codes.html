@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ l.t("recovery-title") }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ l.t("recovery-title") }}</h1>
+  <p class="notice">{{ l.t("recovery-help") }}</p>
+  <ul class="codes">
+    {% for c in codes %}<li><code>{{ c }}</code></li>{% endfor %}
+  </ul>
+  <p><a class="button" href="/">{{ l.t("recovery-done") }}</a></p>
+</section>
+{% endblock %}
