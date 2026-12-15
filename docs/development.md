@@ -27,13 +27,17 @@ The database container is managed with `scripts/dev-db.sh up | down | reset | ps
 | Format and lint | `cargo fmt --check && cargo clippy --all-targets -- -D warnings` |
 | Refresh the offline query cache after changing a query | `cargo sqlx prepare -- --all-targets` |
 | Dependency audit | `cargo deny check` |
-| Odontogram type check / build | `npm ci && npm run check && npm run build` in `web/odontogram` |
+| Odontogram type check / build | `npm ci && npm run check && npm run build` in `web/odontogram` (writes `web/static/dc-odontogram.js`, which is committed and embedded in the binary; commit it with the source) |
 | Create an Admin account (asks for the password) | `cargo run -- ops create-admin --username drg.demo --display-name "drg. Demo"` |
 | Turn off 2FA for a user who lost their phone and recovery codes | `cargo run -- ops reset-2fa drg.demo` |
 | Synthetic test data | `cargo run -- dev synth` (writes `data/synthetic.json`) |
-| Load reference data (see below) | `cargo run -- ops load-ref <icd10\|icd9cm\|regions\|odontogram> --file data/ref/… [--version …]` |
+| Load reference data (see below) | `cargo run -- ops load-ref <icd10\|icd9cm\|regions\|odontogram\|icd-labels> --file data/ref/… [--version …]` |
 | Check the old patient register without importing | `cargo run -- import workbook --dry-run <file.xlsm>` (report in `data/import/`) |
 | Container image | `podman build -t dentalicord -f Containerfile .` |
+
+## Files
+
+Attachments and the clinic logo are stored under `DENTALICORD_FILES_DIR` (default `data/files`), each original once under `<aa>/<bb>/<sha-256>` with its thumbnail and preview next to it. Originals are never changed. A weekly job removes stored files that no attachment or logo refers to and that are older than a day.
 
 ## First login
 
@@ -51,6 +55,7 @@ The code lists are not in git. Put the source files in `data/ref/` and load each
 | ICD-9-CM | CMS ICD-9-CM v32 descriptions zip | `ops load-ref icd9cm --file data/ref/icd-9-cm-v32-master-descriptions.zip` |
 | Regions | `db/wilayah.sql` from `cahyadsn/wilayah` (MIT) | `ops load-ref regions --file data/ref/wilayah.sql --version cahyadsn/wilayah@<commit>` |
 | Odontogram codes | built in | `ops load-ref odontogram` |
+| Indonesian ICD labels | CSV `code_set,code,label_id[,…]` kept outside git (the WHO licence restricts publishing translations); load after ICD-10 and ICD-9-CM. A label already set (e.g. edited in Settings) is never overwritten; listed codes join the dental list | `ops load-ref icd-labels --file data/ref/icd-labels-id.csv` |
 
 A load fails, and writes nothing, if a code on the dental shortlist is missing from the file.
 
