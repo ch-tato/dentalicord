@@ -854,3 +854,30 @@ async fn a_file_can_be_added_to_a_finalized_visit() {
     assert_eq!(r.status, StatusCode::FORBIDDEN);
     s.db.drop().await;
 }
+
+/// D-083: the drug list starts with the workbook's normalized pick list, active and with
+/// nothing pre-filled for signa, quantity or KFA code.
+#[tokio::test]
+async fn drug_list_seeded_from_workbook() {
+    let db = TestDb::migrated().await;
+    let mut conn = db.owner.acquire().await.unwrap();
+    let drugs = dentalicord::catalogue::drugs(&mut conn, true)
+        .await
+        .unwrap();
+    assert_eq!(drugs.len(), 18);
+    assert!(drugs.iter().all(|d| d.is_active
+        && d.default_signa.is_none()
+        && d.default_quantity.is_none()
+        && d.kfa_code.is_none()));
+    let names: Vec<String> = drugs
+        .iter()
+        .map(|d| format!("{} {}", d.name, d.strength))
+        .collect();
+    assert!(names.iter().any(|n| n == "Asam mefenamat 500 mg"));
+    assert!(names.iter().any(|n| n == "Clindamycin 300 mg"));
+    assert!(
+        !names
+            .iter()
+            .any(|n| n.contains("Amoxilin") || n.contains("Clindamysin"))
+    );
+}
