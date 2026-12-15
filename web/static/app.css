@@ -139,3 +139,54 @@ tr.q-done td, tr.q-cancelled td { color: var(--muted); }
   tr { border-bottom: 1px solid var(--line); padding: .5rem 0; }
   td { border: 0; padding: .15rem 0; }
 }
+
+/* Visit editor (M3) */
+.steps { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .75rem; }
+.steps a { padding: .4rem .7rem; border: 1px solid var(--line); border-radius: 6px; text-decoration: none; }
+.steps a[aria-current="step"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.scroll-x { overflow-x: auto; }
+table.ohis select { min-width: 4.5rem; }
+.ohis-result { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; }
+.allergy-confirm { margin-top: 1rem; }
+.icd-results ul { list-style: none; margin: .5rem 0; padding: 0; max-height: 22rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
+.icd-results li { padding: .3rem .6rem; border-bottom: 1px solid var(--line); }
+.icd-results li.heading { background: var(--bg); color: var(--muted); }
+.icd-results li.shortlist { border-left: 3px solid var(--accent); }
+
+/* Odontogram component */
+dc-odontogram { display: block; margin: .75rem 0; }
+.odo-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.odo-svg { display: block; width: 100%; min-width: 640px; height: auto; user-select: none; touch-action: manipulation; }
+.odo-svg .num { font-size: 10px; fill: var(--muted); }
+.odo-svg .num.this-visit { fill: var(--accent); font-weight: 700; }
+.odo-svg .sym { font-size: 8px; font-weight: 700; fill: #111; }
+.odo-svg .midline { stroke: var(--line); stroke-dasharray: 3 3; }
+.odo-svg .tooth { cursor: pointer; outline: none; }
+.odo-svg .tooth:focus .box, .odo-svg .tooth.editing .box { stroke: var(--accent); stroke-width: 3; }
+.odo-svg .tooth:focus .hit { fill: rgba(15, 110, 122, .08); }
+.odo-svg .surface.picked { fill: #8fd3dc; }
+.odo-svg .box.picked { fill: rgba(15, 110, 122, .25); }
+.odo-svg .tooth[aria-pressed="true"] .num { fill: var(--accent); font-weight: 700; }
+.odo-panel { border: 1px solid var(--accent); border-radius: var(--radius); padding: .75rem 1rem; margin: .75rem 0; background: var(--card); }
+.odo-panel h3:focus { outline: none; }
+.odo-preview { font-family: ui-monospace, monospace; font-size: 1.1rem; }
+.odo-entries { padding-left: 1.2rem; }
+.odo-entry { display: flex; flex-wrap: wrap; gap: .4rem .75rem; align-items: center; margin-bottom: .5rem; }
+.odo-entry select { max-width: 100%; }
+.odo-surfaces { display: flex; gap: .5rem; border: 0; padding: 0; margin: 0; }
+.odo-surfaces legend { float: left; margin-right: .4rem; color: var(--muted); }
+.odo-notation { display: grid; grid-template-columns: max-content 1fr; gap: .2rem .75rem; }
+.odo-notation dd { margin: 0; font-family: ui-monospace, monospace; }
+
+/* Attachments */
+.thumbs { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .75rem; }
+.thumbs li a { display: flex; flex-direction: column; gap: .25rem; text-decoration: none; color: var(--text); }
+.thumbs img { width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); }
+.thumbs li.archived { opacity: .55; }
+.file-icon { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; border: 2px solid var(--error); border-radius: 6px; color: var(--error); font-weight: 700; text-decoration: none; }
+.file-icon.large { width: 12rem; font-size: 1.5rem; }
+.viewer img { max-width: 100%; height: auto; }
+.upload { margin-top: 1rem; }
+.htmx-indicator { display: none; }
+.htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline; }
+.logo-preview { max-width: 240px; max-height: 120px; display: block; margin-bottom: .75rem; }

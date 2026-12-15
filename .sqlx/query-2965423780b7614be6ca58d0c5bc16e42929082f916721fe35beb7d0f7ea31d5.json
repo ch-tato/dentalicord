@@ -1,0 +1,144 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.id, v.visit_no, v.patient_id, v.queue_entry_id, v.visit_at,\n                  v.insurance_status AS \"insurance: Insurance\",\n                  r.id AS revision_id, r.revision_no, r.status AS \"status: VisitStatus\"\n           FROM visit v\n           JOIN LATERAL (SELECT id, revision_no, status FROM visit_revision\n                         WHERE visit_id = v.id\n                         ORDER BY (status = 'draft') DESC, revision_no DESC LIMIT 1) r ON true\n           WHERE v.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "visit_no",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "visit_no"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "patient_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "patient_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "queue_entry_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "queue_entry_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "visit_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "visit_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "insurance: Insurance",
+        "type_info": {
+          "Custom": {
+            "name": "insurance_status",
+            "kind": {
+              "Enum": [
+                "BPJS",
+                "UMUM"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "insurance_status"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "revision_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit_revision",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "revision_no",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "visit_revision",
+            "name": "revision_no"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "status: VisitStatus",
+        "type_info": {
+          "Custom": {
+            "name": "visit_status",
+            "kind": {
+              "Enum": [
+                "draft",
+                "finalized"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "visit_revision",
+            "name": "status"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "2965423780b7614be6ca58d0c5bc16e42929082f916721fe35beb7d0f7ea31d5"
+}

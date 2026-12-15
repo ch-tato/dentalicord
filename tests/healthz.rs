@@ -22,7 +22,10 @@ async fn healthz_is_200_when_the_database_answers() {
     assert_eq!(
         get_healthz(AppState {
             db: db.app.clone(),
-            keys: std::sync::Arc::new(dentalicord::crypto::Keyring::generate())
+            keys: std::sync::Arc::new(dentalicord::crypto::Keyring::generate()),
+            files: dentalicord::files::Files::new(std::sync::Arc::new(
+                object_store::memory::InMemory::new(),
+            )),
         })
         .await,
         StatusCode::OK
@@ -37,7 +40,10 @@ async fn healthz_is_503_when_the_database_is_down() {
     assert_eq!(
         get_healthz(AppState {
             db: pool,
-            keys: std::sync::Arc::new(dentalicord::crypto::Keyring::generate())
+            keys: std::sync::Arc::new(dentalicord::crypto::Keyring::generate()),
+            files: dentalicord::files::Files::new(std::sync::Arc::new(
+                object_store::memory::InMemory::new(),
+            )),
         })
         .await,
         StatusCode::SERVICE_UNAVAILABLE
@@ -52,6 +58,9 @@ async fn healthcheck_command_probes_a_running_server() {
     let app = router(AppState {
         db: db.app.clone(),
         keys: std::sync::Arc::new(dentalicord::crypto::Keyring::generate()),
+        files: dentalicord::files::Files::new(std::sync::Arc::new(
+            object_store::memory::InMemory::new(),
+        )),
     });
     let server = tokio::spawn(async move { axum::serve(listener, app).await });
 

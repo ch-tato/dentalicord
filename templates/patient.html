@@ -57,6 +57,47 @@
 
 {% if is_admin %}
 <section class="card">
+  <h2>{{ l.t("visit-list-title") }}</h2>
+  {% if !archived %}
+  <form method="post" action="/patients/{{ id }}/visits" class="row">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <div>
+      <label for="start_insurance">{{ l.t("queue-visit-insurance") }}</label>
+      <select id="start_insurance" name="insurance" required>
+        <option value=""{% if insurance.is_empty() %} selected{% endif %}>{{ l.t("visit-choose-insurance") }}</option>
+        <option value="UMUM"{% if insurance == "UMUM" %} selected{% endif %}>{{ l.t("insurance-umum") }}</option>
+        <option value="BPJS"{% if insurance == "BPJS" %} selected{% endif %}>{{ l.t("insurance-bpjs") }}</option>
+      </select>
+    </div>
+    <button type="submit">{{ l.t("visit-start") }}</button>
+  </form>
+  <p class="muted">{{ l.t("visit-start-help") }}</p>
+  {% endif %}
+  {% if visits.is_empty() %}
+  <p class="muted">{{ l.t("visit-list-empty") }}</p>
+  {% else %}
+  <table>
+    <thead><tr><th>{{ l.t("visit-no") }}</th><th>{{ l.t("visit-date") }}</th><th>{{ l.t("visit-status") }}</th><th>{{ l.t("dx-primary") }}</th></tr></thead>
+    <tbody>
+      {% for v in visits %}
+      <tr>
+        <td><a href="/visits/{{ v.id }}">{{ v.visit_no }}</a></td>
+        <td>{{ v.date }}</td>
+        <td><span class="badge">{{ l.t(v.status_id) }}</span></td>
+        <td>{{ v.diagnosis }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>{{ l.t("att-title") }}</h2>
+  {{ attachments|safe }}
+</section>
+
+<section class="card">
   <h2>{{ l.t("allergy-title") }}</h2>
   {% if !allergies.is_empty() %}
   <table>

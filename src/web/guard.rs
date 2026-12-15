@@ -193,6 +193,15 @@ async fn submitted_csrf(req: Request) -> Result<(Option<String>, Request), Respo
         let v = v.to_owned();
         return Ok((Some(v), req));
     }
+    // Uploads send the header (htmx); their bodies are never buffered here.
+    let is_multipart = req
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.to_ascii_lowercase().starts_with("multipart/"));
+    if is_multipart {
+        return Ok((None, req));
+    }
     let (parts, body) = req.into_parts();
     let bytes = to_bytes(body, FORM_LIMIT)
         .await

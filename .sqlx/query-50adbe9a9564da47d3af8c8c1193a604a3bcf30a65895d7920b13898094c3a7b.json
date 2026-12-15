@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.revision_id, v.visit_no, v.visit_at\n           FROM odontogram_tooth t\n           JOIN visit_revision r ON r.id = t.revision_id AND r.status = 'finalized'\n           JOIN visit v ON v.current_revision_id = r.id\n           WHERE v.patient_id = $1 AND t.tooth_fdi = $2\n           ORDER BY v.visit_at DESC, v.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "revision_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "odontogram_tooth",
+            "name": "revision_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "visit_no",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "visit_no"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "visit_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "visit_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int2"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "50adbe9a9564da47d3af8c8c1193a604a3bcf30a65895d7920b13898094c3a7b"
+}

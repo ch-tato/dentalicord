@@ -1,0 +1,17 @@
+{% extends "visit_base.html" %}
+{% block step %}
+<section class="card">
+  <h2>{{ l.t("visit-step-extraoral") }}</h2>
+  <form method="post" action="/visits/{{ s.visit_id }}/extraoral">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <fieldset{% if !s.editable %} disabled{% endif %}>
+      {% for (name, label, value, err) in fields %}
+      <label for="{{ name }}">{{ l.t(label) }}</label>
+      <input id="{{ name }}" name="{{ name }}" maxlength="500" value="{{ value }}">
+      {% if let Some(m) = err %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+      {% endfor %}
+      <button type="submit">{{ l.t("save") }}</button>
+    </fieldset>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.id FROM visit v JOIN visit_revision r ON r.visit_id = v.id\n           WHERE v.patient_id = $1 AND r.revision_no = 1 AND r.status = 'draft'\n           ORDER BY v.id DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f1ced4f0521581a2bc943e8533003bb44e2bd64cdcc5427a669f16253250d27d"
+}

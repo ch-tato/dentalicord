@@ -254,6 +254,9 @@ pub async fn schedule_tick(
 
 pub const AUTO_FINALIZE: &str = "auto_finalize";
 pub const PURGE_SESSIONS: &str = "purge_sessions";
+pub const SWEEP_FILES: &str = "sweep_files";
+/// Files younger than this are never swept (an upload may still be saving its row).
+pub const SWEEP_MIN_AGE: Duration = Duration::days(1);
 
 /// The app's recurring jobs.
 pub fn schedules() -> Vec<Schedule> {
@@ -267,11 +270,16 @@ pub fn schedules() -> Vec<Schedule> {
             kind: PURGE_SESSIONS,
             every: Every::Interval(Duration::hours(1)),
         },
+        // D-078: stored files no row refers to.
+        Schedule {
+            kind: SWEEP_FILES,
+            every: Every::Interval(Duration::weeks(1)),
+        },
     ]
 }
 
 /// The worker with the app's job handlers.
-pub fn app_worker(db: PgPool) -> Worker {
+pub fn app_worker(db: PgPool, files: crate::files::Files) -> Worker {
     Worker::new(db)
         // Visits arrive in M3/M4; until then there are no drafts to finalize.
         .handle(AUTO_FINALIZE, |_ctx| async { Ok(()) })
@@ -280,11 +288,22 @@ pub fn app_worker(db: PgPool) -> Worker {
             tracing::info!(purged = n, "expired sessions purged");
             Ok(())
         })
+        .handle(SWEEP_FILES, move |ctx| {
+            let files = files.clone();
+            async move {
+                let n = files
+                    .sweep_orphans(&ctx.db, SWEEP_MIN_AGE)
+                    .await
+                    .map_err(|_| JobError { kind: "files" })?;
+                tracing::info!(removed = n, "unreferenced files swept");
+                Ok(())
+            }
+        })
 }
 
 /// Starts the worker and the scheduler (checks schedules every 30 s).
-pub fn spawn(db: PgPool) -> Vec<tokio::task::JoinHandle<()>> {
-    let worker = tokio::spawn(app_worker(db.clone()).run());
+pub fn spawn(db: PgPool, files: crate::files::Files) -> Vec<tokio::task::JoinHandle<()>> {
+    let worker = tokio::spawn(app_worker(db.clone(), files).run());
     let scheduler = tokio::spawn(async move {
         let schedules = schedules();
         loop {

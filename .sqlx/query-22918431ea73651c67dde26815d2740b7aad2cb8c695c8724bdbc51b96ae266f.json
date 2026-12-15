@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE attachment SET archived_at = NULL, archived_by = NULL, archive_reason = NULL\n                   WHERE id = $1 AND archived_at IS NOT NULL RETURNING patient_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "patient_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "attachment",
+            "name": "patient_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "22918431ea73651c67dde26815d2740b7aad2cb8c695c8724bdbc51b96ae266f"
+}

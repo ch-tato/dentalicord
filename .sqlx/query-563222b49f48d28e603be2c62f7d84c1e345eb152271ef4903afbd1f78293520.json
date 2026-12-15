@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO odontogram_tooth (revision_id, tooth_fdi, has_caries, has_calculus, arrow)\n           VALUES ($1, $2, $3, $4, $5)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        {
+          "Custom": {
+            "name": "fdi_tooth",
+            "kind": {
+              "Domain": "Int2"
+            }
+          }
+        },
+        "Bool",
+        "Bool",
+        {
+          "Custom": {
+            "name": "tooth_arrow",
+            "kind": {
+              "Enum": [
+                "left",
+                "right",
+                "rotate_left",
+                "rotate_right"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "563222b49f48d28e603be2c62f7d84c1e345eb152271ef4903afbd1f78293520"
+}

@@ -1,0 +1,17 @@
+<fieldset id="icd-results" class="icd-results">
+  <legend class="visually-hidden">{{ l.t("dx-results") }}</legend>
+  {% if rows.is_empty() %}
+  <p class="muted">{{ l.t("dx-no-results") }}</p>
+  {% else %}
+  {% if q.is_empty() %}<p class="muted">{{ l.t("dx-shortlist") }}</p>{% endif %}
+  <ul>
+    {% for r in rows %}
+    {% if r.selectable %}
+    <li{% if r.shortlist %} class="shortlist"{% endif %}><label class="check"><input type="radio" name="code" value="{{ r.code }}"{% if r.checked %} checked{% endif %}> <strong>{{ r.code }}</strong> {{ r.label }}</label></li>
+    {% else %}
+    <li class="heading{% if r.shortlist %} shortlist{% endif %}"><strong>{{ r.code }}</strong> {{ r.label }}</li>
+    {% endif %}
+    {% endfor %}
+  </ul>
+  {% endif %}
+</fieldset>

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE visit_diagnosis SET is_primary = true WHERE id = $1 AND NOT is_primary",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e9062645fe48891f9c9a443d093bb6614711ca06f7e79f949590a1ebcf8ddbcb"
+}

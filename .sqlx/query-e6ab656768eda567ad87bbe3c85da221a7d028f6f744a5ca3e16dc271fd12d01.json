@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE visit_diagnosis SET is_primary = true\n               WHERE id = (SELECT id FROM visit_diagnosis WHERE revision_id = $1\n                           ORDER BY seq LIMIT 1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e6ab656768eda567ad87bbe3c85da221a7d028f6f744a5ca3e16dc271fd12d01"
+}

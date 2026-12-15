@@ -1,0 +1,93 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT code, code_group::text AS \"group!\", label_id, label_en, takes_surfaces, symbol,\n                  colour\n           FROM tooth_condition_code\n           ORDER BY array_position(ARRAY['condition','material','restoration','prosthesis'],\n                                   code_group::text), code",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tooth_condition_code",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "group!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "label_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tooth_condition_code",
+            "name": "label_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "label_en",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tooth_condition_code",
+            "name": "label_en"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "takes_surfaces",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "tooth_condition_code",
+            "name": "takes_surfaces"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "symbol",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tooth_condition_code",
+            "name": "symbol"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "colour",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tooth_condition_code",
+            "name": "colour"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "ba5c655dff0f2920a364350f57f25a4dc83854729eaba84b7f63dd6df2bd388b"
+}

@@ -1,0 +1,72 @@
+{% extends "visit_base.html" %}
+{% block step %}
+<section class="card">
+  <h2>{{ l.t("odo-chart") }}</h2>
+  <p class="muted">{{ l.t("odo-help") }}</p>
+  <dc-odontogram data-src="odo-data"></dc-odontogram>
+</section>
+<section class="card">
+  <h2>{{ l.t("visit-step-intraoral") }}</h2>
+  <form method="post" action="/visits/{{ s.visit_id }}/intraoral">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <fieldset{% if !s.editable %} disabled{% endif %}>
+      <div class="grid">
+        {% for (name, label, value, err) in fields %}
+        <div>
+          <label for="{{ name }}">{{ l.t(label) }}</label>
+          <textarea id="{{ name }}" name="{{ name }}" rows="2" maxlength="1000">{{ value }}</textarea>
+          {% if let Some(m) = err %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <label for="last_scaling_date">{{ l.t("ino-last-scaling") }}</label>
+      <input id="last_scaling_date" name="last_scaling_date" type="date" value="{{ last_scaling_date }}">
+      {% if scaling_prefilled %}<p class="muted">{{ l.t("ino-last-scaling-prefilled") }}</p>{% endif %}
+      {% if let Some(m) = self.error("last_scaling_date") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+
+      <h3>{{ l.t("ohis-title") }}</h3>
+      <p class="muted">{{ l.t("ohis-help") }}</p>
+      <div class="scroll-x">
+      <table class="ohis">
+        <thead>
+          <tr><th>{{ l.t("ohis-surface") }}</th>{% for c in columns %}<th>{{ c.name }}</th>{% endfor %}</tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>{{ l.t("ohis-debris") }}</th>
+            {% for c in columns %}
+            <td><select name="debris_{{ c.stem }}" aria-label="{{ l.t("ohis-debris") }} {{ c.name }}">
+              <option value=""{% if c.debris.is_none() %} selected{% endif %}>{{ l.t("ohis-not-scored") }}</option>
+              {% for (v, sel) in c.debris_opts %}<option value="{{ v }}"{% if *sel %} selected{% endif %}>{{ v }}</option>{% endfor %}
+            </select></td>
+            {% endfor %}
+          </tr>
+          <tr>
+            <th>{{ l.t("ohis-calculus") }}</th>
+            {% for c in columns %}
+            <td><select name="calculus_{{ c.stem }}" aria-label="{{ l.t("ohis-calculus") }} {{ c.name }}">
+              <option value=""{% if c.calculus.is_none() %} selected{% endif %}>{{ l.t("ohis-not-scored") }}</option>
+              {% for (v, sel) in c.calculus_opts %}<option value="{{ v }}"{% if *sel %} selected{% endif %}>{{ v }}</option>{% endfor %}
+            </select></td>
+            {% endfor %}
+          </tr>
+        </tbody>
+      </table>
+      </div>
+      {% if let Some(m) = self.error("ohis") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+      {% if let Some((di, ci, total, cat, n)) = result %}
+      <dl class="ohis-result">
+        <dt>{{ l.t("ohis-di") }}</dt><dd>{{ di }}</dd>
+        <dt>{{ l.t("ohis-ci") }}</dt><dd>{{ ci }}</dd>
+        <dt>{{ l.t("ohis-total") }}</dt><dd>{{ total }}</dd>
+        <dt>{{ l.t("ohis-category") }}</dt><dd>{{ l.t(cat) }}</dd>
+        <dt>{{ l.t("ohis-n") }}</dt><dd>{{ n }}</dd>
+      </dl>
+      {% endif %}
+      <button type="submit">{{ l.t("save") }}</button>
+    </fieldset>
+  </form>
+</section>
+<script type="application/json" id="odo-data">{{ odo|safe }}</script>
+<script type="module" src="/static/dc-odontogram.js"></script>
+{% endblock %}

@@ -1,5 +1,5 @@
-//! Practice settings (SET-01, D-034): the letterhead fields and the next patient number.
-//! The logo arrives with attachments (M3).
+//! Practice settings (SET-01, D-034): the letterhead fields, the next patient number and
+//! the clinic logo (D-078).
 
 use serde::Deserialize;
 use sqlx::PgConnection;
@@ -83,6 +83,38 @@ fn clean(s: &str) -> String {
 }
 
 /// Admin saves the settings; the audit entry lists the changed field names.
+/// The logo's stored file: (sha-256 key, MIME type).
+pub async fn logo(conn: &mut PgConnection) -> anyhow::Result<Option<(String, String)>> {
+    let r = sqlx::query!("SELECT logo_storage_key, logo_mime FROM practice_settings WHERE id = 1")
+        .fetch_one(conn)
+        .await?;
+    Ok(r.logo_storage_key.zip(r.logo_mime))
+}
+
+/// Sets (or with `None` removes) the clinic logo; audited.
+pub async fn set_logo(
+    conn: &mut PgConnection,
+    actor: &User,
+    client: &ClientInfo,
+    logo: Option<(&str, &str)>,
+) -> anyhow::Result<()> {
+    anyhow::ensure!(actor.is_admin(), "only Admin changes settings");
+    sqlx::query!(
+        "UPDATE practice_settings SET logo_storage_key = $1, logo_mime = $2 WHERE id = 1",
+        logo.map(|l| l.0),
+        logo.map(|l| l.1)
+    )
+    .execute(&mut *conn)
+    .await?;
+    let mut e = client
+        .stamp(AuditEntry::new(AuditAction::Update))
+        .entity("practice_settings", Some(1));
+    e.user_id = Some(actor.id);
+    e.changed_fields = Some(vec!["logo".to_owned()]);
+    audit::record(conn, &e).await?;
+    Ok(())
+}
+
 pub async fn save(
     conn: &mut PgConnection,
     actor: &User,

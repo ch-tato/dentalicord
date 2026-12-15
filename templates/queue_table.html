@@ -21,6 +21,7 @@
       <td>{{ r.insurance }}</td>
       <td><span class="badge status-{{ r.status_css }}">{{ l.t(r.status_id) }}</span></td>
       <td class="actions">
+        {% if let Some(vid) = r.visit_id %}<a class="button" href="/visits/{{ vid }}">{{ l.t("visit-open") }}</a>{% endif %}
         {% for (code, label) in r.actions %}
         <form method="post" action="/queue/{{ r.id }}" class="inline">
           <input type="hidden" name="csrf" value="{{ l.csrf }}">

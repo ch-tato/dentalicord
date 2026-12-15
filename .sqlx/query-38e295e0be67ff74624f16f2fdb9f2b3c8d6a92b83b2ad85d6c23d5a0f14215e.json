@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO intraoral_exam (revision_id, gingiva, tongue, palate, pharynx,\n                                           last_scaling_date)\n               VALUES ($1, $2, $3, $4, $5, $6)\n               ON CONFLICT (revision_id) DO UPDATE SET gingiva = EXCLUDED.gingiva,\n                   tongue = EXCLUDED.tongue, palate = EXCLUDED.palate,\n                   pharynx = EXCLUDED.pharynx, last_scaling_date = EXCLUDED.last_scaling_date",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Date"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "38e295e0be67ff74624f16f2fdb9f2b3c8d6a92b83b2ad85d6c23d5a0f14215e"
+}

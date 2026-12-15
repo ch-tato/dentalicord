@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT queue_entry_id AS \"q!\", id FROM visit WHERE queue_entry_id = ANY($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "q!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "queue_entry_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      true,
+      false
+    ]
+  },
+  "hash": "f927591933a2d6361ff7f9f941bff78051d016cf49e2fd85f3ecf2982fa01f80"
+}

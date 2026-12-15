@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE practice_settings SET logo_storage_key = $1, logo_mime = $2 WHERE id = 1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fc48066caa6f2875be73772aca83ea330ca5b3c9876122109c11707c40d523d7"
+}

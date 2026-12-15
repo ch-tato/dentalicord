@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM odontogram_tooth WHERE revision_id = $1 AND tooth_fdi = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b665dfeb33f1a8d80ea1041e5f7bffb42616ab69a41bc8d43b4cbf33cf5b5705"
+}

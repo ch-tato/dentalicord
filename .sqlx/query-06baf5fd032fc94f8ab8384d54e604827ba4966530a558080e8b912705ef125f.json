@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT diagnosis_id, tooth_fdi AS \"tooth!: i16\", surfaces::text\n           FROM visit_diagnosis_tooth WHERE diagnosis_id = ANY($1) ORDER BY tooth_fdi",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "diagnosis_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit_diagnosis_tooth",
+            "name": "diagnosis_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tooth!: i16",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "visit_diagnosis_tooth",
+            "name": "tooth_fdi"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "surfaces",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "06baf5fd032fc94f8ab8384d54e604827ba4966530a558080e8b912705ef125f"
+}

@@ -48,6 +48,10 @@
   </form>
 </section>
 <section class="card">
+  <h2>{{ l.t("logo-title") }}</h2>
+  {{ logo|safe }}
+</section>
+<section class="card">
   <h2>{{ l.t("ref-title") }}</h2>
   <table>
     <thead><tr><th>{{ l.t("ref-dataset") }}</th><th>{{ l.t("ref-version") }}</th><th>{{ l.t("ref-rows") }}</th><th>{{ l.t("ref-loaded") }}</th></tr></thead>
@@ -61,6 +65,7 @@
     </tbody>
   </table>
   <p class="muted">{{ l.t("ref-help") }}</p>
+  <p><a href="/settings/codes">{{ l.t("codes-title") }}</a></p>
   <p class="muted">{{ l.t1("privacy-version", "version", privacy_version) }} · <a href="/privacy">{{ l.t("privacy-title") }}</a></p>
 </section>
 {% endblock %}

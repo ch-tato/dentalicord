@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT revision_id, tooth_fdi AS \"tooth_fdi!: i16\", surfaces::text, condition_code, note\n           FROM odontogram_entry WHERE revision_id = ANY($1)\n           ORDER BY revision_id, tooth_fdi, seq",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "revision_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "odontogram_entry",
+            "name": "revision_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tooth_fdi!: i16",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "odontogram_entry",
+            "name": "tooth_fdi"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "surfaces",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "condition_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "odontogram_entry",
+            "name": "condition_code"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "odontogram_entry",
+            "name": "note"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      false,
+      true
+    ]
+  },
+  "hash": "13e74890c4f5bbcd060aa2564b57f20f05bbffa98dba2670d70110f491e3f3b1"
+}

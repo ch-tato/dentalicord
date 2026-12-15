@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT is_billable FROM icd10_code WHERE code = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "is_billable",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "icd10_code",
+            "name": "is_billable"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "fc103ff9914f8b8c297744921406f53445ab14494664c1fd048b95a3b204d79c"
+}

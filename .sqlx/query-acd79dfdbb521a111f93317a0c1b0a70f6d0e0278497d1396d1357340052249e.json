@@ -1,0 +1,79 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT code, title_en, label_id, is_dental_shortlist, is_billable\n               FROM icd10_code\n               WHERE (NOT $1 OR is_dental_shortlist)\n                 AND ($2::text IS NULL OR code LIKE $2)\n                 AND NOT EXISTS (SELECT FROM UNNEST($3::text[]) w\n                                 WHERE NOT (lower(title_en) LIKE '%' || w || '%'\n                                            OR lower(coalesce(label_id, '')) LIKE '%' || w || '%'))\n               ORDER BY is_dental_shortlist DESC, code\n               LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "icd10_code",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title_en",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "icd10_code",
+            "name": "title_en"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "label_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "icd10_code",
+            "name": "label_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "is_dental_shortlist",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "icd10_code",
+            "name": "is_dental_shortlist"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "is_billable",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "icd10_code",
+            "name": "is_billable"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bool",
+        "Text",
+        "TextArray",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "acd79dfdbb521a111f93317a0c1b0a70f6d0e0278497d1396d1357340052249e"
+}

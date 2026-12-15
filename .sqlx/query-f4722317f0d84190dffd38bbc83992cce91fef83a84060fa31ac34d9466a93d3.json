@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM visit_diagnosis WHERE id = $1 AND revision_id = $2 RETURNING is_primary",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "is_primary",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "visit_diagnosis",
+            "name": "is_primary"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f4722317f0d84190dffd38bbc83992cce91fef83a84060fa31ac34d9466a93d3"
+}

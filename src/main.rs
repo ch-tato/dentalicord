@@ -25,6 +25,9 @@ enum Command {
         /// Field key file (D-050).
         #[arg(long, env = "DENTALICORD_KEY_FILE")]
         key_file: PathBuf,
+        /// Directory for attachments and the clinic logo (D-053).
+        #[arg(long, env = "DENTALICORD_FILES_DIR", default_value = "data/files")]
+        files_dir: PathBuf,
     },
     /// Exit 0 if the server answers `GET /healthz` with 200 (container health check).
     Healthcheck {
@@ -112,7 +115,8 @@ enum OpsCommand {
         #[arg(long, env = "DATABASE_OWNER_URL", hide_env_values = true)]
         owner_database_url: String,
         /// `icd10` (WHO ClaML XML or zip), `icd9cm` (CMS v32 zip or CMS32_DESC_LONG_SG.txt),
-        /// `regions` (cahyadsn/wilayah db/wilayah.sql), `odontogram` (built in).
+        /// `regions` (cahyadsn/wilayah db/wilayah.sql), `odontogram` (built in),
+        /// `icd-labels` (Indonesian labels CSV: code_set,code,label_id; load after the codes).
         kind: String,
         /// Source file (not for `odontogram`).
         #[arg(long)]
@@ -185,7 +189,8 @@ async fn run(command: Command) -> anyhow::Result<()> {
             database_url,
             bind,
             key_file,
-        } => dentalicord::web::serve(&database_url, bind, &key_file).await,
+            files_dir,
+        } => dentalicord::web::serve(&database_url, bind, &key_file, &files_dir).await,
         Command::Ops(OpsCommand::Migrate { owner_database_url }) => {
             let applied = dentalicord::ops::migrate(&owner_database_url).await?;
             tracing::info!(applied, "migrations complete");
@@ -253,13 +258,16 @@ async fn run(command: Command) -> anyhow::Result<()> {
         }) => {
             use dentalicord::refdata::Kind;
             let kind = Kind::parse(&kind).ok_or_else(|| {
-                anyhow::anyhow!("unknown kind {kind:?}: icd10, icd9cm, regions, odontogram")
+                anyhow::anyhow!(
+                    "unknown kind {kind:?}: icd10, icd9cm, regions, odontogram, icd-labels"
+                )
             })?;
             let version = match (version, kind) {
                 (Some(v), _) => v,
                 (None, Kind::Icd10) => "WHO ICD-10 2019".to_owned(),
                 (None, Kind::Icd9cm) => "CMS ICD-9-CM v32 (FY2015)".to_owned(),
                 (None, Kind::Odontogram) => dentalicord::refdata::ODONTOGRAM_VERSION.to_owned(),
+                (None, Kind::IcdLabels) => "draft-1".to_owned(),
                 (None, Kind::Regions) => {
                     anyhow::bail!("--version is required for regions (the dataset commit)")
                 }

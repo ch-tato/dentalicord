@@ -1,12 +1,14 @@
 //! HTTP layer.
 
 mod account;
+mod attachments;
 pub mod guard;
 mod login;
 pub mod patients;
 mod queue;
 mod settings;
 mod users;
+pub mod visits;
 
 use std::net::SocketAddr;
 use std::path::Path;
@@ -15,7 +17,7 @@ use std::time::Duration;
 
 use askama::Template;
 use axum::Router;
-use axum::extract::{Request, State};
+use axum::extract::{DefaultBodyLimit, Request, State};
 use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{Html, IntoResponse, Response};
@@ -24,6 +26,7 @@ use sqlx::PgPool;
 
 use crate::crypto::Keyring;
 use crate::db;
+use crate::files::Files;
 use crate::i18n::{Locale, Tr};
 pub use guard::{Access, Ctx};
 
@@ -31,6 +34,7 @@ pub use guard::{Access, Ctx};
 pub struct AppState {
     pub db: PgPool,
     pub keys: Arc<Keyring>,
+    pub files: Files,
 }
 
 /// One route: method, path, who may use it, handler.
@@ -218,6 +222,141 @@ pub fn routes() -> Vec<RouteDef> {
         r(M::POST, "/queue/{id}", User, post(queue::act)),
         r(M::GET, "/settings", Admin, get(settings::page)),
         r(M::POST, "/settings", Admin, post(settings::save)),
+        r(M::GET, "/settings/codes", Admin, get(settings::codes)),
+        r(
+            M::POST,
+            "/settings/codes/{set}/{code}",
+            Admin,
+            post(settings::code_save),
+        ),
+        r(M::GET, "/settings/logo", Admin, get(attachments::logo_file)),
+        r(
+            M::POST,
+            "/settings/logo",
+            Admin,
+            post(attachments::logo_upload)
+                .layer(DefaultBodyLimit::max(attachments::UPLOAD_BODY_LIMIT)),
+        ),
+        // Visits (M3): Admin only, every route (criterion M3-1).
+        r(
+            M::POST,
+            "/patients/{id}/visits",
+            Admin,
+            post(visits::start_from_patient),
+        ),
+        r(M::GET, "/visits/{id}", Admin, get(visits::open_existing)),
+        r(
+            M::GET,
+            "/visits/{id}/anamnesis",
+            Admin,
+            get(visits::anamnesis_page),
+        ),
+        r(
+            M::POST,
+            "/visits/{id}/anamnesis",
+            Admin,
+            post(visits::anamnesis_save),
+        ),
+        r(
+            M::GET,
+            "/visits/{id}/extraoral",
+            Admin,
+            get(visits::extraoral_page),
+        ),
+        r(
+            M::POST,
+            "/visits/{id}/extraoral",
+            Admin,
+            post(visits::extraoral_save),
+        ),
+        r(
+            M::GET,
+            "/visits/{id}/intraoral",
+            Admin,
+            get(visits::intraoral_get),
+        ),
+        r(
+            M::POST,
+            "/visits/{id}/intraoral",
+            Admin,
+            post(visits::intraoral_save),
+        ),
+        r(
+            M::POST,
+            "/visits/{id}/teeth/{fdi}",
+            Admin,
+            post(visits::tooth_save),
+        ),
+        r(
+            M::POST,
+            "/visits/{id}/teeth/{fdi}/reset",
+            Admin,
+            post(visits::tooth_reset),
+        ),
+        r(
+            M::GET,
+            "/visits/{id}/teeth/{fdi}/history",
+            Admin,
+            get(visits::tooth_history),
+        ),
+        r(
+            M::GET,
+            "/visits/{id}/attachments",
+            Admin,
+            get(visits::attachments_page),
+        ),
+        r(
+            M::POST,
+            "/visits/{id}/attachments",
+            Admin,
+            post(attachments::upload_to_visit)
+                .layer(DefaultBodyLimit::max(attachments::UPLOAD_BODY_LIMIT)),
+        ),
+        r(
+            M::GET,
+            "/visits/{id}/diagnoses",
+            Admin,
+            get(visits::diagnoses_page),
+        ),
+        r(
+            M::POST,
+            "/visits/{id}/diagnoses",
+            Admin,
+            post(visits::diagnosis_add),
+        ),
+        r(
+            M::POST,
+            "/visits/{id}/diagnoses/{did}",
+            Admin,
+            post(visits::diagnosis_act),
+        ),
+        r(M::GET, "/icd10/search", Admin, get(visits::icd10_search)),
+        r(
+            M::POST,
+            "/patients/{id}/attachments",
+            Admin,
+            post(attachments::upload_to_patient)
+                .layer(DefaultBodyLimit::max(attachments::UPLOAD_BODY_LIMIT)),
+        ),
+        r(M::GET, "/attachments/{id}", Admin, get(attachments::viewer)),
+        r(
+            M::GET,
+            "/attachments/{id}/{variant}",
+            Admin,
+            get(attachments::file),
+        ),
+        r(
+            M::POST,
+            "/attachments/{id}/{variant}",
+            Admin,
+            post(attachments::archive),
+        ),
+        r(
+            M::GET,
+            "/static/dc-odontogram.js",
+            Public,
+            get(odontogram_js),
+        ),
     ]
 }
 
@@ -257,13 +396,12 @@ async fn security_headers(req: Request, next: Next) -> Response {
     let is_static = req.uri().path().starts_with("/static/");
     let mut res = next.run(req).await;
     let h = res.headers_mut();
-    h.insert(
-        header::CONTENT_SECURITY_POLICY,
-        HeaderValue::from_static(
+    // A handler may set a stricter policy (stored files).
+    h.entry(header::CONTENT_SECURITY_POLICY)
+        .or_insert(HeaderValue::from_static(
             "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; \
              frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'",
-        ),
-    );
+        ));
     h.insert(
         header::X_CONTENT_TYPE_OPTIONS,
         HeaderValue::from_static("nosniff"),
@@ -303,6 +441,12 @@ fn static_file(content_type: &'static str, max_age: &'static str, body: &'static
 async fn app_css() -> Response {
     static CSS: &[u8] = include_bytes!("../../web/static/app.css");
     static_file("text/css; charset=utf-8", "max-age=3600", CSS)
+}
+
+/// The odontogram component, built from `web/odontogram` (`npm run build`).
+async fn odontogram_js() -> Response {
+    static JS: &[u8] = include_bytes!("../../web/static/dc-odontogram.js");
+    static_file("text/javascript; charset=utf-8", "max-age=3600", JS)
 }
 
 async fn htmx_js() -> Response {
@@ -424,17 +568,27 @@ pub fn error_page_tr(status: StatusCode, tr: Tr) -> Response {
     }
 }
 
-pub async fn serve(database_url: &str, bind: SocketAddr, key_file: &Path) -> anyhow::Result<()> {
+pub async fn serve(
+    database_url: &str,
+    bind: SocketAddr,
+    key_file: &Path,
+    files_dir: &Path,
+) -> anyhow::Result<()> {
     // Refuse to start without field keys (D-050), before touching the network.
     let keys = Arc::new(Keyring::load(key_file)?);
+    let files = Files::local(files_dir)?;
     let pool = db::app_pool_lazy(database_url)?;
     if let Err(err) = db::ping(&pool).await {
         tracing::warn!(error = %err, "database not reachable at start; /healthz reports 503 until it is");
     }
     let listener = tokio::net::TcpListener::bind(bind).await?;
     tracing::info!(addr = %listener.local_addr()?, "listening");
-    let background = crate::jobs::spawn(pool.clone());
-    let app = router(AppState { db: pool, keys });
+    let background = crate::jobs::spawn(pool.clone(), files.clone());
+    let app = router(AppState {
+        db: pool,
+        keys,
+        files,
+    });
     let served = axum::serve(
         listener,
         app.into_make_service_with_connect_info::<SocketAddr>(),

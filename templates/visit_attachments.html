@@ -1,0 +1,8 @@
+{% extends "visit_base.html" %}
+{% block step %}
+<section class="card">
+  <h2>{{ l.t("visit-step-attachments") }}</h2>
+  <p class="muted">{{ l.t("att-help") }}</p>
+  {{ list|safe }}
+</section>
+{% endblock %}

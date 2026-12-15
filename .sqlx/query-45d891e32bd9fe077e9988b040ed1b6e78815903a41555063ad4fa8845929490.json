@@ -1,0 +1,110 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT complaint, since_when, cause, frequency, systemic_disease_history,\n                  complaint_status AS \"complaint_status: ComplaintStatus\", allergy_confirmed\n           FROM anamnesis WHERE revision_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "complaint",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "anamnesis",
+            "name": "complaint"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "since_when",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "anamnesis",
+            "name": "since_when"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "cause",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "anamnesis",
+            "name": "cause"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "frequency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "anamnesis",
+            "name": "frequency"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "systemic_disease_history",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "anamnesis",
+            "name": "systemic_disease_history"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "complaint_status: ComplaintStatus",
+        "type_info": {
+          "Custom": {
+            "name": "complaint_status",
+            "kind": {
+              "Enum": [
+                "new",
+                "old"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "anamnesis",
+            "name": "complaint_status"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "allergy_confirmed",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "anamnesis",
+            "name": "allergy_confirmed"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "45d891e32bd9fe077e9988b040ed1b6e78815903a41555063ad4fa8845929490"
+}

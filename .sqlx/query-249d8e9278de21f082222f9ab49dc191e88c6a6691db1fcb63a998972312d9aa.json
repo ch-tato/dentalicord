@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO ohis_score (revision_id, debris_16b, debris_11la, debris_26b, debris_36l,\n               debris_31la, debris_46l, calculus_16b, calculus_11la, calculus_26b, calculus_36l,\n               calculus_31la, calculus_46l, di, ci, ohis, category)\n           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,\n                   $14::int / 100.0, $15::int / 100.0, $16::int / 100.0, $17)\n           ON CONFLICT (revision_id) DO UPDATE SET\n               debris_16b = EXCLUDED.debris_16b, debris_11la = EXCLUDED.debris_11la,\n               debris_26b = EXCLUDED.debris_26b, debris_36l = EXCLUDED.debris_36l,\n               debris_31la = EXCLUDED.debris_31la, debris_46l = EXCLUDED.debris_46l,\n               calculus_16b = EXCLUDED.calculus_16b, calculus_11la = EXCLUDED.calculus_11la,\n               calculus_26b = EXCLUDED.calculus_26b, calculus_36l = EXCLUDED.calculus_36l,\n               calculus_31la = EXCLUDED.calculus_31la, calculus_46l = EXCLUDED.calculus_46l,\n               di = EXCLUDED.di, ci = EXCLUDED.ci, ohis = EXCLUDED.ohis,\n               category = EXCLUDED.category",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int2",
+        "Int2",
+        "Int2",
+        "Int2",
+        "Int2",
+        "Int2",
+        "Int2",
+        "Int2",
+        "Int2",
+        "Int2",
+        "Int2",
+        "Int2",
+        "Int4",
+        "Int4",
+        "Int4",
+        {
+          "Custom": {
+            "name": "ohis_category",
+            "kind": {
+              "Enum": [
+                "good",
+                "fair",
+                "poor"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "249d8e9278de21f082222f9ab49dc191e88c6a6691db1fcb63a998972312d9aa"
+}

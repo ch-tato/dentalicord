@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO anamnesis_tooth (revision_id, tooth_fdi)\n               SELECT $1, t FROM UNNEST($2::smallint[]) AS t",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int2Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2e0b894e4f5bcdb2e5ab3482401511125dfa54b9f550b0d2827ee29a4ff57d47"
+}

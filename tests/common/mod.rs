@@ -122,6 +122,8 @@ pub struct Resp {
     pub status: axum::http::StatusCode,
     pub location: Option<String>,
     pub body: String,
+    pub bytes: Vec<u8>,
+    pub content_type: Option<String>,
 }
 
 impl Resp {
@@ -144,9 +146,34 @@ impl Client {
     }
 
     pub async fn request(&mut self, method: &str, path: &str, form: Option<String>) -> Resp {
+        match form {
+            Some(f) => {
+                self.raw(
+                    method,
+                    path,
+                    &[("content-type", "application/x-www-form-urlencoded")],
+                    f.into_bytes(),
+                )
+                .await
+            }
+            None => self.raw(method, path, &[], vec![]).await,
+        }
+    }
+
+    /// Any request: extra headers and a raw body (JSON, multipart).
+    pub async fn raw(
+        &mut self,
+        method: &str,
+        path: &str,
+        headers: &[(&str, &str)],
+        body: Vec<u8>,
+    ) -> Resp {
         use axum::body::Body;
         use tower::ServiceExt;
         let mut req = axum::http::Request::builder().method(method).uri(path);
+        for (k, v) in headers {
+            req = req.header(*k, *v);
+        }
         if !self.cookies.is_empty() {
             let c: Vec<String> = self
                 .cookies
@@ -155,13 +182,7 @@ impl Client {
                 .collect();
             req = req.header("cookie", c.join("; "));
         }
-        let body = match form {
-            Some(f) => {
-                req = req.header("content-type", "application/x-www-form-urlencoded");
-                Body::from(f)
-            }
-            None => Body::empty(),
-        };
+        let body = Body::from(body);
         let res = self
             .app
             .clone()
@@ -179,14 +200,18 @@ impl Client {
             }
         }
         let status = res.status();
+        let content_type = res
+            .headers()
+            .get("content-type")
+            .map(|v| v.to_str().unwrap().to_owned());
         let location = res
             .headers()
             .get("location")
             .map(|l| l.to_str().unwrap().to_owned());
-        let bytes = axum::body::to_bytes(res.into_body(), 1 << 20)
+        let bytes = axum::body::to_bytes(res.into_body(), 64 << 20)
             .await
             .unwrap();
-        let body = String::from_utf8(bytes.to_vec()).unwrap();
+        let body = String::from_utf8_lossy(&bytes).into_owned();
         if let Some(i) = body.find(r#"name="csrf" value=""#) {
             let rest = &body[i + r#"name="csrf" value=""#.len()..];
             self.csrf = Some(rest[..rest.find('"').unwrap()].to_owned());
@@ -195,6 +220,8 @@ impl Client {
             status,
             location,
             body,
+            bytes: bytes.to_vec(),
+            content_type,
         }
     }
 
@@ -235,6 +262,9 @@ pub fn state(db: &TestDb) -> dentalicord::web::AppState {
     dentalicord::web::AppState {
         db: db.app.clone(),
         keys: std::sync::Arc::new(dentalicord::crypto::Keyring::generate()),
+        files: dentalicord::files::Files::new(std::sync::Arc::new(
+            object_store::memory::InMemory::new(),
+        )),
     }
 }
 

@@ -1,0 +1,49 @@
+{% extends "visit_base.html" %}
+{% block step %}
+<section class="card">
+  <h2>{{ l.t("visit-step-anamnesis") }}</h2>
+  <form method="post" action="/visits/{{ s.visit_id }}/anamnesis" novalidate>
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <fieldset{% if !s.editable %} disabled{% endif %}>
+      <label for="complaint">{{ l.t("ana-complaint") }}</label>
+      <textarea id="complaint" name="complaint" rows="3" maxlength="2000">{{ f.complaint }}</textarea>
+      {% if let Some(m) = self.error("complaint") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+      <div class="grid">
+        <div>
+          <label for="since_when">{{ l.t("ana-since-when") }}</label>
+          <input id="since_when" name="since_when" maxlength="200" value="{{ f.since_when }}">
+          {% if let Some(m) = self.error("since_when") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="frequency">{{ l.t("ana-frequency") }}</label>
+          <input id="frequency" name="frequency" maxlength="200" value="{{ f.frequency }}">
+          {% if let Some(m) = self.error("frequency") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+        </div>
+        <div class="wide">
+          <label for="cause">{{ l.t("ana-cause") }}</label>
+          <input id="cause" name="cause" maxlength="500" value="{{ f.cause }}">
+          {% if let Some(m) = self.error("cause") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+        </div>
+      </div>
+      <label for="systemic_disease_history">{{ l.t("ana-systemic") }}</label>
+      <textarea id="systemic_disease_history" name="systemic_disease_history" rows="2" maxlength="2000">{{ f.systemic_disease_history }}</textarea>
+      {% if let Some(m) = self.error("systemic_disease_history") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+      <fieldset class="inline-group">
+        <legend>{{ l.t("ana-complaint-status") }}</legend>
+        <label class="check"><input type="radio" name="complaint_status" value="new"{% if self.status_is("new") %} checked{% endif %}> {{ l.t("ana-status-new") }}</label>
+        <label class="check"><input type="radio" name="complaint_status" value="old"{% if self.status_is("old") %} checked{% endif %}> {{ l.t("ana-status-old") }}</label>
+      </fieldset>
+      <label for="teeth">{{ l.t("ana-teeth") }}</label>
+      <input id="teeth" name="teeth" value="{{ teeth }}" inputmode="numeric" autocomplete="off" aria-describedby="teeth-help">
+      <p id="teeth-help" class="muted">{{ l.t("ana-teeth-help") }}</p>
+      {% if let Some(m) = self.error("teeth") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+      <dc-odontogram for="teeth" data-src="odo-data"></dc-odontogram>
+      <label class="check allergy-confirm"><input type="checkbox" name="allergy_confirmed"{% if f.allergy_confirmed %} checked{% endif %}> {{ l.t("ana-allergy-confirmed") }}</label>
+      <p class="muted">{{ l.t("ana-allergy-help") }}</p>
+      <button type="submit">{{ l.t("save") }}</button>
+    </fieldset>
+  </form>
+</section>
+<script type="application/json" id="odo-data">{{ odo|safe }}</script>
+<script type="module" src="/static/dc-odontogram.js"></script>
+{% endblock %}

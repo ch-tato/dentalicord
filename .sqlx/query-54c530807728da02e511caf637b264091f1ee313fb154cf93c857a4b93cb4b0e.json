@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT facial_asymmetry, facial_swelling, skin_colour, temperature, lymph_node_swelling\n           FROM extraoral_exam WHERE revision_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "facial_asymmetry",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "extraoral_exam",
+            "name": "facial_asymmetry"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "facial_swelling",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "extraoral_exam",
+            "name": "facial_swelling"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "skin_colour",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "extraoral_exam",
+            "name": "skin_colour"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "temperature",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "extraoral_exam",
+            "name": "temperature"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "lymph_node_swelling",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "extraoral_exam",
+            "name": "lymph_node_swelling"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "54c530807728da02e511caf637b264091f1ee313fb154cf93c857a4b93cb4b0e"
+}

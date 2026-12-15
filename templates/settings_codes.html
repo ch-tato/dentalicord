@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ l.t("codes-title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ l.t("codes-title") }}</h1>
+  <p class="muted">{{ l.t("codes-help") }}</p>
+  {% if !msg.is_empty() %}<p class="{% if msg_ok %}ok{% else %}error{% endif %}" role="status">{{ msg }}</p>{% endif %}
+  <form method="get" action="/settings/codes" class="row">
+    <div>
+      <label for="set">{{ l.t("codes-set") }}</label>
+      <select id="set" name="set">
+        <option value="icd10"{% if set == "icd10" %} selected{% endif %}>{{ l.t("ref-icd10") }}</option>
+        <option value="icd9cm"{% if set == "icd9cm" %} selected{% endif %}>{{ l.t("ref-icd9cm") }}</option>
+      </select>
+    </div>
+    <div>
+      <label for="q">{{ l.t("dx-search") }}</label>
+      <input id="q" name="q" type="search" value="{{ q }}">
+    </div>
+    <button type="submit">{{ l.t("codes-search") }}</button>
+  </form>
+  {% if q.is_empty() %}<p class="muted">{{ l.t("dx-shortlist") }}</p>{% endif %}
+</section>
+<section class="card">
+  {% if rows.is_empty() %}
+  <p class="muted">{{ l.t("dx-no-results") }}</p>
+  {% else %}
+  <table class="codes">
+    <thead><tr><th>{{ l.t("dx-code") }}</th><th>{{ l.t("codes-title-en") }}</th><th>{{ l.t("codes-label-id") }}</th><th>{{ l.t("codes-shortlist") }}</th><th><span class="visually-hidden">{{ l.t("users-actions") }}</span></th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr{% if !r.selectable %} class="inactive"{% endif %}>
+        <td><strong>{{ r.code }}</strong></td>
+        <td>{{ r.title_en }}</td>
+        <td colspan="3">
+          <form method="post" action="/settings/codes/{{ set }}/{{ r.code }}" class="row">
+            <input type="hidden" name="csrf" value="{{ l.csrf }}">
+            <input type="hidden" name="q" value="{{ q }}">
+            <input name="label_id" value="{{ r.label_id }}" maxlength="300" aria-label="{{ l.t("codes-label-id") }} {{ r.code }}">
+            <label class="check"><input type="checkbox" name="shortlist"{% if r.shortlist %} checked{% endif %}> {{ l.t("codes-shortlist") }}</label>
+            <button type="submit" class="secondary">{{ l.t("save") }}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endblock %}

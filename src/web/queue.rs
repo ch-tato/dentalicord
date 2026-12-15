@@ -11,6 +11,7 @@ use super::patients::date_text;
 use super::{AppState, Layout, Result, error_page_tr, render};
 use crate::patients::identity::{Insurance, today_wib};
 use crate::queue::{self, ActOutcome, Action, AddOutcome, Channel};
+use crate::visits::OpenOutcome;
 
 pub struct Row {
     pub id: i64,
@@ -23,6 +24,8 @@ pub struct Row {
     pub status_css: &'static str,
     pub insurance: &'static str,
     pub actions: Vec<(&'static str, &'static str)>,
+    /// Admin: the visit opened from this entry.
+    pub visit_id: Option<i64>,
 }
 
 #[derive(Template)]
@@ -45,8 +48,22 @@ struct QueueTable {
 async fn rows(state: &AppState, ctx: &Ctx) -> anyhow::Result<Vec<Row>> {
     let mut conn = state.db.acquire().await?;
     let is_admin = ctx.user.is_admin();
-    Ok(queue::list(&mut conn, today_wib())
+    let entries = queue::list(&mut conn, today_wib()).await?;
+    let ids: Vec<i64> = entries.iter().map(|e| e.id).collect();
+    let visits: Vec<(i64, i64)> = if is_admin {
+        sqlx::query!(
+            r#"SELECT queue_entry_id AS "q!", id FROM visit WHERE queue_entry_id = ANY($1)"#,
+            &ids
+        )
+        .fetch_all(&mut *conn)
         .await?
+        .into_iter()
+        .map(|r| (r.q, r.id))
+        .collect()
+    } else {
+        vec![]
+    };
+    Ok(entries
         .into_iter()
         .map(|e| Row {
             id: e.id,
@@ -65,6 +82,7 @@ async fn rows(state: &AppState, ctx: &Ctx) -> anyhow::Result<Vec<Row>> {
                 .into_iter()
                 .map(|a| (a.code(), a.message_id()))
                 .collect(),
+            visit_id: visits.iter().find(|(q, _)| *q == e.id).map(|(_, v)| *v),
         })
         .collect())
 }
@@ -159,6 +177,20 @@ pub async fn act(
     };
     let mut tx = state.db.begin().await?;
     match queue::act(&mut tx, &ctx.user, &ctx.client, id, action).await? {
+        // "Start treatment" opens the visit and goes there (D-075).
+        ActOutcome::Done(_) if action == Action::Start => {
+            match super::visits::open_from_queue(&mut tx, &ctx, id).await? {
+                OpenOutcome::Opened { visit_id, .. } => {
+                    tx.commit().await?;
+                    Ok(see_other(
+                        &headers,
+                        &format!("/visits/{visit_id}/anamnesis?msg=opened"),
+                    ))
+                }
+                OpenOutcome::Forbidden => Ok(error_page_tr(StatusCode::FORBIDDEN, ctx.tr())),
+                _ => Ok(error_page_tr(StatusCode::NOT_FOUND, ctx.tr())),
+            }
+        }
         ActOutcome::Done(_) => {
             tx.commit().await?;
             Ok(see_other(&headers, "/queue"))

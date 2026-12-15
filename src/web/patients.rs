@@ -585,6 +585,18 @@ struct PatientPage {
     insurance: String,
     msg: String,
     msg_ok: bool,
+    /// Admin: the patient's visits (no, date, status id, primary diagnosis).
+    visits: Vec<VisitLine>,
+    /// Admin: the attachments block (rendered partial).
+    attachments: String,
+}
+
+pub struct VisitLine {
+    pub id: i64,
+    pub visit_no: i64,
+    pub date: String,
+    pub status_id: &'static str,
+    pub diagnosis: String,
 }
 
 #[derive(Deserialize)]
@@ -643,6 +655,34 @@ pub async fn overview(
         vec![]
     };
     let pending = pt::pending_corrections(&mut tx, Some(id)).await?;
+    let (visit_lines, attachments) = if ctx.user.is_admin() {
+        let lines = crate::visits::list_for_patient(&mut tx, id)
+            .await?
+            .into_iter()
+            .map(|v| VisitLine {
+                id: v.id,
+                visit_no: v.visit_no,
+                date: date_text(super::local_date(v.visit_at)),
+                status_id: v.status.message_id(),
+                diagnosis: match (&v.primary_code, ctx.user.locale) {
+                    (None, _) => String::new(),
+                    (Some(c), crate::i18n::Locale::Id) => format!(
+                        "{c} {}",
+                        v.primary_label_id
+                            .or(v.primary_title_en)
+                            .unwrap_or_default()
+                    ),
+                    (Some(c), crate::i18n::Locale::En) => {
+                        format!("{c} {}", v.primary_title_en.unwrap_or_default())
+                    }
+                },
+            })
+            .collect();
+        let list = super::attachments::AttachmentList::load(&mut tx, &ctx, id, None, None).await?;
+        (lines, super::attachments::render_list(&list)?)
+    } else {
+        (vec![], String::new())
+    };
     pt::record_view(&mut tx, &ctx.user, &ctx.client, id, "patient", Some(id)).await?;
     tx.commit().await?;
 
@@ -694,6 +734,8 @@ pub async fn overview(
         insurance: v.form.insurance,
         msg,
         msg_ok,
+        visits: visit_lines,
+        attachments,
     })
 }
 

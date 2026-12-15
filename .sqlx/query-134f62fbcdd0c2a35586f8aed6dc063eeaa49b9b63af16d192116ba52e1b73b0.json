@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO visit_diagnosis_tooth (diagnosis_id, tooth_fdi, surfaces)\n               VALUES ($1, $2, $3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        {
+          "Custom": {
+            "name": "fdi_tooth",
+            "kind": {
+              "Domain": "Int2"
+            }
+          }
+        },
+        {
+          "Custom": {
+            "name": "tooth_surfaces",
+            "kind": {
+              "Domain": "Text"
+            }
+          }
+        }
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "134f62fbcdd0c2a35586f8aed6dc063eeaa49b9b63af16d192116ba52e1b73b0"
+}

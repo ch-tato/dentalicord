@@ -12,6 +12,7 @@ async fn server_refuses_to_start_without_the_key_file() {
         "postgres://nobody:x@127.0.0.1:1/none",
         "127.0.0.1:0".parse().unwrap(),
         &missing,
+        std::path::Path::new("/nonexistent-files-dir"),
     )
     .await
     .unwrap_err();

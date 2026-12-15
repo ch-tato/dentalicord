@@ -1,0 +1,48 @@
+<div id="attachments" class="attachments">
+  {% if let Some(m) = error %}<p class="error" role="alert">{{ l.t(m) }}</p>{% endif %}
+  {% if ok %}<p class="ok" role="status">{{ l.t("att-msg-uploaded") }}</p>{% endif %}
+  {% if items.is_empty() %}
+  <p class="muted">{{ l.t("att-empty") }}</p>
+  {% else %}
+  <ul class="thumbs">
+    {% for a in items %}
+    <li{% if a.archived %} class="archived"{% endif %}>
+      <a href="/attachments/{{ a.id }}">
+        {% if a.is_image %}<img src="/attachments/{{ a.id }}/thumb" alt="{{ l.t(a.kind_id) }} {{ a.taken }}" loading="lazy" width="160">{% else %}<span class="file-icon" aria-hidden="true">{{ l.t("att-pdf") }}</span>{% endif %}
+        <span class="thumb-caption">{{ l.t(a.kind_id) }} · {{ a.taken }}{% if let Some(no) = a.visit_no %} · {{ l.t("visit-title") }} {{ no }}{% endif %}</span>
+        {% if !a.caption.is_empty() %}<span class="muted">{{ a.caption }}</span>{% endif %}
+        {% if a.archived %}<span class="badge">{{ l.t("att-archived") }}</span>{% endif %}
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if editable %}
+  <form hx-post="{{ upload_url }}" hx-encoding="multipart/form-data" hx-target="#attachments" hx-swap="outerHTML" class="upload">
+    <h3>{{ l.t("att-upload") }}</h3>
+    <div class="grid">
+      <div class="wide">
+        <label for="att_file">{{ l.t("att-file") }}</label>
+        <input id="att_file" name="file" type="file" required accept="image/jpeg,image/png,application/pdf" aria-describedby="att-file-help">
+        <p id="att-file-help" class="muted">{{ l.t("att-file-help") }}</p>
+      </div>
+      <div>
+        <label for="att_kind">{{ l.t("att-kind") }}</label>
+        <select id="att_kind" name="kind" required>
+          {% for (code, label) in kinds %}<option value="{{ code }}">{{ l.t(label) }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="att_taken">{{ l.t("att-taken") }}</label>
+        <input id="att_taken" name="taken_at" type="date" max="{{ today }}">
+      </div>
+      <div class="wide">
+        <label for="att_caption">{{ l.t("att-caption") }}</label>
+        <input id="att_caption" name="caption" maxlength="500">
+      </div>
+    </div>
+    <button type="submit">{{ l.t("att-upload") }}</button>
+    <span class="htmx-indicator muted">{{ l.t("att-uploading") }}</span>
+  </form>
+  {% endif %}
+</div>

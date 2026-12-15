@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT logo_storage_key, logo_mime FROM practice_settings WHERE id = 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "logo_storage_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "logo_storage_key"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "logo_mime",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "logo_mime"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "c100f98e566a5b0d8ef99e33d49ee87f95008e839b86506ba12d7dc9c9497729"
+}

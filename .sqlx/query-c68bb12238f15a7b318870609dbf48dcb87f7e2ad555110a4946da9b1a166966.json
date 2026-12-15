@@ -1,0 +1,160 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT debris_16b, debris_11la, debris_26b, debris_36l, debris_31la, debris_46l,\n                  calculus_16b, calculus_11la, calculus_26b, calculus_36l, calculus_31la,\n                  calculus_46l\n           FROM ohis_score WHERE revision_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "debris_16b",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "ohis_score",
+            "name": "debris_16b"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "debris_11la",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "ohis_score",
+            "name": "debris_11la"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "debris_26b",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "ohis_score",
+            "name": "debris_26b"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "debris_36l",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "ohis_score",
+            "name": "debris_36l"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "debris_31la",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "ohis_score",
+            "name": "debris_31la"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "debris_46l",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "ohis_score",
+            "name": "debris_46l"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "calculus_16b",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "ohis_score",
+            "name": "calculus_16b"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "calculus_11la",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "ohis_score",
+            "name": "calculus_11la"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "calculus_26b",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "ohis_score",
+            "name": "calculus_26b"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "calculus_36l",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "ohis_score",
+            "name": "calculus_36l"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "calculus_31la",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "ohis_score",
+            "name": "calculus_31la"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "calculus_46l",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "ohis_score",
+            "name": "calculus_46l"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "c68bb12238f15a7b318870609dbf48dcb87f7e2ad555110a4946da9b1a166966"
+}

@@ -1118,6 +1118,7 @@ async fn key_rotation_covers_patient_identifiers() {
     let st = AppState {
         db: st.db.clone(),
         keys: std::sync::Arc::new(keys),
+        files: st.files.clone(),
     };
     let mut conn = st.db.acquire().await.unwrap();
     for q in [f.nik.as_str(), f.phone.as_str()] {

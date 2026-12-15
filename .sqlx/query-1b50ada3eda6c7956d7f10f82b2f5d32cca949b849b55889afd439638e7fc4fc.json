@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT code, title_en, label_id, is_dental_shortlist, true AS \"is_billable!\"\n               FROM icd9cm_code WHERE code = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "icd9cm_code",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title_en",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "icd9cm_code",
+            "name": "title_en"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "label_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "icd9cm_code",
+            "name": "label_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "is_dental_shortlist",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "icd9cm_code",
+            "name": "is_dental_shortlist"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "is_billable!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "1b50ada3eda6c7956d7f10f82b2f5d32cca949b849b55889afd439638e7fc4fc"
+}

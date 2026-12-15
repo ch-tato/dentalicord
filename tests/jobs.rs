@@ -187,12 +187,13 @@ async fn scheduler_queues_each_occurrence_once() {
             .unwrap(),
         1
     );
-    // The app's own schedules and handlers: the session purge removes expired sessions.
+    // The app's own schedules (auto-finalize, session purge, file sweep) and handlers:
+    // the session purge removes expired sessions.
     assert_eq!(
         schedule_tick(&db.app, &jobs::schedules(), OffsetDateTime::now_utc())
             .await
             .unwrap(),
-        2
+        3
     );
     let user = common::add_user(
         &db,
@@ -216,7 +217,9 @@ async fn scheduler_queues_each_occurrence_once() {
         .execute(&db.owner)
         .await
         .unwrap();
-    let worker = jobs::app_worker(db.app.clone());
+    let dir = tempfile::tempdir().unwrap();
+    let files = dentalicord::files::Files::local(dir.path()).unwrap();
+    let worker = jobs::app_worker(db.app.clone(), files);
     while worker.run_once().await.unwrap().is_some() {}
     let (done, sessions): (i64, i64) = sqlx::query_as(
         "SELECT (SELECT count(*) FROM job WHERE status = 'done'), (SELECT count(*) FROM session)",
@@ -224,7 +227,7 @@ async fn scheduler_queues_each_occurrence_once() {
     .fetch_one(&db.app)
     .await
     .unwrap();
-    assert_eq!((done, sessions), (2, 0));
+    assert_eq!((done, sessions), (3, 0));
     db.drop().await;
 }
 

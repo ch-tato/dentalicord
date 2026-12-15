@@ -1,0 +1,56 @@
+{% extends "visit_base.html" %}
+{% block step %}
+<section class="card">
+  <h2>{{ l.t("visit-step-diagnoses") }}</h2>
+  {% if rows.is_empty() %}
+  <p class="muted">{{ l.t("dx-empty") }}</p>
+  {% else %}
+  <table>
+    <thead><tr><th>{{ l.t("dx-code") }}</th><th>{{ l.t("dx-label") }}</th><th>{{ l.t("dx-teeth") }}</th><th>{{ l.t("dx-note") }}</th><th><span class="visually-hidden">{{ l.t("users-actions") }}</span></th></tr></thead>
+    <tbody>
+      {% for d in rows %}
+      <tr>
+        <td><strong>{{ d.code }}</strong>{% if d.is_primary %} <span class="badge">{{ l.t("dx-primary") }}</span>{% endif %}</td>
+        <td>{{ d.label }}</td>
+        <td>{% if d.teeth.is_empty() %}<span class="muted">{{ l.t("dx-whole-mouth") }}</span>{% else %}{{ d.teeth }}{% endif %}</td>
+        <td>{{ d.note }}</td>
+        <td class="actions">
+          {% if s.editable %}
+          <form method="post" action="/visits/{{ s.visit_id }}/diagnoses/{{ d.id }}" class="inline">
+            <input type="hidden" name="csrf" value="{{ l.csrf }}">
+            {% if !d.is_primary %}<button type="submit" name="action" value="primary" class="secondary">{{ l.t("dx-make-primary") }}</button>{% endif %}
+            <button type="submit" name="action" value="remove" class="secondary">{{ l.t("dx-remove") }}</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% if s.editable %}
+<section class="card">
+  <h2>{{ l.t("dx-add") }}</h2>
+  {% if let Some(m) = error %}<p class="error" role="alert">{{ l.t(m) }}</p>{% endif %}
+  <form method="post" action="/visits/{{ s.visit_id }}/diagnoses">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <label for="icd_q">{{ l.t("dx-search") }}</label>
+    <input id="icd_q" type="search" name="q" value="{{ q }}" autocomplete="off" aria-describedby="icd-help"
+           hx-get="/icd10/search" hx-trigger="input changed delay:300ms, search" hx-target="#icd-results" hx-swap="outerHTML">
+    <p id="icd-help" class="muted">{{ l.t("dx-search-help") }}</p>
+    {{ results|safe }}
+    {% if !code.is_empty() %}<p class="muted">{{ l.t1("dx-selected", "code", code) }}</p>{% endif %}
+    <label for="dx_teeth">{{ l.t("dx-teeth") }}</label>
+    <input id="dx_teeth" name="teeth" value="{{ teeth }}" autocomplete="off" aria-describedby="dx-teeth-help">
+    <p id="dx-teeth-help" class="muted">{{ l.t("dx-teeth-help") }}</p>
+    <dc-odontogram for="dx_teeth" data-src="odo-data"></dc-odontogram>
+    <label for="dx_note">{{ l.t("dx-note") }}</label>
+    <input id="dx_note" name="note" maxlength="500" value="{{ note }}">
+    <button type="submit">{{ l.t("dx-add") }}</button>
+  </form>
+</section>
+<script type="application/json" id="odo-data">{{ odo|safe }}</script>
+<script type="module" src="/static/dc-odontogram.js"></script>
+{% endif %}
+{% endblock %}

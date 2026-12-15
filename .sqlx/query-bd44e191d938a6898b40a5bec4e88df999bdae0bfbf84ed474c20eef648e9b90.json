@@ -1,0 +1,112 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id, d.seq, d.icd10_code, c.title_en AS \"title_en?\", c.label_id AS \"label_id?\",\n                  d.legacy_text, d.is_primary, d.note\n           FROM visit_diagnosis d LEFT JOIN icd10_code c ON c.code = d.icd10_code\n           WHERE d.revision_id = $1 ORDER BY d.is_primary DESC, d.seq",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit_diagnosis",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "seq",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "visit_diagnosis",
+            "name": "seq"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "icd10_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "visit_diagnosis",
+            "name": "icd10_code"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "title_en?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "icd10_code",
+            "name": "title_en"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "label_id?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "icd10_code",
+            "name": "label_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "legacy_text",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "visit_diagnosis",
+            "name": "legacy_text"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "is_primary",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "visit_diagnosis",
+            "name": "is_primary"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "visit_diagnosis",
+            "name": "note"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true
+    ]
+  },
+  "hash": "bd44e191d938a6898b40a5bec4e88df999bdae0bfbf84ed474c20eef648e9b90"
+}

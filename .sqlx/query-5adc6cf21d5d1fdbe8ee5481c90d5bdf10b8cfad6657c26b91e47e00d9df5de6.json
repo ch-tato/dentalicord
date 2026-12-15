@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE icd9cm_code SET label_id = COALESCE(label_id, x.l),\n                               is_dental_shortlist = true\n                           FROM UNNEST($1::text[], $2::text[]) AS x(c, l) WHERE code = x.c",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5adc6cf21d5d1fdbe8ee5481c90d5bdf10b8cfad6657c26b91e47e00d9df5de6"
+}

@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.archived_at, v.insurance_status AS \"ins: Insurance\"\n           FROM patient p JOIN patient_version v ON v.id = p.current_version_id\n           WHERE p.id = $1 FOR UPDATE OF p",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "archived_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "archived_at"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ins: Insurance",
+        "type_info": {
+          "Custom": {
+            "name": "insurance_status",
+            "kind": {
+              "Enum": [
+                "BPJS",
+                "UMUM"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "insurance_status"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "05240ce2eb737709655d887ec4bdd26b3aa04e29dba55318ead79d6eff5b77dc"
+}

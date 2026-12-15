@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO visit_diagnosis (revision_id, seq, icd10_code, is_primary, note)\n           VALUES ($1, (SELECT coalesce(max(seq), 0) + 1 FROM visit_diagnosis\n                        WHERE revision_id = $1), $2, $3, $4)\n           RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit_diagnosis",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Bool",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b1d608a4068ba96068a57702a169d0536ba77bc42c3bbf88ae776d221bc82a7d"
+}

@@ -1,0 +1,110 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.id, v.visit_no, v.visit_at, r.status AS \"status: VisitStatus\",\n                  d.icd10_code AS \"primary_code?\", c.title_en AS \"primary_title_en?\",\n                  c.label_id AS \"primary_label_id?\"\n           FROM visit v\n           JOIN LATERAL (SELECT id, status FROM visit_revision WHERE visit_id = v.id\n                         ORDER BY (status = 'draft') DESC, revision_no DESC LIMIT 1) r ON true\n           LEFT JOIN visit_diagnosis d ON d.revision_id = r.id AND d.is_primary\n           LEFT JOIN icd10_code c ON c.code = d.icd10_code\n           WHERE v.patient_id = $1\n           ORDER BY v.visit_at DESC, v.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "visit_no",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "visit_no"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "visit_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "visit_at"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "status: VisitStatus",
+        "type_info": {
+          "Custom": {
+            "name": "visit_status",
+            "kind": {
+              "Enum": [
+                "draft",
+                "finalized"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "visit_revision",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "primary_code?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "visit_diagnosis",
+            "name": "icd10_code"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "primary_title_en?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "icd10_code",
+            "name": "title_en"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "primary_label_id?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "icd10_code",
+            "name": "label_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true
+    ]
+  },
+  "hash": "35489d7e0c868743ce354285b804589881eba2f2a288ce7f7899ce41d5f3667a"
+}

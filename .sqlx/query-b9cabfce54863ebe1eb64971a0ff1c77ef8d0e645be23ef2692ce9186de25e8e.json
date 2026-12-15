@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT patient_id, visit_insurance_status AS \"ins: Insurance\"\n                   FROM queue_entry WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "patient_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "queue_entry",
+            "name": "patient_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ins: Insurance",
+        "type_info": {
+          "Custom": {
+            "name": "insurance_status",
+            "kind": {
+              "Enum": [
+                "BPJS",
+                "UMUM"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "queue_entry",
+            "name": "visit_insurance_status"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "b9cabfce54863ebe1eb64971a0ff1c77ef8d0e645be23ef2692ce9186de25e8e"
+}

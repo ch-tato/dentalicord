@@ -23,6 +23,8 @@ pub enum Kind {
     Icd9cm,
     Regions,
     Odontogram,
+    /// Indonesian labels for ICD codes (D-076); fills only labels not yet set.
+    IcdLabels,
 }
 
 impl Kind {
@@ -32,6 +34,7 @@ impl Kind {
             "icd9cm" => Kind::Icd9cm,
             "regions" => Kind::Regions,
             "odontogram" => Kind::Odontogram,
+            "icd-labels" => Kind::IcdLabels,
             _ => return None,
         })
     }
@@ -42,6 +45,7 @@ impl Kind {
             Kind::Icd9cm => "icd9cm",
             Kind::Regions => "regions",
             Kind::Odontogram => "odontogram",
+            Kind::IcdLabels => "icd-labels",
         }
     }
 }
@@ -398,6 +402,79 @@ fn csv_fields(line: &str) -> Vec<String> {
     out
 }
 
+/// The two clinical code sets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CodeSet {
+    Icd10,
+    Icd9cm,
+}
+
+impl CodeSet {
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "icd10" => Some(CodeSet::Icd10),
+            "icd9cm" => Some(CodeSet::Icd9cm),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            CodeSet::Icd10 => "icd10",
+            CodeSet::Icd9cm => "icd9cm",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IcdLabelRow {
+    pub code_set: CodeSet,
+    pub code: String,
+    pub label: String,
+}
+
+/// `code_set,code,label_id[,…]` with a header row; extra columns (source, review notes)
+/// are ignored.
+pub fn parse_icd_labels(csv: &str) -> anyhow::Result<Vec<IcdLabelRow>> {
+    let mut lines = csv.lines();
+    let header = csv_fields(lines.next().context("empty labels file")?);
+    let col = |name: &str| {
+        header
+            .iter()
+            .position(|h| h.trim() == name)
+            .with_context(|| format!("labels file has no {name} column"))
+    };
+    let (set_i, code_i, label_i) = (col("code_set")?, col("code")?, col("label_id")?);
+    let mut rows = vec![];
+    for (i, line) in lines.enumerate() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let f = csv_fields(line);
+        let get = |j: usize| f.get(j).map(|s| s.trim().to_owned()).unwrap_or_default();
+        let code_set = CodeSet::parse(&get(set_i))
+            .with_context(|| format!("labels line {}: unknown code set", i + 2))?;
+        let (code, label) = (get(code_i), get(label_i));
+        ensure!(
+            !code.is_empty() && !label.is_empty(),
+            "labels line {}: empty field",
+            i + 2
+        );
+        ensure!(
+            label.chars().count() <= 300,
+            "labels line {}: label too long",
+            i + 2
+        );
+        rows.push(IcdLabelRow {
+            code_set,
+            code,
+            label,
+        });
+    }
+    ensure!(!rows.is_empty(), "labels file has no rows");
+    Ok(rows)
+}
+
 pub fn parse_odontogram(csv: &str) -> anyhow::Result<Vec<ToothCodeRow>> {
     let mut rows = vec![];
     for (i, line) in csv.lines().enumerate().skip(1) {
@@ -506,6 +583,7 @@ pub async fn load(
                 match kind {
                     Kind::Icd10 => ".xml",
                     Kind::Icd9cm => "_desc_long_sg.txt",
+                    Kind::IcdLabels => ".csv",
                     _ => ".sql",
                 },
             )?
@@ -656,6 +734,69 @@ pub async fn load(
                 )
                 .execute(&mut *conn)
                 .await?;
+            }
+            rows.len()
+        }
+        Kind::IcdLabels => {
+            let rows = parse_icd_labels(&to_text(&bytes))?;
+            let (ten, nine): (Vec<&IcdLabelRow>, Vec<&IcdLabelRow>) =
+                rows.iter().partition(|r| r.code_set == CodeSet::Icd10);
+            for (set, list) in [(CodeSet::Icd10, ten), (CodeSet::Icd9cm, nine)] {
+                let codes: Vec<String> = list.iter().map(|r| r.code.clone()).collect();
+                let labels: Vec<String> = list.iter().map(|r| r.label.clone()).collect();
+                // Every code must exist before anything is written.
+                let missing: Vec<String> = match set {
+                    CodeSet::Icd10 => {
+                        sqlx::query_scalar!(
+                            r#"SELECT c AS "c!" FROM UNNEST($1::text[]) AS x(c)
+                           WHERE NOT EXISTS (SELECT FROM icd10_code WHERE code = c)"#,
+                            &codes
+                        )
+                        .fetch_all(&mut *conn)
+                        .await?
+                    }
+                    CodeSet::Icd9cm => {
+                        sqlx::query_scalar!(
+                            r#"SELECT c AS "c!" FROM UNNEST($1::text[]) AS x(c)
+                           WHERE NOT EXISTS (SELECT FROM icd9cm_code WHERE code = c)"#,
+                            &codes
+                        )
+                        .fetch_all(&mut *conn)
+                        .await?
+                    }
+                };
+                ensure!(
+                    missing.is_empty(),
+                    "{} codes not loaded: {}",
+                    set.name(),
+                    missing.join(", ")
+                );
+                // A label already set (e.g. edited by Admin) is kept; listed codes join
+                // the dental shortlist.
+                match set {
+                    CodeSet::Icd10 => {
+                        sqlx::query!(
+                            r#"UPDATE icd10_code SET label_id = COALESCE(label_id, x.l),
+                               is_dental_shortlist = true
+                           FROM UNNEST($1::text[], $2::text[]) AS x(c, l) WHERE code = x.c"#,
+                            &codes,
+                            &labels
+                        )
+                        .execute(&mut *conn)
+                        .await?
+                    }
+                    CodeSet::Icd9cm => {
+                        sqlx::query!(
+                            r#"UPDATE icd9cm_code SET label_id = COALESCE(label_id, x.l),
+                               is_dental_shortlist = true
+                           FROM UNNEST($1::text[], $2::text[]) AS x(c, l) WHERE code = x.c"#,
+                            &codes,
+                            &labels
+                        )
+                        .execute(&mut *conn)
+                        .await?
+                    }
+                };
             }
             rows.len()
         }

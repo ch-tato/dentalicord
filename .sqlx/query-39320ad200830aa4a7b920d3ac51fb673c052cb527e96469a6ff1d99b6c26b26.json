@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE icd9cm_code SET label_id = $2, is_dental_shortlist = $3 WHERE code = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "39320ad200830aa4a7b920d3ac51fb673c052cb527e96469a6ff1d99b6c26b26"
+}

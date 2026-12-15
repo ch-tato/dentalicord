@@ -1,0 +1,19 @@
+<div id="logo-block">
+  {% if let Some(m) = error %}<p class="error" role="alert">{{ l.t(m) }}</p>{% endif %}
+  {% if has_logo %}
+  <img class="logo-preview" src="/settings/logo?v={{ version }}" alt="{{ l.t("logo-title") }}">
+  {% else %}
+  <p class="muted">{{ l.t("logo-none") }}</p>
+  {% endif %}
+  <form hx-post="/settings/logo" hx-encoding="multipart/form-data" hx-target="#logo-block" hx-swap="outerHTML">
+    <label for="logo_file">{{ l.t("logo-file") }}</label>
+    <input id="logo_file" name="file" type="file" required accept="image/jpeg,image/png">
+    <button type="submit">{{ l.t("logo-upload") }}</button>
+  </form>
+  {% if has_logo %}
+  <form hx-post="/settings/logo" hx-encoding="multipart/form-data" hx-target="#logo-block" hx-swap="outerHTML">
+    <input type="hidden" name="remove" value="1">
+    <button type="submit" class="secondary">{{ l.t("logo-remove") }}</button>
+  </form>
+  {% endif %}
+</div>

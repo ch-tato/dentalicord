@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT gingiva, tongue, palate, pharynx, last_scaling_date\n           FROM intraoral_exam WHERE revision_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "gingiva",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "intraoral_exam",
+            "name": "gingiva"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tongue",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "intraoral_exam",
+            "name": "tongue"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "palate",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "intraoral_exam",
+            "name": "palate"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "pharynx",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "intraoral_exam",
+            "name": "pharynx"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "last_scaling_date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "intraoral_exam",
+            "name": "last_scaling_date"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "cb95ad885ff905239a31d843b6d234e01df15b311256e0ecb1f1cf38c13cf1a4"
+}
