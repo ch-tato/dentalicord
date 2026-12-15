@@ -1,0 +1,21 @@
+{% extends "visit_base.html" %}
+{% block step %}
+<section class="card">
+  <h2>{{ l.t("rev-title") }}</h2>
+  <table>
+    <thead><tr><th>{{ l.t("rev-no") }}</th><th>{{ l.t("visit-status") }}</th><th>{{ l.t("amend-reason") }}</th><th>{{ l.t("rev-created") }}</th><th>{{ l.t("rev-finalized") }}</th><th>{{ l.t("rev-approval") }}</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><a href="/visits/{{ s.visit_id }}/revisions/{{ r.revision_no }}">{{ r.revision_no }}</a></td>
+        <td><span class="badge">{{ l.t(r.status_id) }}</span></td>
+        <td>{{ r.reason }}</td>
+        <td>{{ r.created }}</td>
+        <td>{{ r.finalized }}</td>
+        <td>{% if r.late %}<span class="badge warn">{{ l.t("rev-late") }}</span> {{ r.approval }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

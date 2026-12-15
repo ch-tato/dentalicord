@@ -11,15 +11,69 @@ use super::{AppState, Layout, Result, render};
 use crate::auth::{Role, totp, users};
 use crate::i18n::Locale;
 
+pub struct AttentionRow {
+    pub visit_id: i64,
+    pub visit_no: i64,
+    pub patient: String,
+    pub reasons: Vec<&'static str>,
+}
+
+pub struct UnpaidRow {
+    pub href: String,
+    pub number: String,
+    pub patient: String,
+    pub due: String,
+}
+
 #[derive(Template)]
 #[template(path = "home.html")]
 struct HomePage {
     l: Layout,
+    is_admin: bool,
+    attention: Vec<AttentionRow>,
+    unpaid: Vec<UnpaidRow>,
 }
 
-pub async fn home(ctx: Ctx) -> Result {
+/// Home: for Admin also the pending items (screens §5): drafts the automatic finalize
+/// left open (D-080) and unpaid invoices.
+pub async fn home(State(state): State<AppState>, ctx: Ctx) -> Result {
+    let (mut attention, mut unpaid) = (vec![], vec![]);
+    if ctx.user.is_admin() {
+        let now = time::OffsetDateTime::now_utc();
+        let last_run = crate::jobs::latest_due(
+            crate::jobs::Every::DailyWib(crate::jobs::AUTO_FINALIZE_AT),
+            now,
+        );
+        let mut conn = state.db.acquire().await?;
+        attention = crate::visits::lifecycle::needs_attention(&mut conn, last_run, now)
+            .await?
+            .into_iter()
+            .map(|a| AttentionRow {
+                visit_id: a.visit_id,
+                visit_no: a.visit_no,
+                patient: format!("{} · {}", a.patient_no, a.name),
+                reasons: a.blockers.iter().map(|b| b.message_id()).collect(),
+            })
+            .collect();
+        unpaid = crate::billing::unpaid(&mut conn)
+            .await?
+            .into_iter()
+            .map(|u| UnpaidRow {
+                href: match u.visit_id {
+                    Some(v) => format!("/visits/{v}/fee"),
+                    None => format!("/patients/{}/billing", u.patient_id),
+                },
+                number: u.number,
+                patient: format!("{} · {}", u.patient_no, u.name),
+                due: crate::money::format(u.due, ctx.user.locale),
+            })
+            .collect();
+    }
     render(&HomePage {
         l: Layout::for_ctx(&ctx),
+        is_admin: ctx.user.is_admin(),
+        attention,
+        unpaid,
     })
 }
 

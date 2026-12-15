@@ -1,0 +1,46 @@
+{% extends "visit_base.html" %}
+{% block step %}
+<section class="card">
+  <h2>{{ l.t("plan-title") }}</h2>
+  {% if let Some(m) = error %}<p class="error" role="alert">{{ m }}</p>{% endif %}
+  <form method="post" action="/visits/{{ s.visit_id }}/plan" novalidate>
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <fieldset{% if !s.editable %} disabled{% endif %}>
+      <label for="next_visit_plan">{{ l.t("plan-text") }}</label>
+      <textarea id="next_visit_plan" name="next_visit_plan" rows="3" maxlength="2000">{{ plan }}</textarea>
+      {% if let Some(m) = self.e("next_visit_plan") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+      <label for="next_visit_date">{{ l.t("plan-date") }}</label>
+      <input id="next_visit_date" name="next_visit_date" type="date" value="{{ plan_date }}">
+      {% if let Some(m) = self.e("next_visit_date") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+      <button type="submit">{{ l.t("save") }}</button>
+    </fieldset>
+  </form>
+</section>
+<section class="card">
+  {% if s.editable %}
+  <h2>{{ l.t("fin-title") }}</h2>
+  <p class="muted">{{ l.t("fin-help") }}</p>
+  {% for b in blockers %}
+  <p class="error">{{ l.t(b.message) }}{% if !b.detail.is_empty() %}: {{ b.detail }}{% endif %}</p>
+  {% endfor %}
+  <form method="post" action="/visits/{{ s.visit_id }}/finalize">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    {% if late %}
+    <p class="notice">{{ l.t1("fin-late", "first", first_saved) }}</p>
+    <label class="check"><input type="checkbox" name="approve_late" value="on"> {{ l.t("fin-approve-late") }}</label>
+    {% endif %}
+    <button type="submit">{{ l.t("fin-finalize") }}</button>
+  </form>
+  {% else %}
+  <h2>{{ l.t("amend-title") }}</h2>
+  <p class="muted">{{ l.t("amend-help") }}</p>
+  <form method="post" action="/visits/{{ s.visit_id }}/amend">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <label for="reason">{{ l.t("amend-reason") }}</label>
+    <textarea id="reason" name="reason" rows="2" maxlength="1000" required></textarea>
+    <button type="submit">{{ l.t("amend-start") }}</button>
+  </form>
+  {% endif %}
+  <p><a href="/visits/{{ s.visit_id }}/revisions">{{ l.t("rev-title") }}</a></p>
+</section>
+{% endblock %}

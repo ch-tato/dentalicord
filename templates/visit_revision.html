@@ -1,0 +1,46 @@
+{% extends "visit_base.html" %}
+{% block step %}
+<section class="card">
+  <h2>{{ l.t1("rev-heading", "no", revision_no.to_string().as_str()) }} <span class="badge">{{ l.t(status_id) }}</span></h2>
+  {% if !reason.is_empty() %}<p><strong>{{ l.t("amend-reason") }}:</strong> {{ reason }}</p>{% endif %}
+  <p><a href="/visits/{{ s.visit_id }}/revisions">{{ l.t("rev-title") }}</a></p>
+</section>
+{% if has_previous %}
+<section class="card">
+  <h2>{{ l.t("rev-changes") }}</h2>
+  {% if changes.is_empty() %}
+  <p class="muted">{{ l.t("rev-no-changes") }}</p>
+  {% else %}
+  <table>
+    <thead><tr><th>{{ l.t("rev-field") }}</th><th>{{ l.t("rev-old") }}</th><th>{{ l.t("rev-new") }}</th></tr></thead>
+    <tbody>
+      {% for c in changes %}
+      <tr>
+        <td>{{ l.t(c.section) }} · {{ l.t(c.label) }}{% if !c.suffix.is_empty() %} {{ c.suffix }}{% endif %}</td>
+        <td><del>{{ c.old }}</del></td>
+        <td><ins>{{ c.new }}</ins></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endif %}
+<section class="card">
+  <h2>{{ l.t("rev-content") }}</h2>
+  {% if fields.is_empty() %}
+  <p class="muted">{{ l.t("rev-empty") }}</p>
+  {% else %}
+  <table>
+    <tbody>
+      {% for f in fields %}
+      <tr>
+        <th scope="row">{{ l.t(f.section) }} · {{ l.t(f.label) }}{% if !f.suffix.is_empty() %} {{ f.suffix }}{% endif %}</th>
+        <td>{{ f.value }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endblock %}

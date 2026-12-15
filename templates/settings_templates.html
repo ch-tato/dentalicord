@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ l.t("tpl-title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ l.t("tpl-title") }}</h1>
+  <p class="muted">{{ l.t("tpl-help") }}</p>
+  <p><a href="/settings">{{ l.t("settings-title") }}</a></p>
+  <table>
+    <thead><tr><th>{{ l.t("tpl-name") }}</th><th>{{ l.t("tpl-kind") }}</th><th>{{ l.t("tpl-topic") }}</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr{% if !r.is_active %} class="inactive"{% endif %}>
+        <td><a href="/settings/templates/{{ r.id }}">{{ r.title }}</a>{% if !r.is_active %} <span class="badge">{{ l.t("set-inactive") }}</span>{% endif %}</td>
+        <td>{{ l.t(r.kind_id) }}</td>
+        <td>{{ l.t(r.topic_id) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+<section class="card">
+  <h2>{% if edit_id.is_some() %}{{ l.t("tpl-edit") }}{% else %}{{ l.t("tpl-new") }}{% endif %}</h2>
+  {% if saved %}<p class="ok" role="status">{{ l.t("saved") }}</p>{% endif %}
+  {% if !errors.is_empty() %}<p class="error" role="alert">{{ l.t("err-summary") }}</p>{% endif %}
+  <form method="post" action="/settings/templates{% if let Some(id) = edit_id %}/{{ id }}{% endif %}" novalidate>
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <div class="grid">
+      <div><label for="kind">{{ l.t("tpl-kind") }}</label>
+        <select id="kind" name="kind">{% for (code, label) in kinds %}<option value="{{ code }}"{% if f.kind == *code %} selected{% endif %}>{{ l.t(label) }}</option>{% endfor %}</select>{% if let Some(m) = self.e("kind") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}</div>
+      <div><label for="topic">{{ l.t("tpl-topic") }}</label>
+        <select id="topic" name="topic">{% for (code, label) in topics %}<option value="{{ code }}"{% if f.topic == *code %} selected{% endif %}>{{ l.t(label) }}</option>{% endfor %}</select>{% if let Some(m) = self.e("topic") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}</div>
+      <div class="wide"><label for="title">{{ l.t("tpl-name") }}</label><input id="title" name="title" maxlength="200" value="{{ f.title }}">{% if let Some(m) = self.e("title") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}</div>
+      <div class="wide"><label for="body_id">{{ l.t("tpl-body-id") }}</label><textarea id="body_id" name="body_id" rows="5" maxlength="2000">{{ f.body_id }}</textarea>{% if let Some(m) = self.e("body_id") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}</div>
+      <div class="wide"><label for="body_en">{{ l.t("tpl-body-en") }}</label><textarea id="body_en" name="body_en" rows="5" maxlength="2000">{{ f.body_en }}</textarea>{% if let Some(m) = self.e("body_en") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}</div>
+    </div>
+    <label class="check"><input type="checkbox" name="is_active" value="on"{% if f.is_active %} checked{% endif %}> {{ l.t("set-active") }}</label>
+    <button type="submit">{{ l.t("save") }}</button>
+    {% if edit_id.is_some() %}<a class="button secondary" href="/settings/templates">{{ l.t("tpl-new") }}</a>{% endif %}
+  </form>
+</section>
+{% endblock %}

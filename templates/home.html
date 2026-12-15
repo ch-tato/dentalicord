@@ -10,4 +10,34 @@
     <a class="button" href="/patients/new">{{ l.t("pt-new-title") }}</a>
   </p>
 </section>
+{% if is_admin %}
+<section class="card">
+  <h2>{{ l.t("home-attention") }}</h2>
+  {% if attention.is_empty() %}
+  <p class="muted">{{ l.t("home-attention-none") }}</p>
+  {% else %}
+  <p class="muted">{{ l.t("home-attention-help") }}</p>
+  <ul>
+    {% for a in attention %}
+    <li><a href="/visits/{{ a.visit_id }}/finish">{{ a.patient }} · {{ l.t("visit-title") }} {{ a.visit_no }}</a>: {% for r in a.reasons %}{{ l.t(r) }}{% if !loop.last %}; {% endif %}{% endfor %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+<section class="card">
+  <h2>{{ l.t("home-unpaid") }}</h2>
+  {% if unpaid.is_empty() %}
+  <p class="muted">{{ l.t("home-unpaid-none") }}</p>
+  {% else %}
+  <table>
+    <thead><tr><th>{{ l.t("inv-number") }}</th><th>{{ l.t("home-patient") }}</th><th>{{ l.t("inv-due") }}</th></tr></thead>
+    <tbody>
+      {% for u in unpaid %}
+      <tr><td><a href="{{ u.href }}">{{ u.number }}</a></td><td>{{ u.patient }}</td><td>{{ u.due }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endif %}
 {% endblock %}

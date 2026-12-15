@@ -6,7 +6,9 @@
     <h1><a href="/patients/{{ s.patient_id }}">{{ s.name }}</a> <span class="muted">{{ s.patient_no }}</span></h1>
     <span class="badge">{{ l.t(s.status_id) }}</span>
   </div>
-  <p class="muted">{{ l.t("visit-title") }} {{ s.visit_no }} · {{ s.date }} · {{ s.insurance }}</p>
+  <p class="muted">{{ l.t("visit-title") }} {{ s.visit_no }} · {{ s.date }} · {{ s.insurance }}{% if s.revision_no > 1 %} · {{ l.t1("rev-heading", "no", s.revision_no.to_string().as_str()) }}{% endif %}</p>
+  {% if s.is_late_entry %}<p><span class="badge warn">{{ l.t("visit-late-entry") }}</span> {{ l.t1("visit-late-entry-at", "at", s.visit_time) }}</p>{% endif %}
+  {% if let Some(r) = s.amendment_reason %}<p class="notice"><strong>{{ l.t("amend-reason") }}:</strong> {{ r }}</p>{% endif %}
   <p class="{{ s.alert.css() }}" role="{% if s.alert.is_alert() %}alert{% else %}status{% endif %}">
     <strong>{{ s.alert_status }}</strong>{% if s.alert.is_alert() %}: {{ s.alert.allergens() }}{% endif %}
   </p>

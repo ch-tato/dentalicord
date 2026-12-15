@@ -190,3 +190,9 @@ dc-odontogram { display: block; margin: .75rem 0; }
 .htmx-indicator { display: none; }
 .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline; }
 .logo-preview { max-width: 240px; max-height: 120px; display: block; margin-bottom: .75rem; }
+
+/* Billing (M4) */
+table.invoice select { min-width: 9rem; }
+table.invoice td:nth-child(3) input { max-width: 5rem; }
+td.void-cell { min-width: 16rem; }
+td.money { white-space: nowrap; }

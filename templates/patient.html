@@ -69,9 +69,15 @@
         <option value="BPJS"{% if insurance == "BPJS" %} selected{% endif %}>{{ l.t("insurance-bpjs") }}</option>
       </select>
     </div>
+    <label class="check"><input type="checkbox" name="late_entry" value="on"> {{ l.t("visit-late-entry") }}</label>
+    <div>
+      <label for="late_at">{{ l.t("visit-late-at") }}</label>
+      <input id="late_at" name="late_at" type="datetime-local" aria-describedby="late-help">
+    </div>
     <button type="submit">{{ l.t("visit-start") }}</button>
   </form>
   <p class="muted">{{ l.t("visit-start-help") }}</p>
+  <p id="late-help" class="muted">{{ l.t("visit-late-help") }}</p>
   {% endif %}
   {% if visits.is_empty() %}
   <p class="muted">{{ l.t("visit-list-empty") }}</p>
@@ -90,6 +96,15 @@
     </tbody>
   </table>
   {% endif %}
+</section>
+
+<section class="card">
+  <h2>{{ l.t("bill-title") }}</h2>
+  <dl class="totals">
+    <dt>{{ l.t("inv-deposit-balance") }}</dt><dd>{{ deposit }}</dd>
+    <dt>{{ l.t("bill-outstanding") }}</dt><dd>{{ outstanding }}</dd>
+  </dl>
+  <p><a href="/patients/{{ id }}/billing">{{ l.t("bill-open") }}</a></p>
 </section>
 
 <section class="card">

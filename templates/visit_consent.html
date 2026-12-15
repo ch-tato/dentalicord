@@ -1,0 +1,105 @@
+{% extends "visit_base.html" %}
+{% block step %}
+<section class="card">
+  <h2>{{ l.t("visit-step-consent") }}</h2>
+  {% if let Some(m) = error %}<p class="error" role="alert">{{ m }}</p>{% endif %}
+  {% if required %}
+  <p class="notice">{{ l.t("consent-required") }}: {{ l.t(reason_id) }}{% if !flagged.is_empty() %} ({{ flagged.join(", ") }}){% endif %}</p>
+  {% else %}
+  <p class="muted">{{ l.t("consent-not-required") }}</p>
+  {% endif %}
+  {% for p in problems %}<p class="error">{{ l.t(p) }}</p>{% endfor %}
+  {% if let Some(at) = signed_at %}
+  <p class="ok">{{ l.t1("consent-signed-at", "at", at) }}</p>
+  {% if s.editable %}
+  <form method="post" action="/visits/{{ s.visit_id }}/consent/signed" class="inline">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <button type="submit" name="action" value="unsign" class="secondary">{{ l.t("consent-unsign") }}</button>
+  </form>
+  <p class="muted">{{ l.t("consent-unsign-help") }}</p>
+  {% endif %}
+  {% endif %}
+</section>
+<section class="card">
+  {% if !errors.is_empty() %}<p class="error" role="alert">{{ l.t("err-summary") }}</p>{% endif %}
+  {% if let Some(m) = self.e("signed") %}<p class="error">{{ l.t(m) }}</p>{% endif %}
+  <form method="post" action="/visits/{{ s.visit_id }}/consent" novalidate>
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <fieldset{% if !s.editable || signed_at.is_some() %} disabled{% endif %}>
+      <label for="procedure_text">{{ l.t("consent-procedure") }}</label>
+      <textarea id="procedure_text" name="procedure_text" rows="2" maxlength="2000">{{ f.procedure_text }}</textarea>
+      {% if let Some(m) = self.e("procedure_text") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+      <h3>{{ l.t("consent-items") }}</h3>
+      <p class="muted">{{ l.t("consent-items-help") }}</p>
+      {% if let Some(m) = self.e("items") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+      {% for i in items %}
+      <div class="grid">
+        <div class="wide">
+          <label for="item_{{ i.code }}">{{ loop.index }}. {{ l.t(i.label) }}</label>
+          <textarea id="item_{{ i.code }}" name="item_{{ i.code }}" rows="2" maxlength="1000">{{ i.content }}</textarea>
+          <label class="check"><input type="checkbox" name="given_{{ i.code }}" value="on"{% if i.given %} checked{% endif %}> {{ l.t("consent-given") }}</label>
+        </div>
+      </div>
+      {% endfor %}
+      <h3>{{ l.t("consent-signer") }}</h3>
+      <div class="grid">
+        <div>
+          <label for="signer_name">{{ l.t("consent-signer-name") }}</label>
+          <input id="signer_name" name="signer_name" maxlength="200" value="{{ f.signer_name }}">
+          {% if let Some(m) = self.e("signer_name") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="signer_age">{{ l.t("consent-signer-age") }}</label>
+          <input id="signer_age" name="signer_age" maxlength="20" value="{{ f.signer_age }}">
+          {% if let Some(m) = self.e("signer_age") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="signer_relationship">{{ l.t("consent-signer-relationship") }}</label>
+          <input id="signer_relationship" name="signer_relationship" maxlength="100" value="{{ f.signer_relationship }}" aria-describedby="rel-help">
+          <p id="rel-help" class="muted">{{ l.t("consent-relationship-help") }}</p>
+          {% if let Some(m) = self.e("signer_relationship") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+        </div>
+        <div class="wide">
+          <label for="signer_address">{{ l.t("consent-signer-address") }}</label>
+          <input id="signer_address" name="signer_address" maxlength="500" value="{{ f.signer_address }}">
+          {% if let Some(m) = self.e("signer_address") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+        </div>
+        <div class="wide">
+          <label for="witness_names">{{ l.t("consent-witnesses") }}</label>
+          <input id="witness_names" name="witness_names" maxlength="300" value="{{ f.witness_names }}">
+          {% if let Some(m) = self.e("witness_names") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+        </div>
+      </div>
+      {% if is_bpjs %}
+      <label class="check"><input type="checkbox" name="bpjs_not_covered" value="on"{% if f.bpjs_not_covered %} checked{% endif %}> {{ l.t("consent-bpjs-not-covered") }}</label>
+      <label for="bpjs_not_covered_reason">{{ l.t("consent-bpjs-reason") }}</label>
+      <input id="bpjs_not_covered_reason" name="bpjs_not_covered_reason" maxlength="500" value="{{ f.bpjs_not_covered_reason }}">
+      {% if let Some(m) = self.e("bpjs_not_covered_reason") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+      {% endif %}
+      <fieldset class="inline-group">
+        <legend>{{ l.t("consent-decision") }}</legend>
+        <label class="check"><input type="radio" name="decision" value="agreed"{% if decision == "agreed" %} checked{% endif %}> {{ l.t("consent-decision-agreed") }}</label>
+        <label class="check"><input type="radio" name="decision" value="refused"{% if decision == "refused" %} checked{% endif %}> {{ l.t("consent-decision-refused") }}</label>
+      </fieldset>
+      <label for="scan_attachment_id">{{ l.t("consent-scan") }}</label>
+      <select id="scan_attachment_id" name="scan_attachment_id" aria-describedby="scan-help">
+        <option value="">{{ l.t("consent-scan-none") }}</option>
+        {% for a in scans %}<option value="{{ a.id }}"{% if a.selected %} selected{% endif %}>{{ a.label }}</option>{% endfor %}
+      </select>
+      <p id="scan-help" class="muted">{{ l.t("consent-scan-help") }}</p>
+      {% if let Some(m) = self.e("scan_attachment_id") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+      <button type="submit">{{ l.t("save") }}</button>
+    </fieldset>
+  </form>
+</section>
+{% if s.editable && saved && signed_at.is_none() %}
+<section class="card">
+  <h2>{{ l.t("consent-paper") }}</h2>
+  <p class="muted">{{ l.t("consent-paper-help") }}</p>
+  <form method="post" action="/visits/{{ s.visit_id }}/consent/signed">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <button type="submit" name="action" value="sign">{{ l.t("consent-sign") }}</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

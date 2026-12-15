@@ -1,0 +1,89 @@
+{% extends "visit_base.html" %}
+{% block step %}
+<section class="card">
+  <h2>{{ l.t("visit-step-procedures") }}</h2>
+  {% if let Some(m) = error %}<p class="error" role="alert">{{ m }}</p>{% endif %}
+  {% if rows.is_empty() %}
+  <p class="muted">{{ l.t("proc-empty") }}</p>
+  {% else %}
+  {% for p in rows %}
+  <article class="proc">
+    <h3><strong>{{ p.code }}</strong> {{ p.label }}{% if !p.item.is_empty() %} · {{ p.item }}{% endif %}</h3>
+    <p class="muted">
+      {% if p.teeth.is_empty() %}{{ l.t("dx-whole-mouth") }}{% else %}{{ l.t("dx-teeth") }}: {{ p.teeth }}{% endif %}
+      · {{ l.t("proc-quantity") }}: {{ p.quantity }}
+      {% if p.requires_consent %} · <span class="badge warn">{{ l.t("cat-requires-consent") }}</span>{% if p.covered %} <span class="badge">{{ l.t("proc-consent-covered") }}</span>{% endif %}{% endif %}
+    </p>
+    {% if s.editable %}
+    <form method="post" action="/visits/{{ s.visit_id }}/procedures/{{ p.id }}">
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
+      <div class="grid">
+        <div>
+          <label for="q{{ p.id }}">{{ l.t("proc-quantity") }}</label>
+          <input id="q{{ p.id }}" name="quantity" inputmode="numeric" value="{{ p.quantity }}">
+        </div>
+        <div class="wide">
+          <label for="n{{ p.id }}">{{ l.t("dx-note") }}</label>
+          <input id="n{{ p.id }}" name="note" maxlength="500" value="{{ p.note }}">
+        </div>
+        <div class="wide">
+          <label for="a{{ p.id }}">{{ l.t("proc-aftercare") }}</label>
+          <textarea id="a{{ p.id }}" name="aftercare" rows="3" maxlength="2000">{{ p.aftercare }}</textarea>
+        </div>
+      </div>
+      <button type="submit" name="action" value="update" class="secondary">{{ l.t("save") }}</button>
+      <button type="submit" name="action" value="remove" class="secondary">{{ l.t("dx-remove") }}</button>
+    </form>
+    {% else %}
+    {% if !p.note.is_empty() %}<p>{{ p.note }}</p>{% endif %}
+    {% if !p.aftercare.is_empty() %}<p><strong>{{ l.t("proc-aftercare") }}:</strong> {{ p.aftercare }}</p>{% endif %}
+    {% endif %}
+  </article>
+  {% endfor %}
+  {% endif %}
+</section>
+{% if s.editable %}
+<section class="card">
+  <h2>{{ l.t("proc-add") }}</h2>
+  <form method="post" action="/visits/{{ s.visit_id }}/procedures">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <label for="price_item_id">{{ l.t("proc-item") }}</label>
+    <select id="price_item_id" name="price_item_id" aria-describedby="item-help">
+      <option value="">{{ l.t("proc-item-none") }}</option>
+      {% for i in items %}<option value="{{ i.id }}">{{ i.name }}{% if !i.code.is_empty() %} · {{ i.code }}{% endif %}{% if !i.flags.is_empty() %} ({{ i.flags }}){% endif %}</option>{% endfor %}
+    </select>
+    <p id="item-help" class="muted">{{ l.t("proc-item-help") }}</p>
+    <label for="icd_q">{{ l.t("proc-search") }}</label>
+    <input id="icd_q" type="search" name="q" autocomplete="off" aria-describedby="icd-help"
+           hx-get="/icd9cm/search" hx-trigger="input changed delay:300ms, search" hx-target="#icd-results" hx-swap="outerHTML">
+    <p id="icd-help" class="muted">{{ l.t("proc-search-help") }}</p>
+    {{ results|safe }}
+    <div class="grid">
+      <div>
+        <label for="proc_quantity">{{ l.t("proc-quantity") }}</label>
+        <input id="proc_quantity" name="quantity" inputmode="numeric" value="1">
+      </div>
+      <div class="wide">
+        <label for="proc_teeth">{{ l.t("dx-teeth") }}</label>
+        <input id="proc_teeth" name="teeth" autocomplete="off" aria-describedby="proc-teeth-help">
+        <p id="proc-teeth-help" class="muted">{{ l.t("dx-teeth-help") }}</p>
+      </div>
+    </div>
+    <dc-odontogram for="proc_teeth" data-src="odo-data"></dc-odontogram>
+    <label for="proc_note">{{ l.t("dx-note") }}</label>
+    <input id="proc_note" name="note" maxlength="500">
+    <label for="aftercare_template">{{ l.t("proc-aftercare-template") }}</label>
+    <select id="aftercare_template" name="aftercare_template" aria-describedby="tpl-help">
+      <option value="">{{ l.t("proc-aftercare-none") }}</option>
+      {% for t in templates %}<option value="{{ t.id }}">{{ t.title }}</option>{% endfor %}
+    </select>
+    <p id="tpl-help" class="muted">{{ l.t("proc-aftercare-help") }}</p>
+    <label for="proc_aftercare">{{ l.t("proc-aftercare") }}</label>
+    <textarea id="proc_aftercare" name="aftercare" rows="3" maxlength="2000"></textarea>
+    <button type="submit">{{ l.t("proc-add") }}</button>
+  </form>
+</section>
+<script type="application/json" id="odo-data">{{ odo|safe }}</script>
+<script type="module" src="/static/dc-odontogram.js"></script>
+{% endif %}
+{% endblock %}

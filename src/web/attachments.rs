@@ -75,7 +75,9 @@ impl AttachmentList {
                 .iter()
                 .map(|k| (k.code(), k.message_id()))
                 .collect(),
-            editable: !archived_patient && visit.is_none_or(VisitHead::is_draft),
+            // D-083: files can be added to a finalized visit too (they hang on the visit,
+            // not a revision, and never change).
+            editable: !archived_patient,
             error,
             ok: false,
             today: iso(today_wib()),
@@ -236,11 +238,8 @@ pub async fn upload_to_visit(
         return Ok(error_page_tr(StatusCode::NOT_FOUND, ctx.tr()));
     };
     drop(conn);
-    let outcome = if head.is_draft() {
-        accept(&state, &ctx, head.patient_id, Some(head.id), mp).await?
-    } else {
-        Err("visit-msg-finalized")
-    };
+    // D-083: a late file on a finalized visit is accepted (and audited like any upload).
+    let outcome = accept(&state, &ctx, head.patient_id, Some(head.id), mp).await?;
     list_reply(&state, &ctx, head.patient_id, Some(head.id), outcome).await
 }
 

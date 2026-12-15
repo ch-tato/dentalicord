@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ l.t("cat-title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ l.t("cat-title") }}</h1>
+  <p class="muted">{{ l.t("cat-help") }}</p>
+  <p><a href="/settings">{{ l.t("settings-title") }}</a></p>
+  <table>
+    <thead><tr><th>{{ l.t("cat-name") }}</th><th>{{ l.t("cat-category") }}</th><th>{{ l.t("cat-code") }}</th><th>{{ l.t("cat-price") }}</th><th>{{ l.t("cat-flags") }}</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr{% if !r.is_active %} class="inactive"{% endif %}>
+        <td><a href="/settings/catalogue/{{ r.id }}">{{ r.name }}</a></td>
+        <td>{{ r.category }}</td>
+        <td>{{ r.code }}</td>
+        <td>{{ r.price }}</td>
+        <td>{% if r.requires_consent %}<span class="badge warn">{{ l.t("cat-requires-consent") }}</span> {% endif %}{% if r.bpjs_covered %}<span class="badge">{{ l.t("cat-bpjs-covered") }}</span> {% endif %}{% if !r.is_active %}<span class="badge">{{ l.t("set-inactive") }}</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+<section class="card">
+  <h2>{% if edit_id.is_some() %}{{ l.t("cat-edit") }}{% else %}{{ l.t("cat-new") }}{% endif %}</h2>
+  {% if saved %}<p class="ok" role="status">{{ l.t("saved") }}</p>{% endif %}
+  {% if !errors.is_empty() %}<p class="error" role="alert">{{ l.t("err-summary") }}</p>{% endif %}
+  <form method="post" action="/settings/catalogue{% if let Some(id) = edit_id %}/{{ id }}{% endif %}" novalidate>
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <div class="grid">
+      <div class="wide"><label for="name">{{ l.t("cat-name") }}</label><input id="name" name="name" maxlength="200" value="{{ f.name }}">{% if let Some(m) = self.e("name") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}</div>
+      <div><label for="category">{{ l.t("cat-category") }}</label><input id="category" name="category" maxlength="100" value="{{ f.category }}">{% if let Some(m) = self.e("category") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}</div>
+      <div><label for="default_code">{{ l.t("cat-code") }}</label><input id="default_code" name="default_code" maxlength="10" value="{{ f.default_code }}">{% if let Some(m) = self.e("default_code") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}</div>
+      <div><label for="suggested_price">{{ l.t("cat-price") }}</label><input id="suggested_price" name="suggested_price" inputmode="numeric" value="{{ f.suggested_price }}" aria-describedby="price-help"><p id="price-help" class="muted">{{ l.t("cat-price-help") }}</p>{% if let Some(m) = self.e("suggested_price") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}</div>
+    </div>
+    <label class="check"><input type="checkbox" name="requires_consent" value="on"{% if f.requires_consent %} checked{% endif %}> {{ l.t("cat-requires-consent") }}</label>
+    <label class="check"><input type="checkbox" name="bpjs_covered" value="on"{% if f.bpjs_covered %} checked{% endif %}> {{ l.t("cat-bpjs-covered") }}</label>
+    <label class="check"><input type="checkbox" name="is_active" value="on"{% if f.is_active %} checked{% endif %}> {{ l.t("set-active") }}</label>
+    <button type="submit">{{ l.t("save") }}</button>
+    {% if edit_id.is_some() %}<a class="button secondary" href="/settings/catalogue">{{ l.t("cat-new") }}</a>{% endif %}
+  </form>
+  {% if !history.is_empty() %}
+  <h3>{{ l.t("cat-history") }}</h3>
+  <table>
+    <thead><tr><th>{{ l.t("cat-valid-from") }}</th><th>{{ l.t("cat-price") }}</th></tr></thead>
+    <tbody>{% for (d, p) in history %}<tr><td>{{ d }}</td><td>{{ p }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+</section>
+{% endblock %}
