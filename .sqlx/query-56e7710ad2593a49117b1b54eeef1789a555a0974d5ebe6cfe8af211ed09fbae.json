@@ -1,0 +1,137 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, kind AS \"kind: TemplateKind\", topic AS \"topic: TemplateTopic\", title,\n                  body_id, body_en, is_active\n           FROM text_template\n           WHERE ($1::template_kind IS NULL OR kind = $1) AND (NOT $2 OR is_active)\n           ORDER BY is_active DESC, kind, topic, lower(title)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "text_template",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind: TemplateKind",
+        "type_info": {
+          "Custom": {
+            "name": "template_kind",
+            "kind": {
+              "Enum": [
+                "aftercare",
+                "tips",
+                "consent_info"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "text_template",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "topic: TemplateTopic",
+        "type_info": {
+          "Custom": {
+            "name": "template_topic",
+            "kind": {
+              "Enum": [
+                "extraction",
+                "filling",
+                "scaling",
+                "ortho",
+                "prostho",
+                "other"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "text_template",
+            "name": "topic"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "text_template",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "body_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "text_template",
+            "name": "body_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "body_en",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "text_template",
+            "name": "body_en"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "is_active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "text_template",
+            "name": "is_active"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        {
+          "Custom": {
+            "name": "template_kind",
+            "kind": {
+              "Enum": [
+                "aftercare",
+                "tips",
+                "consent_info"
+              ]
+            }
+          }
+        },
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "56e7710ad2593a49117b1b54eeef1789a555a0974d5ebe6cfe8af211ed09fbae"
+}

@@ -253,6 +253,8 @@ pub async fn schedule_tick(
 }
 
 pub const AUTO_FINALIZE: &str = "auto_finalize";
+/// D-038: drafts still open at this WIB time are finalized.
+pub const AUTO_FINALIZE_AT: Time = time::macros::time!(23:59);
 pub const PURGE_SESSIONS: &str = "purge_sessions";
 pub const SWEEP_FILES: &str = "sweep_files";
 /// Files younger than this are never swept (an upload may still be saving its row).
@@ -264,7 +266,7 @@ pub fn schedules() -> Vec<Schedule> {
         // D-038: drafts still open at 23:59 WIB are finalized.
         Schedule {
             kind: AUTO_FINALIZE,
-            every: Every::DailyWib(time::macros::time!(23:59)),
+            every: Every::DailyWib(AUTO_FINALIZE_AT),
         },
         Schedule {
             kind: PURGE_SESSIONS,
@@ -281,8 +283,19 @@ pub fn schedules() -> Vec<Schedule> {
 /// The worker with the app's job handlers.
 pub fn app_worker(db: PgPool, files: crate::files::Files) -> Worker {
     Worker::new(db)
-        // Visits arrive in M3/M4; until then there are no drafts to finalize.
-        .handle(AUTO_FINALIZE, |_ctx| async { Ok(()) })
+        // D-038, D-080: finalize every draft that passes the checks; blocked drafts stay
+        // open and show on the Admin dashboard.
+        .handle(AUTO_FINALIZE, |ctx| async move {
+            let now = OffsetDateTime::now_utc();
+            let cutoff = latest_due(Every::DailyWib(AUTO_FINALIZE_AT), now);
+            let (done, blocked) = crate::visits::lifecycle::auto_finalize(&ctx.db, cutoff, now)
+                .await
+                .map_err(|_| JobError {
+                    kind: "auto_finalize",
+                })?;
+            tracing::info!(finalized = done, blocked, "drafts auto-finalized");
+            Ok(())
+        })
         .handle(PURGE_SESSIONS, |ctx| async move {
             let n = crate::auth::session::purge_expired(&ctx.db).await?;
             tracing::info!(purged = n, "expired sessions purged");

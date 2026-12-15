@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM visit_procedure WHERE id = $1 AND revision_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "58377a255c415ef06c63d22831c0088f358e807864a2ab47ae1ec3652a3a8639"
+}

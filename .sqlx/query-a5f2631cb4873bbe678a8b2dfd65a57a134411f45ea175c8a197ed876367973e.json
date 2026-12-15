@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.full_name, v.dob FROM patient p\n           JOIN patient_version v ON v.id = p.current_version_id WHERE p.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "full_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "dob",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "dob"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "a5f2631cb4873bbe678a8b2dfd65a57a134411f45ea175c8a197ed876367973e"
+}

@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.visit_at FROM visit v\n           JOIN visit_revision r ON r.id = v.current_revision_id AND r.status = 'finalized'\n           JOIN visit_procedure p ON p.revision_id = r.id AND p.icd9cm_code = $3\n           WHERE v.patient_id = $1 AND v.id <> $2\n           ORDER BY v.visit_at DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "visit_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "visit_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c78a6471d232180f52db2d2406c0959a09864a88fe3141b8991c9b2df707147d"
+}

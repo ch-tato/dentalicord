@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE price_item SET name = $2, category = $3, default_icd9cm_code = $4,\n                       requires_written_consent = $5, bpjs_covered = $6, is_active = $7,\n                       updated_at = now(), updated_by = $8\n                   WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Bool",
+        "Bool",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d134f967c68941ac34d97656945f2ffb13306982a64199237c11a5cc5e1ba395"
+}

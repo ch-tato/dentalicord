@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT invoice_id FROM payment_allocation WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "invoice_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_allocation",
+            "name": "invoice_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "06fb5d4f4c50862f81b8286ceec40210440e6ea630efbe01931847a9feb37814"
+}

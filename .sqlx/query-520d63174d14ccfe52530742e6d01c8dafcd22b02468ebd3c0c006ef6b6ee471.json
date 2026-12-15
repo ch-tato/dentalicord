@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM invoice_line WHERE id = $1 AND invoice_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "520d63174d14ccfe52530742e6d01c8dafcd22b02468ebd3c0c006ef6b6ee471"
+}

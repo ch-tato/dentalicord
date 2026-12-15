@@ -1,0 +1,43 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT FROM drug WHERE lower(name) = lower($1)\n                              AND lower(strength) = lower($2) AND dosage_form = $3\n                              AND id IS DISTINCT FROM $4) AS \"e!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "e!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        {
+          "Custom": {
+            "name": "dosage_form",
+            "kind": {
+              "Enum": [
+                "tablet",
+                "capsule",
+                "syrup",
+                "mouthwash",
+                "paste",
+                "spray",
+                "drops",
+                "ointment",
+                "other"
+              ]
+            }
+          }
+        },
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "0eaf1d435251bb188cc266d7672df05e239850f234832441464404b0fe240626"
+}

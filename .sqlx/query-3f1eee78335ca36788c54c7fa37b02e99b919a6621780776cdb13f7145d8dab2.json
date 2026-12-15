@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.seq FROM invoice_line l JOIN visit_procedure p ON p.id = l.visit_procedure_id\n           WHERE l.invoice_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "seq",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "visit_procedure",
+            "name": "seq"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3f1eee78335ca36788c54c7fa37b02e99b919a6621780776cdb13f7145d8dab2"
+}

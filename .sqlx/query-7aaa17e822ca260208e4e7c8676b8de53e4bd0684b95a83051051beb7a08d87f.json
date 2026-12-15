@@ -1,0 +1,93 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, i.number AS \"number!\", i.visit_id, i.patient_id, p.patient_no,\n                  pv.full_name,\n                  (i.total - coalesce((SELECT sum(a.amount) FROM payment_allocation a\n                                       JOIN payment y ON y.id = a.payment_id\n                                       WHERE a.invoice_id = i.id AND a.voided_at IS NULL\n                                         AND y.voided_at IS NULL), 0))::bigint AS \"due!\"\n           FROM invoice i JOIN patient p ON p.id = i.patient_id\n           JOIN patient_version pv ON pv.id = p.current_version_id\n           WHERE i.status IN ('issued', 'partially_paid')\n           ORDER BY i.issued_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "number!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "visit_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "visit_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "patient_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "patient_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "patient_no",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "patient_no"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "full_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "due!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "7aaa17e822ca260208e4e7c8676b8de53e4bd0684b95a83051051beb7a08d87f"
+}

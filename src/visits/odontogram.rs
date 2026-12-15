@@ -262,7 +262,7 @@ pub async fn reset_tooth(
 }
 
 /// Teeth states of the given revisions, keyed by (revision, tooth).
-async fn states(
+pub(crate) async fn states(
     conn: &mut PgConnection,
     revisions: &[i64],
 ) -> anyhow::Result<HashMap<(i64, i16), ToothState>> {

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE visit_revision SET status = 'finalized', finalized_at = $2,\n               finalized_by = $3::bigint, is_late_correction = $4::boolean,\n               correction_approved_by = CASE WHEN $4::boolean THEN $3::bigint END,\n               correction_approved_at = CASE WHEN $4::boolean THEN $2::timestamptz END,\n               updated_at = $2, updated_by = coalesce($3::bigint, updated_by)\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Timestamptz",
+        "Int8",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ca958113ad8e892df930109b9eb47dfff029be5e8a76d62e75be62f5daf845a0"
+}

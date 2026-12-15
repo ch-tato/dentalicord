@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT next_visit_plan, next_visit_date FROM visit_revision WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "next_visit_plan",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "visit_revision",
+            "name": "next_visit_plan"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "next_visit_date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "visit_revision",
+            "name": "next_visit_date"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "2f858aed83989df16b5a535eb25b12357a46c023e78eb3a47100447370dbdcf6"
+}

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO visit (patient_id, queue_entry_id, insurance_status, created_by)\n           VALUES ($1, $2, $3, $4) RETURNING id",
+  "query": "INSERT INTO visit (patient_id, queue_entry_id, insurance_status, created_by,\n                              visit_at, is_late_entry)\n           VALUES ($1, $2, $3, $4, coalesce($5, now()), $5 IS NOT NULL) RETURNING id",
   "describe": {
     "columns": [
       {
@@ -30,12 +30,13 @@
             }
           }
         },
-        "Int8"
+        "Int8",
+        "Timestamptz"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "6c7b18883dc46050b6127c8247f9e78822b0c73fae83c0a12c857405cd6c20f8"
+  "hash": "7a6c7f85f3378b455d35dc915f3a1b905121f9f43fc78b919af1deab4699f2e0"
 }

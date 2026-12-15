@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO prescription (revision_id, dispensing) VALUES ($1, $2)\n               ON CONFLICT (revision_id) DO UPDATE SET dispensing = EXCLUDED.dispensing",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        {
+          "Custom": {
+            "name": "dispensing",
+            "kind": {
+              "Enum": [
+                "in_house",
+                "pharmacy"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "081c7d0454c973616de5c0730243c49b17d9a14470f1527478951a7f203a40e5"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE visit_revision SET next_visit_plan = $2, next_visit_date = $3\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Date"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "98d163b5cb79627138895a90ae61bbb25a866aeca5688df7af722d5476e46fb9"
+}

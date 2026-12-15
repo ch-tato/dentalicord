@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE visit_procedure SET consent_id = NULL WHERE revision_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "79d8d8b3afb8e821a081868b999f50e213493a773ced9842b6ea6c432a4fa6b2"
+}

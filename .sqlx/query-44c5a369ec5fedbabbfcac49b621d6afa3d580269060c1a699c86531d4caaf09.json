@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.invoice_id, i.patient_id FROM payment_allocation a\n           JOIN invoice i ON i.id = a.invoice_id WHERE a.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "invoice_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_allocation",
+            "name": "invoice_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "patient_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "patient_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "44c5a369ec5fedbabbfcac49b621d6afa3d580269060c1a699c86531d4caaf09"
+}

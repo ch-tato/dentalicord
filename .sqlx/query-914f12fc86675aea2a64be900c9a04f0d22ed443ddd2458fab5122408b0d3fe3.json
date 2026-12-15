@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.is_late_entry, r.amendment_reason FROM visit v\n           JOIN visit_revision r ON r.id = $2 WHERE v.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "is_late_entry",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "is_late_entry"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "amendment_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "visit_revision",
+            "name": "amendment_reason"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "914f12fc86675aea2a64be900c9a04f0d22ed443ddd2458fab5122408b0d3fe3"
+}

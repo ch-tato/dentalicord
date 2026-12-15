@@ -1,0 +1,61 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO consent (revision_id, procedure_text, info_items, required_because,\n                                signer_name, signer_age, signer_address, signer_relationship,\n                                bpjs_not_covered, bpjs_not_covered_reason, witness_names,\n                                decision, scan_attachment_id)\n           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)\n           ON CONFLICT (revision_id) DO UPDATE SET procedure_text = EXCLUDED.procedure_text,\n               info_items = EXCLUDED.info_items, required_because = EXCLUDED.required_because,\n               signer_name = EXCLUDED.signer_name, signer_age = EXCLUDED.signer_age,\n               signer_address = EXCLUDED.signer_address,\n               signer_relationship = EXCLUDED.signer_relationship,\n               bpjs_not_covered = EXCLUDED.bpjs_not_covered,\n               bpjs_not_covered_reason = EXCLUDED.bpjs_not_covered_reason,\n               witness_names = EXCLUDED.witness_names, decision = EXCLUDED.decision,\n               scan_attachment_id = EXCLUDED.scan_attachment_id\n           RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "consent",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Jsonb",
+        {
+          "Custom": {
+            "name": "consent_reason",
+            "kind": {
+              "Enum": [
+                "flagged_procedure",
+                "bpjs_self_pay",
+                "dentist_choice"
+              ]
+            }
+          }
+        },
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Text",
+        "Text",
+        {
+          "Custom": {
+            "name": "consent_decision",
+            "kind": {
+              "Enum": [
+                "agreed",
+                "refused"
+              ]
+            }
+          }
+        },
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "6ca2ec25a5f420c6a5ff6ed349510c8f2863b9aae4142ab726a48c0dd1c9c83f"
+}

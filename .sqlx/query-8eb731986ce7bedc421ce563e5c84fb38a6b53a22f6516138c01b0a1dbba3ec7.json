@@ -1,0 +1,108 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, i.name, i.category, i.default_icd9cm_code AS default_code,\n                  i.requires_written_consent AS requires_consent, i.bpjs_covered, i.is_active,\n                  (SELECT p.suggested_price FROM price_item_price p\n                   WHERE p.price_item_id = i.id AND p.valid_from <= $2\n                   ORDER BY p.valid_from DESC, p.id DESC LIMIT 1) AS suggested_price\n           FROM price_item i\n           WHERE (NOT $1 OR i.is_active)\n           ORDER BY i.is_active DESC, coalesce(i.category, ''), lower(i.name)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "price_item",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "price_item",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "category",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "price_item",
+            "name": "category"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "default_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "price_item",
+            "name": "default_icd9cm_code"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "requires_consent",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "price_item",
+            "name": "requires_written_consent"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "bpjs_covered",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "price_item",
+            "name": "bpjs_covered"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "is_active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "price_item",
+            "name": "is_active"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "suggested_price",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bool",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "8eb731986ce7bedc421ce563e5c84fb38a6b53a22f6516138c01b0a1dbba3ec7"
+}

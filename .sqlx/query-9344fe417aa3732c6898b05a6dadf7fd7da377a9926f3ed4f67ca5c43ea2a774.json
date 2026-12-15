@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment SET voided_at = now(), voided_by = $2, void_reason = $3\n           WHERE id = $1 AND voided_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9344fe417aa3732c6898b05a6dadf7fd7da377a9926f3ed4f67ca5c43ea2a774"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_allocation SET voided_at = now(), voided_by = $2, void_reason = $3\n           WHERE id = $1 AND voided_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "be7d13b6fa0557d46471af977ecdb7ad31c27988bbebcd31dca9fee472819b70"
+}

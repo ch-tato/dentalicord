@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO visit_diagnosis (revision_id, seq, icd10_code, legacy_text, is_primary,\n                                        note)\n           SELECT $2, seq, icd10_code, legacy_text, is_primary, note\n           FROM visit_diagnosis WHERE revision_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d340d2b2b344210b8e76f07e6edf99c54457e370d80f0e6c97ee78f0c2d2a505"
+}

@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT quantity, note, aftercare_instructions FROM visit_procedure\n           WHERE id = $1 AND revision_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "quantity",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "visit_procedure",
+            "name": "quantity"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "visit_procedure",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "aftercare_instructions",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "visit_procedure",
+            "name": "aftercare_instructions"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "f715b74ecb842de5ae1080ffbcc0eabc6d394fb83ce466e1aea11d298594d286"
+}

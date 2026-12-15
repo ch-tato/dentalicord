@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO ohis_score (revision_id, debris_16b, debris_11la, debris_26b, debris_36l,\n                                   debris_31la, debris_46l, calculus_16b, calculus_11la,\n                                   calculus_26b, calculus_36l, calculus_31la, calculus_46l,\n                                   di, ci, ohis, category)\n           SELECT $2, debris_16b, debris_11la, debris_26b, debris_36l, debris_31la, debris_46l,\n                  calculus_16b, calculus_11la, calculus_26b, calculus_36l, calculus_31la,\n                  calculus_46l, di, ci, ohis, category\n           FROM ohis_score WHERE revision_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "62e21cd25ac4f1b3e6efad4876f4bb3d95b64bd0b4251ea61ef4a402ae81eab9"
+}

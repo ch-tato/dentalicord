@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM prescription_item WHERE id = $1 AND revision_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0bb74eb18e8864fe32d18074fe2e55dfcdd50056d6e1b3c2ed1a15b5cb04d333"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO anamnesis (revision_id, complaint, since_when, cause, frequency,\n                                  systemic_disease_history, complaint_status, allergy_confirmed,\n                                  allergy_confirmed_at)\n           SELECT $2, complaint, since_when, cause, frequency, systemic_disease_history,\n                  complaint_status, allergy_confirmed, allergy_confirmed_at\n           FROM anamnesis WHERE revision_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cac367c68b8dedc078a3a33adfa5396430b143787387a83a49241bc4e7757b6f"
+}

@@ -1,0 +1,46 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE text_template SET kind = $2, topic = $3, title = $4, body_id = $5,\n                       body_en = $6, is_active = $7, updated_at = now(), updated_by = $8\n                   WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        {
+          "Custom": {
+            "name": "template_kind",
+            "kind": {
+              "Enum": [
+                "aftercare",
+                "tips",
+                "consent_info"
+              ]
+            }
+          }
+        },
+        {
+          "Custom": {
+            "name": "template_topic",
+            "kind": {
+              "Enum": [
+                "extraction",
+                "filling",
+                "scaling",
+                "ortho",
+                "prostho",
+                "other"
+              ]
+            }
+          }
+        },
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "022b56103d9c400502bfe18e505fd07c15816ceddf1917bea0e1ce38ff1fd747"
+}

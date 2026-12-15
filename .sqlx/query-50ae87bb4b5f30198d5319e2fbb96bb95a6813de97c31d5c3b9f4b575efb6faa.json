@@ -1,0 +1,125 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, a.payment_id, a.amount, p.method AS \"method: Method\", p.paid_on,\n                  p.reference,\n                  a.from_deposit,\n                  a.voided_at IS NOT NULL AS \"voided!\", p.voided_at IS NOT NULL AS \"payment_voided!\"\n           FROM payment_allocation a JOIN payment p ON p.id = a.payment_id\n           WHERE a.invoice_id = $1 ORDER BY a.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_allocation",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "payment_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_allocation",
+            "name": "payment_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "amount",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_allocation",
+            "name": "amount"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "method: Method",
+        "type_info": {
+          "Custom": {
+            "name": "payment_method",
+            "kind": {
+              "Enum": [
+                "cash",
+                "bank_transfer",
+                "qris"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "payment",
+            "name": "method"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "paid_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "payment",
+            "name": "paid_on"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "reference",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment",
+            "name": "reference"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "from_deposit",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "payment_allocation",
+            "name": "from_deposit"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "voided!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "payment_voided!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "50ae87bb4b5f30198d5319e2fbb96bb95a6813de97c31d5c3b9f4b575efb6faa"
+}

@@ -26,13 +26,18 @@ use crate::visits::{
     VisitHead, diagnoses, ohis,
 };
 
-/// The steps shown as tabs, in order (D-038). M4 adds 3.5–3.8.
-pub const STEPS: [(&str, &str); 5] = [
+/// The steps shown as tabs, in order (D-038, D-084).
+pub const STEPS: [(&str, &str); 10] = [
     ("anamnesis", "visit-step-anamnesis"),
     ("extraoral", "visit-step-extraoral"),
     ("intraoral", "visit-step-intraoral"),
     ("attachments", "visit-step-attachments"),
     ("diagnoses", "visit-step-diagnoses"),
+    ("consent", "visit-step-consent"),
+    ("procedures", "visit-step-procedures"),
+    ("prescription", "visit-step-prescription"),
+    ("fee", "visit-step-fee"),
+    ("finish", "visit-step-finish"),
 ];
 
 /// Header and tabs of every step page.
@@ -52,6 +57,12 @@ pub struct Shell {
     pub alert_status: String,
     pub msg: String,
     pub msg_ok: bool,
+    pub revision_no: i32,
+    /// The reason of the amendment being edited (revision > 1, draft).
+    pub amendment_reason: Option<String>,
+    pub is_late_entry: bool,
+    /// Real visit time of a late entry (D-042).
+    pub visit_time: String,
 }
 
 pub async fn patient_name(
@@ -73,6 +84,51 @@ pub async fn patient_name(
     Ok((r.patient_no, name))
 }
 
+/// Message ids a redirect may carry as `?err=` (outcomes of M4 actions).
+pub const ERROR_IDS: &[&str] = &[
+    "visit-error-too-long",
+    "visit-error-teeth",
+    "visit-error-date",
+    "proc-error-code",
+    "proc-error-item",
+    "proc-error-quantity",
+    "proc-error-too-many",
+    "consent-error-none",
+    "consent-error-decision",
+    "consent-error-signed",
+    "rx-error-drug",
+    "rx-error-name",
+    "rx-error-form",
+    "rx-error-quantity",
+    "rx-error-signa",
+    "rx-error-too-many",
+    "rx-error-dispensing",
+    "amend-error-reason",
+    "amend-error-draft",
+    "inv-error-issued",
+    "inv-error-description",
+    "inv-error-coverage",
+    "inv-error-too-many",
+    "inv-error-percent",
+    "inv-error-discount",
+    "inv-error-discount-too-large",
+    "inv-error-empty",
+    "inv-error-void",
+    "inv-error-not-payable",
+    "money-error-amount",
+    "pay-error-method",
+    "pay-error-date",
+    "pay-error-void",
+    "bill-error-reason",
+    "error-not-found",
+];
+
+/// The translated error for `?err=`, only for known ids.
+pub fn error_text(tr: &Tr, code: Option<&str>) -> Option<String> {
+    code.and_then(|c| ERROR_IDS.iter().find(|id| **id == c))
+        .map(|id| tr.t(id))
+}
+
 fn message(tr: &Tr, code: Option<&str>) -> (String, bool) {
     match code {
         Some("saved") => (tr.t("visit-msg-saved"), true),
@@ -82,12 +138,26 @@ fn message(tr: &Tr, code: Option<&str>) -> (String, bool) {
         Some("finalized") => (tr.t("visit-msg-finalized"), false),
         Some("dx_added") => (tr.t("dx-msg-added"), true),
         Some("dx_removed") => (tr.t("dx-msg-removed"), true),
+        Some("proc_added") => (tr.t("proc-msg-added"), true),
+        Some("proc_removed") => (tr.t("proc-msg-removed"), true),
+        Some("rx_added") => (tr.t("rx-msg-added"), true),
+        Some("rx_removed") => (tr.t("rx-msg-removed"), true),
+        Some("signed") => (tr.t("consent-msg-signed"), true),
+        Some("unsigned") => (tr.t("consent-msg-unsigned"), true),
+        Some("locked") => (tr.t("fin-msg-finalized"), true),
+        Some("blocked") => (tr.t("fin-msg-blocked"), false),
+        Some("amending") => (tr.t("amend-msg-started"), true),
+        Some("inv_saved") => (tr.t("inv-msg-saved"), true),
+        Some("inv_issued") => (tr.t("inv-msg-issued"), true),
+        Some("inv_void") => (tr.t("inv-msg-void"), true),
+        Some("paid") => (tr.t("pay-msg-recorded"), true),
+        Some("pay_void") => (tr.t("pay-msg-void"), true),
         _ => (String::new(), true),
     }
 }
 
 /// Loads the visit, audits the view (criterion M3-9) and builds the page shell.
-async fn shell(
+pub(super) async fn shell(
     conn: &mut PgConnection,
     ctx: &Ctx,
     visit_id: i64,
@@ -102,6 +172,14 @@ async fn shell(
     visits::record_view(conn, &ctx.user, &ctx.client, &head).await?;
     let tr = ctx.tr();
     let (msg, msg_ok) = message(&tr, msg);
+    let extra = sqlx::query!(
+        r#"SELECT v.is_late_entry, r.amendment_reason FROM visit v
+           JOIN visit_revision r ON r.id = $2 WHERE v.id = $1"#,
+        head.id,
+        head.revision_id
+    )
+    .fetch_one(&mut *conn)
+    .await?;
     let shell = Shell {
         visit_id: head.id,
         visit_no: head.visit_no,
@@ -118,21 +196,30 @@ async fn shell(
         alert,
         msg,
         msg_ok,
+        revision_no: head.revision_no,
+        amendment_reason: extra.amendment_reason.filter(|_| head.is_draft()),
+        is_late_entry: extra.is_late_entry,
+        visit_time: super::local_time_text(head.visit_at),
     };
     Ok(Some((head, shell)))
 }
 
 #[derive(Deserialize)]
 pub struct MsgQuery {
-    msg: Option<String>,
+    pub(super) msg: Option<String>,
+    pub(super) err: Option<String>,
 }
 
-fn not_found(ctx: &Ctx) -> Response {
+pub(super) fn not_found(ctx: &Ctx) -> Response {
     error_page_tr(StatusCode::NOT_FOUND, ctx.tr())
 }
 
-fn step_url(id: i64, step: &str, msg: &str) -> String {
+pub(super) fn step_url(id: i64, step: &str, msg: &str) -> String {
     format!("/visits/{id}/{step}?msg={msg}")
+}
+
+pub(super) fn err_url(id: i64, step: &str, err: &str) -> String {
+    format!("/visits/{id}/{step}?err={err}")
 }
 
 // --- Opening -----------------------------------------------------------------------------
@@ -149,7 +236,9 @@ fn opened_redirect(headers: &HeaderMap, ctx: &Ctx, out: OpenOutcome) -> Response
         ),
         OpenOutcome::Forbidden => error_page_tr(StatusCode::FORBIDDEN, ctx.tr()),
         OpenOutcome::NotFound | OpenOutcome::Archived => not_found(ctx),
-        OpenOutcome::NeedsInsurance => error_page_tr(StatusCode::BAD_REQUEST, ctx.tr()),
+        OpenOutcome::NeedsInsurance | OpenOutcome::BadLateTime => {
+            error_page_tr(StatusCode::BAD_REQUEST, ctx.tr())
+        }
     }
 }
 
@@ -166,6 +255,22 @@ pub async fn open_from_queue(
 pub struct StartForm {
     #[serde(default)]
     insurance: String,
+    /// "Late entry" ticked (D-042, D-084).
+    #[serde(default)]
+    late_entry: Option<String>,
+    /// `yyyy-mm-ddThh:mm` in WIB.
+    #[serde(default)]
+    late_at: String,
+}
+
+/// Reads a `datetime-local` value as WIB.
+fn parse_local_datetime(s: &str) -> Option<time::OffsetDateTime> {
+    let (d, t) = s.trim().split_once('T')?;
+    let date = parse_iso_date(d)?;
+    let (h, m) = t.split_once(':')?;
+    let m = m.get(..2)?;
+    let time = time::Time::from_hms(h.parse().ok()?, m.parse().ok()?, 0).ok()?;
+    Some(time::PrimitiveDateTime::new(date, time).assume_offset(crate::jobs::WIB))
 }
 
 /// `POST /patients/{id}/visits`: "Start visit" on the patient page.
@@ -176,12 +281,20 @@ pub async fn start_from_patient(
     Path(patient_id): Path<i64>,
     Form(f): Form<StartForm>,
 ) -> Result {
+    let late = if f.late_entry.is_some() {
+        match parse_local_datetime(&f.late_at) {
+            Some(t) => Some(t),
+            None => return Ok(error_page_tr(StatusCode::BAD_REQUEST, ctx.tr())),
+        }
+    } else {
+        None
+    };
     let mut tx = state.db.begin().await?;
     let out = visits::open(
         &mut tx,
         &ctx.user,
         &ctx.client,
-        Source::Patient(patient_id, Insurance::parse(&f.insurance)),
+        Source::Patient(patient_id, Insurance::parse(&f.insurance), late),
     )
     .await?;
     tx.commit().await?;
@@ -326,7 +439,7 @@ pub async fn anamnesis_save(
     }
 }
 
-fn outcome_code(o: &SaveOutcome) -> &'static str {
+pub(super) fn outcome_code(o: &SaveOutcome) -> &'static str {
     match o {
         SaveOutcome::Saved => "saved",
         SaveOutcome::Unchanged => "unchanged",
@@ -716,7 +829,7 @@ pub async fn intraoral_save(
 // --- The odontogram component's data and JSON endpoints ------------------------------------
 
 #[derive(Clone, Copy)]
-enum Mode {
+pub(super) enum Mode {
     Chart,
     Pick { surfaces: bool },
 }
@@ -792,7 +905,7 @@ pub const COMPONENT_LABELS: &[&str] = &[
     "odo-no-entries",
 ];
 
-async fn component_data(
+pub(super) async fn component_data(
     conn: &mut PgConnection,
     ctx: &Ctx,
     head: &VisitHead,
@@ -1162,7 +1275,7 @@ struct ResultsPartial {
     q: String,
 }
 
-fn render_results(
+pub(super) fn render_results(
     ctx: &Ctx,
     found: &[CodeRow],
     q: &str,

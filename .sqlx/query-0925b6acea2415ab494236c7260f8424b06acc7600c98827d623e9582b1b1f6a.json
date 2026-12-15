@@ -1,0 +1,205 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, procedure_text, info_items, required_because AS \"rb: Reason\", signer_name,\n                  signer_age, signer_address, signer_relationship, bpjs_not_covered,\n                  bpjs_not_covered_reason, witness_names, decision AS \"decision: Decision\",\n                  signed_on_paper_at, scan_attachment_id\n           FROM consent WHERE revision_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "consent",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "procedure_text",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "consent",
+            "name": "procedure_text"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "info_items",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "consent",
+            "name": "info_items"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "rb: Reason",
+        "type_info": {
+          "Custom": {
+            "name": "consent_reason",
+            "kind": {
+              "Enum": [
+                "flagged_procedure",
+                "bpjs_self_pay",
+                "dentist_choice"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "consent",
+            "name": "required_because"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "signer_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "consent",
+            "name": "signer_name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "signer_age",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "consent",
+            "name": "signer_age"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "signer_address",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "consent",
+            "name": "signer_address"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "signer_relationship",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "consent",
+            "name": "signer_relationship"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "bpjs_not_covered",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "consent",
+            "name": "bpjs_not_covered"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "bpjs_not_covered_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "consent",
+            "name": "bpjs_not_covered_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "witness_names",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "consent",
+            "name": "witness_names"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "decision: Decision",
+        "type_info": {
+          "Custom": {
+            "name": "consent_decision",
+            "kind": {
+              "Enum": [
+                "agreed",
+                "refused"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "consent",
+            "name": "decision"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "signed_on_paper_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "consent",
+            "name": "signed_on_paper_at"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "scan_attachment_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "consent",
+            "name": "scan_attachment_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "0925b6acea2415ab494236c7260f8424b06acc7600c98827d623e9582b1b1f6a"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE invoice SET status = 'issued', number = $2, issued_at = now(), issued_by = $3,\n               updated_at = now(), updated_by = $3\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2f9ed333129e9719f9c9ff2b54731848a30712a0736b25bcf649f8582c01ad2a"
+}

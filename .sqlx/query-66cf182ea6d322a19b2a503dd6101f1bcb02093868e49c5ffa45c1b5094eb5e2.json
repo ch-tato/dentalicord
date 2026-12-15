@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO extraoral_exam (revision_id, facial_asymmetry, facial_swelling,\n                                       skin_colour, temperature, lymph_node_swelling)\n           SELECT $2, facial_asymmetry, facial_swelling, skin_colour, temperature,\n                  lymph_node_swelling\n           FROM extraoral_exam WHERE revision_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "66cf182ea6d322a19b2a503dd6101f1bcb02093868e49c5ffa45c1b5094eb5e2"
+}

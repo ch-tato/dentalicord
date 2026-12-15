@@ -1,0 +1,141 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, line_no, drug_id, drug_name, strength,\n                  dosage_form AS \"dosage_form: DosageForm\", quantity, quantity_unit, signa\n           FROM prescription_item WHERE revision_id = $1 ORDER BY line_no",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "prescription_item",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "line_no",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "prescription_item",
+            "name": "line_no"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "drug_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "prescription_item",
+            "name": "drug_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "drug_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "prescription_item",
+            "name": "drug_name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "strength",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "prescription_item",
+            "name": "strength"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "dosage_form: DosageForm",
+        "type_info": {
+          "Custom": {
+            "name": "dosage_form",
+            "kind": {
+              "Enum": [
+                "tablet",
+                "capsule",
+                "syrup",
+                "mouthwash",
+                "paste",
+                "spray",
+                "drops",
+                "ointment",
+                "other"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "prescription_item",
+            "name": "dosage_form"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "quantity",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "prescription_item",
+            "name": "quantity"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "quantity_unit",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "prescription_item",
+            "name": "quantity_unit"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "signa",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "prescription_item",
+            "name": "signa"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "41f11c68ed22dae4a270a8ccbec45f6c29bc4704058e09b6a5795ed267a49831"
+}

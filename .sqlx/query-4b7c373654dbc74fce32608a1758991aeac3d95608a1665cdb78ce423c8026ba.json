@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO visit_procedure_tooth (procedure_id, tooth_fdi, surfaces)\n           SELECT n.id, t.tooth_fdi, t.surfaces\n           FROM visit_procedure o\n           JOIN visit_procedure_tooth t ON t.procedure_id = o.id\n           JOIN visit_procedure n ON n.revision_id = $2 AND n.seq = o.seq\n           WHERE o.revision_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4b7c373654dbc74fce32608a1758991aeac3d95608a1665cdb78ce423c8026ba"
+}

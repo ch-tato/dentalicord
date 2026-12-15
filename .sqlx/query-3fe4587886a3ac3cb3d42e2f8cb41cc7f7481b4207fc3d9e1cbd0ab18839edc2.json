@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO odontogram_entry (revision_id, tooth_fdi, seq, surfaces, condition_code,\n                                         note)\n           SELECT $2, tooth_fdi, seq, surfaces, condition_code, note\n           FROM odontogram_entry WHERE revision_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3fe4587886a3ac3cb3d42e2f8cb41cc7f7481b4207fc3d9e1cbd0ab18839edc2"
+}

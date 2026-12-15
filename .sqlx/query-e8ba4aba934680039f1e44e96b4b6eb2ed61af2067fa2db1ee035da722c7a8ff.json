@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT procedure_id, tooth_fdi AS \"tooth!: i16\", surfaces::text\n           FROM visit_procedure_tooth WHERE procedure_id = ANY($1) ORDER BY tooth_fdi",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "procedure_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit_procedure_tooth",
+            "name": "procedure_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tooth!: i16",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "visit_procedure_tooth",
+            "name": "tooth_fdi"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "surfaces",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "e8ba4aba934680039f1e44e96b4b6eb2ed61af2067fa2db1ee035da722c7a8ff"
+}

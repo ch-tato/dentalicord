@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT dispensing AS \"d: Dispensing\" FROM prescription WHERE revision_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "d: Dispensing",
+        "type_info": {
+          "Custom": {
+            "name": "dispensing",
+            "kind": {
+              "Enum": [
+                "in_house",
+                "pharmacy"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "prescription",
+            "name": "dispensing"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "fa38c9bab5df52a524d1ca27ea10f9d7acdd76759f2b2cd0dfff386e1706f714"
+}

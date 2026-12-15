@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE invoice SET discount_type = $2, discount_value = $3::text::numeric,\n               discount_amount = $4, subtotal = $5, total = $6, tips = $7,\n               updated_at = now(), updated_by = $8\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        {
+          "Custom": {
+            "name": "discount_type",
+            "kind": {
+              "Enum": [
+                "none",
+                "percent",
+                "amount"
+              ]
+            }
+          }
+        },
+        "Text",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e66156ab1921de5c5e367a344f2b77fc21ebd173815bdd7886b44f6eef5f99fc"
+}

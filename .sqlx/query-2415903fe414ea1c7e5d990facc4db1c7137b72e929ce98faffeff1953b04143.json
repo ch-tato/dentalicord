@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO anamnesis_tooth (revision_id, tooth_fdi)\n           SELECT $2, tooth_fdi FROM anamnesis_tooth WHERE revision_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2415903fe414ea1c7e5d990facc4db1c7137b72e929ce98faffeff1953b04143"
+}

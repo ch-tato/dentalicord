@@ -1,0 +1,137 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.amount, p.method AS \"method: Method\", p.paid_on, p.reference,\n                  p.is_deposit, p.voided_at IS NOT NULL AS \"voided!\", p.void_reason,\n                  (CASE WHEN p.voided_at IS NOT NULL THEN 0\n                        ELSE p.amount - coalesce((\n                            SELECT sum(a.amount) FROM payment_allocation a\n                            JOIN invoice i ON i.id = a.invoice_id\n                            WHERE a.payment_id = p.id AND a.voided_at IS NULL\n                              AND i.status <> 'void'), 0) END)::bigint AS \"unallocated!\",\n                  u.display_name AS received_by\n           FROM payment p JOIN app_user u ON u.id = p.received_by\n           WHERE p.patient_id = $1 ORDER BY p.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "amount",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment",
+            "name": "amount"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "method: Method",
+        "type_info": {
+          "Custom": {
+            "name": "payment_method",
+            "kind": {
+              "Enum": [
+                "cash",
+                "bank_transfer",
+                "qris"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "payment",
+            "name": "method"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "paid_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "payment",
+            "name": "paid_on"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "reference",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment",
+            "name": "reference"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "is_deposit",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "payment",
+            "name": "is_deposit"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "voided!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "void_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment",
+            "name": "void_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "unallocated!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "received_by",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "display_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      null,
+      true,
+      null,
+      false
+    ]
+  },
+  "hash": "bd10bcadb2724cd781e8e4c6944936c2562581317deff8157252a7e3ff579c78"
+}

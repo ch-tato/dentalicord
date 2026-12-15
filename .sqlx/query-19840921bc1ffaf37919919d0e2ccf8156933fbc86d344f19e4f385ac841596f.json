@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO document_sequence (type, year, last_seq) VALUES ($1, $2, 1)\n           ON CONFLICT (type, year) DO UPDATE SET last_seq = document_sequence.last_seq + 1\n           RETURNING last_seq",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "last_seq",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "document_sequence",
+            "name": "last_seq"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "19840921bc1ffaf37919919d0e2ccf8156933fbc86d344f19e4f385ac841596f"
+}

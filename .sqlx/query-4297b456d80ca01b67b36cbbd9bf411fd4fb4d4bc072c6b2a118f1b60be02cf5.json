@@ -1,0 +1,158 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.id, r.revision_no, r.status AS \"status: VisitStatus\", r.amendment_reason,\n                  r.is_late_correction, a.display_name AS \"approved_by?\",\n                  r.correction_approved_at AS approved_at, r.created_at,\n                  c.display_name AS \"created_by?\", r.finalized_at,\n                  f.display_name AS \"finalized_by?\"\n           FROM visit_revision r\n           LEFT JOIN app_user a ON a.id = r.correction_approved_by\n           LEFT JOIN app_user c ON c.id = r.created_by\n           LEFT JOIN app_user f ON f.id = r.finalized_by\n           WHERE r.visit_id = $1 ORDER BY r.revision_no",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit_revision",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "revision_no",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "visit_revision",
+            "name": "revision_no"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "status: VisitStatus",
+        "type_info": {
+          "Custom": {
+            "name": "visit_status",
+            "kind": {
+              "Enum": [
+                "draft",
+                "finalized"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "visit_revision",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "amendment_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "visit_revision",
+            "name": "amendment_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "is_late_correction",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "visit_revision",
+            "name": "is_late_correction"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "approved_by?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "approved_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "visit_revision",
+            "name": "correction_approved_at"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "visit_revision",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "created_by?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "finalized_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "visit_revision",
+            "name": "finalized_at"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "finalized_by?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "display_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "4297b456d80ca01b67b36cbbd9bf411fd4fb4d4bc072c6b2a118f1b60be02cf5"
+}

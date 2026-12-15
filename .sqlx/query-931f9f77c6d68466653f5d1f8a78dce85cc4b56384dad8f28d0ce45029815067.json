@@ -1,0 +1,129 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, name, strength, dosage_form AS \"dosage_form: DosageForm\", default_signa,\n                  default_quantity, kfa_code, is_active\n           FROM drug WHERE (NOT $1 OR is_active)\n           ORDER BY is_active DESC, lower(name), strength",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "drug",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "drug",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "strength",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "drug",
+            "name": "strength"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "dosage_form: DosageForm",
+        "type_info": {
+          "Custom": {
+            "name": "dosage_form",
+            "kind": {
+              "Enum": [
+                "tablet",
+                "capsule",
+                "syrup",
+                "mouthwash",
+                "paste",
+                "spray",
+                "drops",
+                "ointment",
+                "other"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "drug",
+            "name": "dosage_form"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "default_signa",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "drug",
+            "name": "default_signa"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "default_quantity",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "drug",
+            "name": "default_quantity"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "kfa_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "drug",
+            "name": "kfa_code"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "is_active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "drug",
+            "name": "is_active"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "931f9f77c6d68466653f5d1f8a78dce85cc4b56384dad8f28d0ce45029815067"
+}

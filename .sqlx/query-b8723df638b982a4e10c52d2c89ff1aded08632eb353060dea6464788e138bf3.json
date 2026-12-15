@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE queue_entry SET status = 'done', finished_at = $2\n                   WHERE id = $1 AND status = 'in_treatment'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b8723df638b982a4e10c52d2c89ff1aded08632eb353060dea6464788e138bf3"
+}

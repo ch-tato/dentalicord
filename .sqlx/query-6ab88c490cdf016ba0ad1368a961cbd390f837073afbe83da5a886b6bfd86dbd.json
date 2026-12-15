@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n                   SELECT FROM invoice_line l JOIN invoice i ON i.id = l.invoice_id\n                   WHERE i.visit_id = $1 AND i.status <> 'void' AND l.coverage = 'self_pay'\n               ) AS \"e!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "e!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "6ab88c490cdf016ba0ad1368a961cbd390f837073afbe83da5a886b6bfd86dbd"
+}

@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE consent SET signed_on_paper_at = now(), required_because = $2\n               WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        {
+          "Custom": {
+            "name": "consent_reason",
+            "kind": {
+              "Enum": [
+                "flagged_procedure",
+                "bpjs_self_pay",
+                "dentist_choice"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6b94d493d9517bc9b0557132e87556fd41f860bcea532ebdebe5ad289930cd26"
+}

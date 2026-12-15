@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT default_icd9cm_code, is_active FROM price_item WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "default_icd9cm_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "price_item",
+            "name": "default_icd9cm_code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "is_active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "price_item",
+            "name": "is_active"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true,
+      false
+    ]
+  },
+  "hash": "5038ac2f35146132aaaeedfcbb8adf0f7f72145d99cb7c5440f3d6f780b49cec"
+}

@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO price_item (name, category, default_icd9cm_code,\n                                           requires_written_consent, bpjs_covered, is_active,\n                                           created_by, updated_by)\n                   VALUES ($1, $2, $3, $4, $5, $6, $7, $7) RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "price_item",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Bool",
+        "Bool",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "dfb808b369d8fec9ef6ac1a90d89d5477c775f8b99ea39b03cca0e5dc841dc5f"
+}

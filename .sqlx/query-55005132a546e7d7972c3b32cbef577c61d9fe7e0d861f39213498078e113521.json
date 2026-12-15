@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE invoice_line SET description = $3, quantity = $4, unit_price = $5,\n               line_total = $6, coverage = $7\n           WHERE id = $1 AND invoice_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Text",
+        "Int2",
+        "Int8",
+        "Int8",
+        {
+          "Custom": {
+            "name": "coverage",
+            "kind": {
+              "Enum": [
+                "self_pay",
+                "bpjs"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "55005132a546e7d7972c3b32cbef577c61d9fe7e0d861f39213498078e113521"
+}

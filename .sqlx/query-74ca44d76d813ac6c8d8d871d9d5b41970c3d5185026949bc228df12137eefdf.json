@@ -1,0 +1,39 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE drug SET name = $2, strength = $3, dosage_form = $4,\n                       default_signa = $5, default_quantity = $6, kfa_code = $7,\n                       is_active = $8, updated_at = now(), updated_by = $9\n                   WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text",
+        {
+          "Custom": {
+            "name": "dosage_form",
+            "kind": {
+              "Enum": [
+                "tablet",
+                "capsule",
+                "syrup",
+                "mouthwash",
+                "paste",
+                "spray",
+                "drops",
+                "ointment",
+                "other"
+              ]
+            }
+          }
+        },
+        "Text",
+        "Int4",
+        "Text",
+        "Bool",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "74ca44d76d813ac6c8d8d871d9d5b41970c3d5185026949bc228df12137eefdf"
+}

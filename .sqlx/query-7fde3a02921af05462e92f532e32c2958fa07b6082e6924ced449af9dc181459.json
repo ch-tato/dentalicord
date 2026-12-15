@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO visit_procedure (revision_id, seq, icd9cm_code, legacy_text, price_item_id,\n                                        quantity, note, aftercare_instructions, consent_id)\n           SELECT $2, seq, icd9cm_code, legacy_text, price_item_id, quantity, note,\n                  aftercare_instructions, CASE WHEN consent_id IS NOT NULL THEN $3::bigint END\n           FROM visit_procedure WHERE revision_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7fde3a02921af05462e92f532e32c2958fa07b6082e6924ced449af9dc181459"
+}

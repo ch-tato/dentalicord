@@ -1,0 +1,105 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT name, strength, dosage_form AS \"form: DosageForm\", default_signa,\n                      default_quantity, is_active\n               FROM drug WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "drug",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "strength",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "drug",
+            "name": "strength"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "form: DosageForm",
+        "type_info": {
+          "Custom": {
+            "name": "dosage_form",
+            "kind": {
+              "Enum": [
+                "tablet",
+                "capsule",
+                "syrup",
+                "mouthwash",
+                "paste",
+                "spray",
+                "drops",
+                "ointment",
+                "other"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "drug",
+            "name": "dosage_form"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "default_signa",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "drug",
+            "name": "default_signa"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "default_quantity",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "drug",
+            "name": "default_quantity"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "is_active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "drug",
+            "name": "is_active"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "6a20f111d7393848985e5815960b845b218bb9d8bb907519442433767528f70e"
+}

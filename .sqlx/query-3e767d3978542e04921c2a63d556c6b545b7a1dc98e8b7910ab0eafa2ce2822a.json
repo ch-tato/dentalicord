@@ -1,0 +1,212 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, i.number, i.patient_id, i.visit_id, i.status AS \"status: InvoiceStatus\",\n                  i.subtotal, i.discount_type AS \"discount_type: DiscountType\",\n                  (CASE WHEN i.discount_type = 'percent' THEN i.discount_value * 100\n                        ELSE i.discount_value END)::bigint AS \"discount_value!\",\n                  i.discount_amount, i.total, i.tips, i.issued_at, i.voided_at, i.void_reason,\n                  coalesce((SELECT sum(a.amount) FROM payment_allocation a\n                            JOIN payment p ON p.id = a.payment_id\n                            WHERE a.invoice_id = i.id AND a.voided_at IS NULL\n                              AND p.voided_at IS NULL), 0)::bigint AS \"paid!\"\n           FROM invoice i\n           WHERE ($1::bigint IS NULL OR i.id = $1)\n             AND ($2::bigint IS NULL OR i.visit_id = $2)\n             AND ($3::bigint IS NULL OR i.patient_id = $3)\n           ORDER BY i.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "number",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "patient_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "patient_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "visit_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "visit_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "status: InvoiceStatus",
+        "type_info": {
+          "Custom": {
+            "name": "invoice_status",
+            "kind": {
+              "Enum": [
+                "draft",
+                "issued",
+                "partially_paid",
+                "paid",
+                "void"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "subtotal",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "subtotal"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "discount_type: DiscountType",
+        "type_info": {
+          "Custom": {
+            "name": "discount_type",
+            "kind": {
+              "Enum": [
+                "none",
+                "percent",
+                "amount"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "discount_type"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "discount_value!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "discount_amount",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "discount_amount"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "total",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "total"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "tips",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "tips"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "issued_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "issued_at"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "voided_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "voided_at"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "void_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "void_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "paid!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "3e767d3978542e04921c2a63d556c6b545b7a1dc98e8b7910ab0eafa2ce2822a"
+}

@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT suggested_price FROM price_item_price\n           WHERE price_item_id = $1 AND valid_from <= $2\n           ORDER BY valid_from DESC, id DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "suggested_price",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "price_item_price",
+            "name": "suggested_price"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Date"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "f20430482602e831f0e847b9a0a9ce01b546545fd71c5ba6c9fce4c436c0614a"
+}

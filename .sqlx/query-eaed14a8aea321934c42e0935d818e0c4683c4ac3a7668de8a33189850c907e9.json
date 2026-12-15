@@ -1,0 +1,174 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.seq, p.icd9cm_code, c.title_en AS \"title_en?\", c.label_id AS \"label_id?\",\n                  p.legacy_text, p.price_item_id, i.name AS \"item_name?\",\n                  coalesce(i.requires_written_consent, false) AS \"requires_consent!\",\n                  coalesce(i.bpjs_covered, false) AS \"bpjs_covered!\",\n                  p.quantity, p.note, p.aftercare_instructions, p.consent_id\n           FROM visit_procedure p\n           LEFT JOIN icd9cm_code c ON c.code = p.icd9cm_code\n           LEFT JOIN price_item i ON i.id = p.price_item_id\n           WHERE p.revision_id = $1 ORDER BY p.seq",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit_procedure",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "seq",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "visit_procedure",
+            "name": "seq"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "icd9cm_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "visit_procedure",
+            "name": "icd9cm_code"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "title_en?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "icd9cm_code",
+            "name": "title_en"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "label_id?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "icd9cm_code",
+            "name": "label_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "legacy_text",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "visit_procedure",
+            "name": "legacy_text"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "price_item_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit_procedure",
+            "name": "price_item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "item_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "price_item",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "requires_consent!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "bpjs_covered!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "quantity",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "visit_procedure",
+            "name": "quantity"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "visit_procedure",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "aftercare_instructions",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "visit_procedure",
+            "name": "aftercare_instructions"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "consent_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit_procedure",
+            "name": "consent_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      null,
+      null,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "eaed14a8aea321934c42e0935d818e0c4683c4ac3a7668de8a33189850c907e9"
+}

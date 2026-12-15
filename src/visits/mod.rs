@@ -1,12 +1,17 @@
-//! Visits: the medical record, steps 3.1–3.4 (MR-01–09; D-038, D-075).
+//! Visits: the medical record, steps 3.1–3.8 (MR-01–17; D-038, D-075, D-080).
 //!
 //! A visit has revisions; all clinical content belongs to a revision. A draft revision is
 //! edited step by step (each save audited with field names only); a finalized revision
-//! never changes (database triggers). Finalizing and amending arrive in M4.
+//! never changes (database triggers). Changes after finalizing are amendments: a new
+//! draft revision with a reason ([`lifecycle`]).
 
+pub mod consent;
 pub mod diagnoses;
+pub mod lifecycle;
 pub mod odontogram;
 pub mod ohis;
+pub mod prescription;
+pub mod procedures;
 pub mod teeth;
 
 use sqlx::PgConnection;
@@ -98,8 +103,8 @@ pub enum Source {
     /// "Start treatment" on this queue entry.
     Queue(i64),
     /// "Start visit" on the patient page, with the insurance chosen there (pre-filled with
-    /// the patient's default).
-    Patient(i64, Option<Insurance>),
+    /// the patient's default) and, for a late entry (D-042, D-084), the real visit time.
+    Patient(i64, Option<Insurance>, Option<OffsetDateTime>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -113,6 +118,8 @@ pub enum OpenOutcome {
     Archived,
     /// The patient has no insurance status and none was chosen.
     NeedsInsurance,
+    /// A late entry's visit time is in the future.
+    BadLateTime,
 }
 
 fn entry(actor: &User, client: &ClientInfo, action: AuditAction, patient_id: i64) -> AuditEntry {
@@ -132,6 +139,7 @@ pub async fn open(
     if !actor.is_admin() {
         return Ok(OpenOutcome::Forbidden);
     }
+    let mut late_at = None;
     let (patient_id, queue_entry, insurance) = match source {
         Source::Queue(entry_id) => {
             let Some(q) = sqlx::query!(
@@ -157,7 +165,13 @@ pub async fn open(
             }
             (q.patient_id, Some(entry_id), Some(q.ins))
         }
-        Source::Patient(id, ins) => (id, None, ins),
+        Source::Patient(id, ins, late) => {
+            if late.is_some_and(|t| t > OffsetDateTime::now_utc()) {
+                return Ok(OpenOutcome::BadLateTime);
+            }
+            late_at = late;
+            (id, None, ins)
+        }
     };
     // Serialises visit opening per patient.
     let Some(p) = sqlx::query!(
@@ -192,12 +206,14 @@ pub async fn open(
         return Ok(OpenOutcome::NeedsInsurance);
     };
     let visit_id = sqlx::query_scalar!(
-        r#"INSERT INTO visit (patient_id, queue_entry_id, insurance_status, created_by)
-           VALUES ($1, $2, $3, $4) RETURNING id"#,
+        r#"INSERT INTO visit (patient_id, queue_entry_id, insurance_status, created_by,
+                              visit_at, is_late_entry)
+           VALUES ($1, $2, $3, $4, coalesce($5, now()), $5 IS NOT NULL) RETURNING id"#,
         patient_id,
         queue_entry,
         insurance as Insurance,
-        actor.id
+        actor.id,
+        late_at
     )
     .fetch_one(&mut *conn)
     .await?;
@@ -551,14 +567,18 @@ pub async fn intraoral(
     .await?)
 }
 
-/// Pre-fill for the last scaling date (D-077): the latest finalized visit's value.
-/// M4 adds the latest finalized scaling procedure.
+/// ICD-9-CM code of scaling (D-077).
+pub const SCALING_CODE: &str = "96.54";
+
+/// Pre-fill for the last scaling date (D-077, D-084): the later of the latest finalized
+/// visit's recorded value and the date of the latest finalized visit with a scaling
+/// procedure.
 pub async fn last_scaling_prefill(
     conn: &mut PgConnection,
     patient_id: i64,
     except_visit: i64,
 ) -> anyhow::Result<Option<Date>> {
-    Ok(sqlx::query_scalar!(
+    let recorded = sqlx::query_scalar!(
         r#"SELECT i.last_scaling_date FROM visit v
            JOIN visit_revision r ON r.id = v.current_revision_id AND r.status = 'finalized'
            JOIN intraoral_exam i ON i.revision_id = r.id
@@ -567,9 +587,23 @@ pub async fn last_scaling_prefill(
         patient_id,
         except_visit
     )
-    .fetch_optional(conn)
+    .fetch_optional(&mut *conn)
     .await?
-    .flatten())
+    .flatten();
+    let procedure = sqlx::query_scalar!(
+        r#"SELECT v.visit_at FROM visit v
+           JOIN visit_revision r ON r.id = v.current_revision_id AND r.status = 'finalized'
+           JOIN visit_procedure p ON p.revision_id = r.id AND p.icd9cm_code = $3
+           WHERE v.patient_id = $1 AND v.id <> $2
+           ORDER BY v.visit_at DESC LIMIT 1"#,
+        patient_id,
+        except_visit,
+        SCALING_CODE
+    )
+    .fetch_optional(&mut *conn)
+    .await?
+    .map(crate::web::local_date);
+    Ok(recorded.max(procedure))
 }
 
 pub async fn save_intraoral(

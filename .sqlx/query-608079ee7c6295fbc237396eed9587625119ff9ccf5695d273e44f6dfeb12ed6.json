@@ -1,0 +1,68 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, kind AS \"kind: crate::attachments::Kind\", created_at FROM attachment\n           WHERE patient_id = $1 AND archived_at IS NULL\n             AND (visit_id = $2 OR kind = 'signed_document_scan')\n           ORDER BY id DESC LIMIT 50",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "attachment",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind: crate::attachments::Kind",
+        "type_info": {
+          "Custom": {
+            "name": "attachment_kind",
+            "kind": {
+              "Enum": [
+                "xray_periapical",
+                "xray_panoramic",
+                "lab_result",
+                "intraoral_photo",
+                "extraoral_photo",
+                "signed_document_scan",
+                "other"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "attachment",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "attachment",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "608079ee7c6295fbc237396eed9587625119ff9ccf5695d273e44f6dfeb12ed6"
+}

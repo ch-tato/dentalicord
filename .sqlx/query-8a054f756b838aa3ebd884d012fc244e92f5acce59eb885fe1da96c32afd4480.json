@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO intraoral_exam (revision_id, gingiva, tongue, palate, pharynx,\n                                       last_scaling_date)\n           SELECT $2, gingiva, tongue, palate, pharynx, last_scaling_date\n           FROM intraoral_exam WHERE revision_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8a054f756b838aa3ebd884d012fc244e92f5acce59eb885fe1da96c32afd4480"
+}
