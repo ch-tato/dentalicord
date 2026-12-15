@@ -1,0 +1,4 @@
+code_set,code,label_id,source,review
+icd10,K02.1,Karies dentin,dentist,
+icd10,K02.9,"Karies gigi, tidak spesifik",draft,check wording
+icd9cm,23.01,Pencabutan gigi sulung,draft,
