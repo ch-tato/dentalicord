@@ -107,6 +107,9 @@ jobs:
         run: npm run check
       - name: Build
         run: npm run build
+      # The bundle is embedded in the binary, so it is committed; it must match the source.
+      - name: Committed bundle is up to date
+        run: git diff --exit-code -- ../static/dc-odontogram.js
 
   image:
     runs-on: ubuntu-24.04
@@ -141,9 +144,10 @@ jobs:
         run: |
           test "$(docker image inspect dentalicord:ci --format '{{.Config.User}}')" = "65532:65532"
           ! docker run --rm --network host -e DATABASE_URL dentalicord:ci serve --key-file /nonexistent
-          mkdir -m 777 keys
+          mkdir -m 777 keys files
           docker run --rm -v "$PWD/keys:/keys" dentalicord:ci ops gen-keys --key-file /keys/field.keys
-          docker run -d --name app --network host -v "$PWD/keys:/keys:ro" \
+          docker run -d --name app --network host --read-only -v "$PWD/keys:/keys:ro" \
+            -v "$PWD/files:/files" -e DENTALICORD_FILES_DIR=/files \
             -e DATABASE_URL -e DENTALICORD_BIND=127.0.0.1:8080 \
             -e DENTALICORD_KEY_FILE=/keys/field.keys dentalicord:ci
           for i in $(seq 1 30); do
