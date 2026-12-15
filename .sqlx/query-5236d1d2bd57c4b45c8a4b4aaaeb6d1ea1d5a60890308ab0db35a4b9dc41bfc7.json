@@ -222,6 +222,28 @@
             "name": "updated_by"
           }
         }
+      },
+      {
+        "ordinal": 20,
+        "name": "logo_storage_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "logo_storage_key"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "logo_mime",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "logo_mime"
+          }
+        }
       }
     ],
     "parameters": {
@@ -247,6 +269,8 @@
       false,
       false,
       false,
+      true,
+      true,
       true
     ]
   },
