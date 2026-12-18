@@ -58,6 +58,26 @@
     {% endif %}
   </dl>
   {% if !inv.tips.is_empty() %}<p><strong>{{ l.t("inv-tips") }}:</strong> {{ inv.tips }}</p>{% endif %}
+  {% if printable %}
+  {% if let Some((number, stale)) = nota %}
+  <p>{{ l.t1("doc-printed-as", "number", number) }}</p>
+  {% if *stale %}<p class="notice" role="status">{{ l.t("doc-nota-stale") }}</p>{% endif %}
+  {% endif %}
+  <div class="row">
+    <form method="post" action="/invoices/{{ inv.id }}/nota" target="_blank">
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
+      <button type="submit">{{ l.t("doc-print-nota") }}</button>
+    </form>
+    {% if let Some((_, stale)) = nota %}{% if *stale %}
+    <form method="post" action="/invoices/{{ inv.id }}/nota" target="_blank">
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
+      <input type="hidden" name="update" value="1">
+      <button type="submit" class="secondary">{{ l.t("doc-update-nota") }}</button>
+    </form>
+    {% endif %}{% endif %}
+  </div>
+  <p class="muted">{{ l.t("doc-void-nota-help") }}</p>
+  {% endif %}
 
   {% if inv.is_draft %}
   <form method="post" action="/invoices/{{ inv.id }}" class="inline">

@@ -19,6 +19,13 @@
   <p class="muted">{{ l.t("consent-unsign-help") }}</p>
   {% endif %}
   {% endif %}
+  {% if saved %}
+  <form method="post" action="/visits/{{ s.visit_id }}/print/consent" target="_blank">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <button type="submit" class="secondary">{{ l.t("doc-print-consent") }}</button>
+  </form>
+  <p class="muted">{{ l.t("doc-reprint-help") }}</p>
+  {% endif %}
 </section>
 <section class="card">
   {% if !errors.is_empty() %}<p class="error" role="alert">{{ l.t("err-summary") }}</p>{% endif %}

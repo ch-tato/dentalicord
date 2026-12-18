@@ -592,6 +592,8 @@ struct PatientPage {
     /// Admin: deposit balance and amount due (BIL-05), as text.
     deposit: String,
     outstanding: String,
+    /// Admin: the patient's printed documents (M5).
+    docs: Vec<super::documents::DocRow>,
 }
 
 pub struct VisitLine {
@@ -691,6 +693,11 @@ pub async fn overview(
     } else {
         (String::new(), String::new())
     };
+    let docs = if ctx.user.is_admin() {
+        super::documents::for_patient(&mut tx, &tr, id).await?
+    } else {
+        vec![]
+    };
     pt::record_view(&mut tx, &ctx.user, &ctx.client, id, "patient", Some(id)).await?;
     tx.commit().await?;
 
@@ -746,6 +753,7 @@ pub async fn overview(
         msg_ok,
         visits: visit_lines,
         attachments,
+        docs,
     })
 }
 

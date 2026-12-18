@@ -793,6 +793,11 @@ struct FinishPage {
     late: bool,
     first_saved: String,
     error: Option<String>,
+    /// The latest finalized revision, whose summary can be printed (DOC-05).
+    summary_revision: Option<i64>,
+    /// Sick-leave start date range (D-087), ISO.
+    sick_min: String,
+    sick_max: String,
 }
 
 impl FinishPage {
@@ -830,7 +835,15 @@ async fn finish_render(
         (vec![], false)
     };
     let first = lifecycle::first_saved(&mut tx, head.id).await?;
+    let summary_revision = sqlx::query_scalar!(
+        r#"SELECT id FROM visit_revision WHERE visit_id = $1 AND status <> 'draft'
+           ORDER BY revision_no DESC LIMIT 1"#,
+        head.id
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
     tx.commit().await?;
+    let visit_date = super::local_date(head.visit_at);
     let (plan, plan_date, plan_errors) = typed.unwrap_or_else(|| {
         (
             p.next_visit_plan,
@@ -854,6 +867,11 @@ async fn finish_render(
         late,
         first_saved: local_time_text(first),
         error: error_text(&ctx.tr(), q.err.as_deref()),
+        summary_revision,
+        sick_min: iso(visit_date),
+        sick_max: iso(
+            visit_date + time::Duration::days(crate::documents::SICK_LEAVE_MAX_START_OFFSET)
+        ),
     }))
 }
 

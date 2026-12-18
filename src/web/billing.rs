@@ -141,6 +141,10 @@ struct FeePage {
     methods: Vec<(&'static str, &'static str)>,
     today: String,
     error: Option<String>,
+    /// The invoice can be printed (issued, not void).
+    printable: bool,
+    /// The current nota: (number, out of date).
+    nota: Option<(String, bool)>,
 }
 
 pub async fn fee_page(
@@ -155,9 +159,15 @@ pub async fn fee_page(
         return Ok(not_found(&ctx));
     };
     let all = billing::invoices_for_visit(&mut tx, head.id).await?;
-    let invoice = match all.iter().find(|i| i.status != InvoiceStatus::Void) {
+    let current = all.iter().find(|i| i.status != InvoiceStatus::Void);
+    let invoice = match current {
         Some(i) => Some(invoice_view(&mut tx, i, locale).await?),
         None => None,
+    };
+    let printable = current.is_some_and(|i| i.status.is_issued());
+    let nota = match current {
+        Some(i) if printable => super::documents::nota_state(&mut tx, i.id).await?,
+        _ => None,
     };
     let deposit = billing::deposit_balance(&mut tx, head.patient_id).await?;
     let tips = catalogue::templates(&mut tx, Some(TemplateKind::Tips), true)
@@ -194,6 +204,8 @@ pub async fn fee_page(
             today.day()
         ),
         error: error_text(&ctx.tr(), q.err.as_deref()),
+        printable,
+        nota,
     })
 }
 

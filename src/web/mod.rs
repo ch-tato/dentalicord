@@ -4,6 +4,7 @@ mod account;
 mod attachments;
 mod billing;
 mod catalogue;
+mod documents;
 pub mod guard;
 mod login;
 pub mod patients;
@@ -440,6 +441,33 @@ pub fn routes() -> Vec<RouteDef> {
         ),
         // Billing (M4): Admin only (criterion M4-10).
         r(M::POST, "/invoices/{id}", Admin, post(billing::invoice_act)),
+        // Printing (M5): Admin only (D-030, SR-12).
+        r(
+            M::POST,
+            "/visits/{id}/print/{kind}",
+            Admin,
+            post(documents::print_visit),
+        ),
+        r(
+            M::POST,
+            "/visits/{id}/sick-leave",
+            Admin,
+            post(documents::sick_leave),
+        ),
+        r(M::POST, "/invoices/{id}/nota", Admin, post(documents::nota)),
+        r(M::GET, "/documents/{id}/pdf", Admin, get(documents::pdf)),
+        r(
+            M::GET,
+            "/documents/{id}/void.pdf",
+            Admin,
+            get(documents::void_pdf),
+        ),
+        r(
+            M::POST,
+            "/documents/{id}/void",
+            Admin,
+            post(documents::void),
+        ),
         r(
             M::POST,
             "/payments/{id}/void",

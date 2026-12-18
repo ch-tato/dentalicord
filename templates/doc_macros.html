@@ -1,0 +1,45 @@
+{# The documents table (M5): `back` is "visit" or "patient", the page a void returns to. #}
+{% macro doc_table(l, docs, back) %}
+<section class="card" id="documents">
+  <h2>{{ l.t("doc-section") }}</h2>
+  {% if docs.is_empty() %}
+  <p class="muted">{{ l.t("doc-none") }}</p>
+  {% else %}
+  <table>
+    <thead><tr>
+      <th>{{ l.t("doc-col-type") }}</th><th>{{ l.t("doc-col-number") }}</th>
+      {% if back == "patient" %}<th>{{ l.t("doc-col-visit") }}</th>{% endif %}
+      <th>{{ l.t("doc-col-issued") }}</th><th>{{ l.t("doc-col-status") }}</th>
+      <th><span class="visually-hidden">{{ l.t("users-actions") }}</span></th>
+    </tr></thead>
+    <tbody>
+      {% for d in docs %}
+      <tr>
+        <td>{{ l.t(d.type_id) }}{% if !d.revision_no.is_empty() %} <span class="muted">({{ l.t("pdf-summary-revision") }} {{ d.revision_no }})</span>{% endif %}</td>
+        <td>{{ d.number }}</td>
+        {% if back == "patient" %}<td>{% if let Some(v) = d.visit_id %}<a href="/visits/{{ v }}/finish">{{ d.visit_no }}</a>{% endif %}</td>{% endif %}
+        <td>{{ d.issued }} <span class="muted">{{ d.issued_by }}</span></td>
+        <td><span class="badge{% if d.is_void %} warn{% endif %}">{{ l.t(d.status_id) }}</span>{% if d.is_void && !d.void_reason.is_empty() %}<br><span class="muted">{{ d.void_reason }}</span>{% endif %}</td>
+        <td class="actions">
+          <a href="/documents/{{ d.id }}/pdf" target="_blank" rel="noopener">{{ l.t("doc-open") }}</a>
+          {% if d.is_void %} · <a href="/documents/{{ d.id }}/void.pdf" target="_blank" rel="noopener">{{ l.t("doc-open-void") }}</a>{% endif %}
+          {% if d.can_void %}
+          <details>
+            <summary>{{ l.t("doc-void") }}</summary>
+            <form method="post" action="/documents/{{ d.id }}/void">
+              <input type="hidden" name="csrf" value="{{ l.csrf }}">
+              <input type="hidden" name="back" value="{{ back }}">
+              <label for="void-reason-{{ d.id }}">{{ l.t("doc-void-reason") }}</label>
+              <input id="void-reason-{{ d.id }}" name="reason" maxlength="500" required>
+              <button type="submit" class="secondary">{{ l.t("doc-void") }}</button>
+            </form>
+          </details>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endmacro %}

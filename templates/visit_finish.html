@@ -43,4 +43,39 @@
   {% endif %}
   <p><a href="/visits/{{ s.visit_id }}/revisions">{{ l.t("rev-title") }}</a></p>
 </section>
+<section class="card">
+  <h2>{{ l.t("doc-type-visit-summary") }}</h2>
+  {% if let Some(r) = summary_revision %}
+  <form method="post" action="/visits/{{ s.visit_id }}/print/summary" target="_blank">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <input type="hidden" name="revision_id" value="{{ r }}">
+    <button type="submit">{{ l.t("doc-print-summary") }}</button>
+  </form>
+  {% else %}
+  <p class="muted">{{ l.t("doc-summary-help") }}</p>
+  {% endif %}
+</section>
+<section class="card">
+  <h2>{{ l.t("sick-section") }}</h2>
+  <p class="muted" id="sick-help">{{ l.t("sick-help") }}</p>
+  <form method="post" action="/visits/{{ s.visit_id }}/sick-leave" target="_blank" aria-describedby="sick-help">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <fieldset>
+      <legend>{{ l.t("sick-purpose") }}</legend>
+      <label class="check"><input type="radio" name="purpose" value="work" required> {{ l.t("sick-purpose-work") }}</label>
+      <label class="check"><input type="radio" name="purpose" value="school"> {{ l.t("sick-purpose-school") }}</label>
+    </fieldset>
+    <div class="row">
+      <div>
+        <label for="sick_start">{{ l.t("sick-start") }}</label>
+        <input id="sick_start" name="start_date" type="date" value="{{ sick_min }}" min="{{ sick_min }}" max="{{ sick_max }}" required>
+      </div>
+      <div>
+        <label for="sick_days">{{ l.t("sick-days") }}</label>
+        <input id="sick_days" name="days" type="number" min="1" max="30" value="1" required>
+      </div>
+    </div>
+    <button type="submit">{{ l.t("sick-issue") }}</button>
+  </form>
+</section>
 {% endblock %}

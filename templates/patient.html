@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "doc_macros.html" as dm %}
 {% block title %}{{ patient_no }} · {{ name }}{% endblock %}
 {% block content %}
 <section class="card patient-head">
@@ -111,6 +112,8 @@
   <h2>{{ l.t("att-title") }}</h2>
   {{ attachments|safe }}
 </section>
+
+{% call dm::doc_table(l, docs, "patient") %}{% endcall %}
 
 <section class="card">
   <h2>{{ l.t("allergy-title") }}</h2>

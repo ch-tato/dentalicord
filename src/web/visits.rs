@@ -63,6 +63,8 @@ pub struct Shell {
     pub is_late_entry: bool,
     /// Real visit time of a late entry (D-042).
     pub visit_time: String,
+    /// The visit's printed documents (M5).
+    pub docs: Vec<super::documents::DocRow>,
 }
 
 pub async fn patient_name(
@@ -120,6 +122,16 @@ pub const ERROR_IDS: &[&str] = &[
     "pay-error-date",
     "pay-error-void",
     "bill-error-reason",
+    "doc-error-no-prescription",
+    "doc-error-no-consent",
+    "doc-error-summary-draft",
+    "doc-error-nota-status",
+    "doc-error-reason",
+    "doc-error-void-nota",
+    "doc-error-already-void",
+    "sick-error-purpose",
+    "sick-error-days",
+    "sick-error-start",
     "error-not-found",
 ];
 
@@ -152,6 +164,7 @@ fn message(tr: &Tr, code: Option<&str>) -> (String, bool) {
         Some("inv_void") => (tr.t("inv-msg-void"), true),
         Some("paid") => (tr.t("pay-msg-recorded"), true),
         Some("pay_void") => (tr.t("pay-msg-void"), true),
+        Some("doc_void") => (tr.t("doc-msg-void"), true),
         _ => (String::new(), true),
     }
 }
@@ -200,6 +213,7 @@ pub(super) async fn shell(
         amendment_reason: extra.amendment_reason.filter(|_| head.is_draft()),
         is_late_entry: extra.is_late_entry,
         visit_time: super::local_time_text(head.visit_at),
+        docs: super::documents::for_visit(conn, &tr, head.id).await?,
     };
     Ok(Some((head, shell)))
 }

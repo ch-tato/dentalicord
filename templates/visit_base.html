@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "doc_macros.html" as dm %}
 {% block title %}{{ s.patient_no }} · {{ l.t("visit-title") }} {{ s.visit_no }}{% endblock %}
 {% block content %}
 <section class="card visit-head">
@@ -21,4 +22,5 @@
   </nav>
 </section>
 {% block step %}{% endblock %}
+{% call dm::doc_table(l, s.docs, "visit") %}{% endcall %}
 {% endblock %}
