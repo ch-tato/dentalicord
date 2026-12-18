@@ -1,0 +1,9 @@
+[Unit]
+Description=Dentalicord nightly update (backup, auto-update, rollback)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/dentalicord-update
+TimeoutStartSec=2h

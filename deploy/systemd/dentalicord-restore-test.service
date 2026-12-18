@@ -1,0 +1,10 @@
+[Unit]
+Description=Dentalicord restore test (latest off-site snapshot)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/dentalicord-restore-test
+TimeoutStartSec=3h
+Nice=10

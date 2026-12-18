@@ -1,0 +1,10 @@
+[Unit]
+Description=Dentalicord backup (off-site and local)
+Wants=network-online.target
+After=network-online.target dentalicord-app.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/dentalicord-backup
+Nice=10
+IOSchedulingClass=idle

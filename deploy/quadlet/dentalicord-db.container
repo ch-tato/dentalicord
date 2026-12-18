@@ -1,0 +1,25 @@
+# PostgreSQL 18 (D-052), pinned to the major version. Minor updates are applied by hand
+# (see docs/operations/updates.md), never by the nightly auto-update.
+[Unit]
+Description=Dentalicord database (PostgreSQL 18)
+
+[Container]
+ContainerName=dentalicord-db
+Image=docker.io/library/postgres:18
+Network=dentalicord.network
+Volume=dentalicord-db.volume:/var/lib/postgresql
+Secret=dentalicord-db-superuser,type=env,target=POSTGRES_PASSWORD
+ShmSize=256m
+HealthCmd=pg_isready -U postgres -h 127.0.0.1 -q
+HealthInterval=10s
+HealthRetries=6
+HealthStartPeriod=30s
+# The unit is "started" only once PostgreSQL answers.
+Notify=healthy
+
+[Service]
+Restart=always
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target default.target

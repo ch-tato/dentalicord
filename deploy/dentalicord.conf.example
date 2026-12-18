@@ -1,0 +1,23 @@
+# /etc/dentalicord/dentalicord.conf (root:root, mode 600). Read by the scripts in
+# deploy/scripts. No secrets here except paths to root-only files.
+
+# The app image; must match Image= in dentalicord-app.container.
+DENTALICORD_IMAGE=ghcr.io/ch-tato/dentalicord:stable
+POSTGRES_IMAGE=docker.io/library/postgres:18
+
+# restic repository password (escrowed with the field keys, D-050). Same for both repos.
+RESTIC_PASSWORD_FILE=/etc/dentalicord/restic-password
+
+# Off-site: restic rest-server in append-only mode on the VPS, over Tailscale (D-037).
+OFFSITE_REPO=rest:http://backup-vps:8000/dentalicord/
+OFFSITE_USER=dentalicord
+OFFSITE_PASSWORD_FILE=/etc/dentalicord/rest-server-password
+
+# Local: the LUKS USB disk, mounted here (D-037). Skipped (and recorded as failed) when
+# not mounted.
+LOCAL_MOUNT=/mnt/dentalicord-backup
+LOCAL_REPO=/mnt/dentalicord-backup/restic
+
+# Working directories.
+STAGE_DIR=/var/lib/dentalicord-backup/stage
+RESTORE_DIR=/var/lib/dentalicord-backup/restore

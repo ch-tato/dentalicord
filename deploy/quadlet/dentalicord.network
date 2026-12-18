@@ -1,0 +1,6 @@
+# Private network for the app and PostgreSQL (D-056, D-089). The database publishes no
+# port; the app publishes 8080 on the host's loopback only, for `tailscale serve`.
+# Not a pod: `podman auto-update` then restarts the app unit on its own, so a release
+# that never becomes healthy fails that unit and is rolled back.
+[Network]
+NetworkName=dentalicord

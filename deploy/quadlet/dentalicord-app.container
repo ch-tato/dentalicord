@@ -1,0 +1,49 @@
+# The app (D-056): static binary on a distroless base, non-root, read-only root file
+# system. `podman auto-update` (run by dentalicord-update.service, never by its own
+# timer) pulls `:stable`; if the new image does not become healthy, the unit fails to
+# start and auto-update rolls back to the previous image.
+[Unit]
+Description=Dentalicord app
+Requires=dentalicord-db.service
+After=dentalicord-db.service
+
+[Container]
+ContainerName=dentalicord-app
+Image=ghcr.io/ch-tato/dentalicord:stable
+Network=dentalicord.network
+PublishPort=127.0.0.1:8080:8080
+AutoUpdate=registry
+ReadOnly=true
+NoNewPrivileges=true
+DropCapability=all
+Volume=dentalicord-files.volume:/files
+Secret=dentalicord-app-url,type=env,target=DATABASE_URL
+Secret=dentalicord-field-keys,target=field.keys,mode=0400,uid=65532,gid=65532
+Environment=DENTALICORD_KEY_FILE=/run/secrets/field.keys
+Environment=DENTALICORD_FILES_DIR=/files
+Environment=DENTALICORD_BIND=0.0.0.0:8080
+Environment=RUST_LOG=info
+# Exec form: the distroless image has no shell for the string form.
+HealthCmd=["/usr/local/bin/dentalicord", "healthcheck"]
+HealthInterval=30s
+HealthRetries=3
+HealthStartPeriod=20s
+# Started = healthy. A release that never answers /healthz fails here, which makes
+# podman auto-update roll back.
+Notify=healthy
+
+[Service]
+# Same image reference as Image= above: migrations run with the image being started
+# (pulled on the very first start; after an auto-update it is already local),
+# as the owner role. They are additive, so after a rollback the older image starts on
+# the newer schema (its migrate accepts migrations it does not know).
+Environment=DENTALICORD_IMAGE=ghcr.io/ch-tato/dentalicord:stable
+ExecStartPre=/usr/bin/podman run --rm --pull=missing --network dentalicord --read-only \
+    --secret dentalicord-owner-url,type=env,target=DATABASE_OWNER_URL \
+    ${DENTALICORD_IMAGE} ops migrate
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target default.target
