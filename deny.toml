@@ -7,7 +7,14 @@ all-features = true
 # Every RustSec advisory (vulnerability, unmaintained, unsound) fails CI unless listed here
 # with a reason.
 yanked = "deny"
-ignore = []
+ignore = [
+    # quick-xml 0.38.4, only via typst-library → hayagriva → citationberg, which parses CSL
+    # bibliography styles. Our Typst templates are fixed, use no bibliography or CSL, and
+    # take patient data as JSON strings (never as Typst code or XML), so the parser never
+    # sees untrusted XML. Remove when Typst moves to quick-xml >= 0.41 (D-087).
+    { id = "RUSTSEC-2026-0194", reason = "quick-xml only reachable through Typst bibliographies, which the templates never use" },
+    { id = "RUSTSEC-2026-0195", reason = "quick-xml only reachable through Typst bibliographies, which the templates never use" },
+]
 
 [licenses]
 # Permissive licences only (D-066): no copyleft obligations on the app.

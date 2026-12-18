@@ -36,6 +36,11 @@ toml = "1.2.3"
 totp-rs = { version = "6.0.0", features = ["qr", "gen_secret"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["json", "env-filter"] }
+typst = "0.15"
+typst-as-lib = "0.18"
+typst-assets = { version = "0.15", features = ["fonts"] }
+typst-layout = "0.15"
+typst-pdf = "0.15"
 zeroize = { version = "1.9.2", features = ["derive"] }
 zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 
