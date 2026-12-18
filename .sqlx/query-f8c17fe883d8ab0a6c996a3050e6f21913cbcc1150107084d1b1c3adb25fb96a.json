@@ -1,0 +1,149 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, a.at, u.display_name AS \"user_name?\", a.action::text AS \"action!\",\n                      a.entity_type, a.entity_id, a.patient_id, p.patient_no AS \"patient_no?\",\n                      a.changed_fields, a.reason, a.ip\n               FROM audit_log a\n               LEFT JOIN app_user u ON u.id = a.user_id\n               LEFT JOIN patient p ON p.id = a.patient_id\n               WHERE ($1::bigint IS NULL OR a.user_id = $1)\n                 AND ($2::text IS NULL OR p.patient_no = $2)\n                 AND ($3::text IS NULL OR a.action::text = $3)\n                 AND ($4::timestamptz IS NULL OR a.at >= $4)\n                 AND ($5::timestamptz IS NULL OR a.at < $5)\n                 AND ($6::bigint IS NULL OR a.id < $6)\n               ORDER BY a.id DESC\n               LIMIT $7",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "at"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "user_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "action!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "entity_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "entity_type"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "entity_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "entity_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "patient_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "patient_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "patient_no?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "patient_no"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "changed_fields",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "changed_fields"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "reason"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "ip",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "audit_log",
+            "name": "ip"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text",
+        "Timestamptz",
+        "Timestamptz",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "f8c17fe883d8ab0a6c996a3050e6f21913cbcc1150107084d1b1c3adb25fb96a"
+}

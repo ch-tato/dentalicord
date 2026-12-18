@@ -244,6 +244,28 @@
             "name": "logo_mime"
           }
         }
+      },
+      {
+        "ordinal": 22,
+        "name": "backup_offsite_provider",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "backup_offsite_provider"
+          }
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "key_holders",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "practice_settings",
+            "name": "key_holders"
+          }
+        }
       }
     ],
     "parameters": {
@@ -271,7 +293,9 @@
       false,
       true,
       true,
-      true
+      true,
+      false,
+      false
     ]
   },
   "hash": "5236d1d2bd57c4b45c8a4b4aaaeb6d1ea1d5a60890308ab0db35a4b9dc41bfc7"

@@ -12,7 +12,7 @@ use typst_as_lib::TypstEngine;
 use typst_layout::PagedDocument;
 
 /// Template sources, embedded in the binary.
-const SOURCES: [(&str, &str); 6] = [
+const SOURCES: [(&str, &str); 8] = [
     ("common.typ", include_str!("../templates/pdf/common.typ")),
     ("nota.typ", include_str!("../templates/pdf/nota.typ")),
     ("resep.typ", include_str!("../templates/pdf/resep.typ")),
@@ -24,6 +24,11 @@ const SOURCES: [(&str, &str); 6] = [
     (
         "visit_summary.typ",
         include_str!("../templates/pdf/visit_summary.typ"),
+    ),
+    ("sop.typ", include_str!("../templates/pdf/sop.typ")),
+    (
+        "paper_form.typ",
+        include_str!("../templates/pdf/paper_form.typ"),
     ),
 ];
 

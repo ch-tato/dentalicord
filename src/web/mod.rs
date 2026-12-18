@@ -7,6 +7,7 @@ mod catalogue;
 mod documents;
 pub mod guard;
 mod login;
+mod operations;
 pub mod patients;
 mod queue;
 mod settings;
@@ -73,6 +74,17 @@ pub fn routes() -> Vec<RouteDef> {
         r(M::GET, "/healthz", Public, get(healthz)),
         r(M::GET, "/static/app.css", Public, get(app_css)),
         r(M::GET, "/static/htmx-2.0.11.min.js", Public, get(htmx_js)),
+        // Installable app (OPS-08, D-055): manifest and icons, no service worker.
+        r(M::GET, "/manifest.webmanifest", Public, get(manifest)),
+        r(M::GET, "/static/icon.svg", Public, get(icon_svg)),
+        r(M::GET, "/static/icon-192.png", Public, get(icon_192)),
+        r(M::GET, "/static/icon-512.png", Public, get(icon_512)),
+        r(
+            M::GET,
+            "/static/icon-maskable-512.png",
+            Public,
+            get(icon_maskable),
+        ),
         r(M::GET, "/login", Public, get(login::page)),
         r(M::POST, "/login", Public, post(login::submit)),
         r(
@@ -224,6 +236,14 @@ pub fn routes() -> Vec<RouteDef> {
         r(M::GET, "/queue/table", User, get(queue::table)),
         r(M::POST, "/queue", User, post(queue::add)),
         r(M::POST, "/queue/{id}", User, post(queue::act)),
+        r(M::GET, "/operations", Admin, get(operations::page)),
+        r(
+            M::GET,
+            "/operations/print/{doc}",
+            Admin,
+            get(operations::print),
+        ),
+        r(M::GET, "/audit", Admin, get(operations::audit)),
         r(M::GET, "/settings", Admin, get(settings::page)),
         r(M::POST, "/settings", Admin, post(settings::save)),
         r(M::GET, "/settings/codes", Admin, get(settings::codes)),
@@ -676,6 +696,33 @@ async fn app_css() -> Response {
 async fn odontogram_js() -> Response {
     static JS: &[u8] = include_bytes!("../../web/static/dc-odontogram.js");
     static_file("text/javascript; charset=utf-8", "max-age=3600", JS)
+}
+
+/// Web app manifest (OPS-08). Names are not translated: "Dentalicord" is the app's name
+/// in both languages.
+async fn manifest() -> Response {
+    static BODY: &[u8] = include_bytes!("../../web/static/manifest.webmanifest");
+    static_file("application/manifest+json", "max-age=3600", BODY)
+}
+
+async fn icon_svg() -> Response {
+    static B: &[u8] = include_bytes!("../../web/static/icon.svg");
+    static_file("image/svg+xml", "max-age=86400", B)
+}
+
+async fn icon_192() -> Response {
+    static B: &[u8] = include_bytes!("../../web/static/icon-192.png");
+    static_file("image/png", "max-age=86400", B)
+}
+
+async fn icon_512() -> Response {
+    static B: &[u8] = include_bytes!("../../web/static/icon-512.png");
+    static_file("image/png", "max-age=86400", B)
+}
+
+async fn icon_maskable() -> Response {
+    static B: &[u8] = include_bytes!("../../web/static/icon-maskable-512.png");
+    static_file("image/png", "max-age=86400", B)
 }
 
 async fn htmx_js() -> Response {

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ l.t("audit-title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ l.t("audit-title") }}</h1>
+  <form method="get" action="/audit" class="grid">
+    <div><label for="user">{{ l.t("audit-user") }}</label>
+      <select id="user" name="user">
+        <option value="">{{ l.t("audit-any") }}</option>
+        {% for u in users %}<option value="{{ u.value }}"{% if u.selected %} selected{% endif %}>{{ u.label }}</option>{% endfor %}
+      </select></div>
+    <div><label for="patient">{{ l.t("audit-patient") }}</label><input id="patient" name="patient" value="{{ q.patient }}" autocomplete="off"></div>
+    <div><label for="action">{{ l.t("audit-action") }}</label>
+      <select id="action" name="action">
+        <option value="">{{ l.t("audit-any") }}</option>
+        {% for a in actions %}<option value="{{ a.value }}"{% if a.selected %} selected{% endif %}>{{ a.label }}</option>{% endfor %}
+      </select></div>
+    <div><label for="from">{{ l.t("audit-from") }}</label><input id="from" name="from" type="date" value="{{ q.from }}"></div>
+    <div><label for="to">{{ l.t("audit-to") }}</label><input id="to" name="to" type="date" value="{{ q.to }}"></div>
+    <div class="row"><button type="submit">{{ l.t("audit-filter") }}</button> <a href="/audit">{{ l.t("audit-clear") }}</a></div>
+  </form>
+  {% if invalid %}<p class="error" role="alert">{{ l.t("audit-bad-date") }}</p>{% endif %}
+</section>
+<section class="card">
+  {% if rows.is_empty() %}
+  <p class="muted">{{ l.t("audit-none") }}</p>
+  {% else %}
+  <div class="scroll-x">
+  <table>
+    <thead><tr><th>{{ l.t("audit-col-time") }}</th><th>{{ l.t("audit-user") }}</th><th>{{ l.t("audit-action") }}</th><th>{{ l.t("audit-col-entity") }}</th><th>{{ l.t("audit-patient") }}</th><th>{{ l.t("audit-col-fields") }}</th><th>{{ l.t("audit-col-reason") }}</th><th>{{ l.t("audit-col-ip") }}</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.at }}</td><td>{{ r.user }}</td><td>{{ l.t(r.action_id) }}</td><td><code>{{ r.entity }}</code></td>
+        <td>{% if let Some(pid) = r.patient_id %}<a href="/patients/{{ pid }}">{{ r.patient_no }}</a>{% endif %}</td>
+        <td>{{ r.fields }}</td><td>{{ r.reason }}</td><td>{{ r.ip }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if let Some(o) = older %}<p><a href="/audit?{{ o }}">{{ l.t("audit-older") }}</a></p>{% endif %}
+  {% endif %}
+</section>
+{% endblock %}

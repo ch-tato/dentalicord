@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ l.t("ops-title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ l.t("ops-title") }}</h1>
+  {% include "backup_warning.html" %}
+  <dl class="grid">
+    <div><dt>{{ l.t("ops-last-offsite") }}</dt><dd>{% if backup.last_offsite.is_empty() %}{{ l.t("ops-never") }}{% else %}{{ backup.last_offsite }}{% endif %}</dd></div>
+    <div><dt>{{ l.t("ops-last-local") }}</dt><dd>{% if last_local.is_empty() %}{{ l.t("ops-never") }}{% else %}{{ last_local }}{% endif %}</dd></div>
+    <div><dt>{{ l.t("ops-last-restore-test") }}</dt><dd>{% if last_restore_test.is_empty() %}{{ l.t("ops-never") }}{% else %}{{ last_restore_test }}{% if restore_test_failed %} · <span class="badge warn">{{ l.t("ops-status-failed") }}</span>{% endif %}{% endif %}</dd></div>
+  </dl>
+  <p class="muted">{{ l.t("ops-backup-help") }}</p>
+</section>
+<section class="card">
+  <h2>{{ l.t("ops-runs") }}</h2>
+  {% if runs.is_empty() %}
+  <p class="muted">{{ l.t("ops-runs-none") }}</p>
+  {% else %}
+  <div class="scroll-x">
+  <table>
+    <thead><tr><th>{{ l.t("ops-col-finished") }}</th><th>{{ l.t("ops-col-kind") }}</th><th>{{ l.t("ops-col-target") }}</th><th>{{ l.t("ops-col-status") }}</th><th>{{ l.t("ops-col-snapshot") }}</th><th>{{ l.t("ops-col-size") }}</th></tr></thead>
+    <tbody>
+      {% for r in runs %}
+      <tr>
+        <td>{{ r.finished }}</td><td>{{ l.t(r.kind_id) }}</td><td>{{ l.t(r.target_id) }}</td>
+        <td>{% if r.failed %}<span class="badge warn">{{ l.t(r.status_id) }}</span> <code>{{ r.error_kind }}</code>{% else %}{{ l.t(r.status_id) }}{% endif %}</td>
+        <td><code>{{ r.snapshot }}</code></td><td>{{ r.size }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+<section class="card">
+  <h2>{{ l.t("ops-dead-jobs") }}</h2>
+  {% if dead_jobs.is_empty() %}
+  <p class="muted">{{ l.t("ops-dead-jobs-none") }}</p>
+  {% else %}
+  <p class="muted">{{ l.t("ops-dead-jobs-help") }}</p>
+  <table>
+    <thead><tr><th>{{ l.t("ops-col-job") }}</th><th>{{ l.t("ops-col-kind") }}</th><th>{{ l.t("ops-col-attempts") }}</th><th>{{ l.t("ops-col-error") }}</th><th>{{ l.t("ops-col-finished") }}</th></tr></thead>
+    <tbody>
+      {% for j in dead_jobs %}
+      <tr><td>{{ j.id }}</td><td><code>{{ j.kind }}</code></td><td>{{ j.attempts }}</td><td><code>{{ j.error_kind }}</code></td><td>{{ j.finished }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+<section class="card">
+  <h2>{{ l.t("ops-exports") }}</h2>
+  <p class="muted">{{ l.t("ops-exports-help") }}</p>
+  {% if exports.is_empty() %}
+  <p class="muted">{{ l.t("ops-exports-none") }}</p>
+  {% else %}
+  <ul>
+    {% for e in exports %}<li>{{ e.at }} · {{ e.detail }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+</section>
+<section class="card">
+  <h2>{{ l.t("ops-print") }}</h2>
+  <p class="muted">{{ l.t("ops-print-help") }}</p>
+  <p class="row">
+    <a class="button" href="/operations/print/access-sop" target="_blank" rel="noopener">{{ l.t("ops-print-access-sop") }}</a>
+    <a class="button" href="/operations/print/backup-sop" target="_blank" rel="noopener">{{ l.t("ops-print-backup-sop") }}</a>
+    <a class="button" href="/operations/print/paper-form" target="_blank" rel="noopener">{{ l.t("ops-print-paper-form") }}</a>
+  </p>
+  <p><a href="/audit">{{ l.t("audit-title") }}</a></p>
+</section>
+{% endblock %}

@@ -6,6 +6,10 @@
   <meta name="htmx-config" content='{"includeIndicatorStyles": false, "responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "422", "swap": true}, {"code": "[45]..", "swap": false, "error": true}]}'>
   <title>{% block title %}{% endblock %} · {{ l.t("app-name") }}</title>
   <link rel="stylesheet" href="/static/app.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <meta name="theme-color" content="#0f6e7a">
   <script src="/static/htmx-2.0.11.min.js" defer></script>
 </head>
 <body{% if !l.csrf.is_empty() %} hx-headers='{"X-CSRF-Token": "{{ l.csrf }}"}'{% endif %}>
@@ -20,6 +24,7 @@
       <a href="/corrections">{{ l.t("nav-corrections") }}</a>
       <a href="/settings">{{ l.t("nav-settings") }}</a>
       <a href="/users">{{ l.t("nav-users") }}</a>
+      <a href="/operations">{{ l.t("nav-operations") }}</a>
       {% endif %}
       <a href="/account">{{ l.t("nav-account") }}</a>
       {% endif %}

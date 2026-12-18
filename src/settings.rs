@@ -25,6 +25,9 @@ pub struct SettingsForm {
     pub office_phone: String,
     pub show_office_block: Option<String>,
     pub patient_no_next: String,
+    /// Printed on the backup SOP (OPS-06, D-088).
+    pub backup_offsite_provider: String,
+    pub key_holders: String,
 }
 
 pub struct Settings {
@@ -57,6 +60,8 @@ pub async fn get(conn: &mut PgConnection) -> anyhow::Result<Settings> {
             office_phone: r.office_phone,
             show_office_block: r.show_office_block.then(|| "on".to_owned()),
             patient_no_next: r.patient_no_next.to_string(),
+            backup_offsite_provider: r.backup_offsite_provider,
+            key_holders: r.key_holders,
         },
         patient_no_next: r.patient_no_next,
         privacy_notice_version: r.privacy_notice_version,
@@ -144,9 +149,11 @@ pub async fn save(
         office_phone: clean(&form.office_phone),
         show_office_block: form.show_office_block.as_ref().map(|_| "on".to_owned()),
         patient_no_next: form.patient_no_next.trim().to_owned(),
+        backup_offsite_provider: clean(&form.backup_offsite_provider),
+        key_holders: clean(&form.key_holders),
     };
     let mut errs = vec![];
-    let fields: [(&'static str, &String); 13] = [
+    let fields: [(&'static str, &String); 15] = [
         ("dentist_name", &f.dentist_name),
         ("sip_number", &f.sip_number),
         ("str_number", &f.str_number),
@@ -160,6 +167,8 @@ pub async fn save(
         ("office_address", &f.office_address),
         ("office_city", &f.office_city),
         ("office_phone", &f.office_phone),
+        ("backup_offsite_provider", &f.backup_offsite_provider),
+        ("key_holders", &f.key_holders),
     ];
     for (name, v) in fields {
         if v.chars().count() > 300 {
@@ -198,7 +207,7 @@ pub async fn save(
                practice_city = $7, practice_mobile_phone = $8, email = $9, office_name = $10,
                office_address = $11, office_city = $12, office_phone = $13,
                show_office_block = $14, patient_no_next = $15, updated_at = now(),
-               updated_by = $16
+               updated_by = $16, backup_offsite_provider = $17, key_holders = $18
            WHERE id = 1"#,
         f.dentist_name,
         f.sip_number,
@@ -215,7 +224,9 @@ pub async fn save(
         f.office_phone,
         f.show_office_block.is_some(),
         next,
-        actor.id
+        actor.id,
+        f.backup_offsite_provider,
+        f.key_holders
     )
     .execute(&mut *conn)
     .await?;
@@ -229,7 +240,7 @@ pub async fn save(
 }
 
 fn changed_fields(a: &SettingsForm, b: &SettingsForm) -> Vec<String> {
-    let pairs: [(&str, &String, &String); 14] = [
+    let pairs: [(&str, &String, &String); 16] = [
         ("dentist_name", &a.dentist_name, &b.dentist_name),
         ("sip_number", &a.sip_number, &b.sip_number),
         ("str_number", &a.str_number, &b.str_number),
@@ -252,6 +263,12 @@ fn changed_fields(a: &SettingsForm, b: &SettingsForm) -> Vec<String> {
         ("office_city", &a.office_city, &b.office_city),
         ("office_phone", &a.office_phone, &b.office_phone),
         ("patient_no_next", &a.patient_no_next, &b.patient_no_next),
+        (
+            "backup_offsite_provider",
+            &a.backup_offsite_provider,
+            &b.backup_offsite_provider,
+        ),
+        ("key_holders", &a.key_holders, &b.key_holders),
     ];
     let mut out: Vec<String> = pairs
         .into_iter()

@@ -44,6 +44,14 @@
       <p id="next-help" class="muted">{{ l.t1("settings-next-no-help", "highest", highest.to_string().as_str()) }}</p>
       {% let m = self.e("patient_no_next") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
     </fieldset>
+    <fieldset>
+      <legend>{{ l.t("settings-sop") }}</legend>
+      <p class="muted">{{ l.t("settings-sop-help") }}</p>
+      <div class="grid">
+        <div class="wide"><label for="backup_offsite_provider">{{ l.t("settings-offsite-provider") }}</label><input id="backup_offsite_provider" name="backup_offsite_provider" value="{{ f.backup_offsite_provider }}" maxlength="300">{% let m = self.e("backup_offsite_provider") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
+        <div class="wide"><label for="key_holders">{{ l.t("settings-key-holders") }}</label><input id="key_holders" name="key_holders" value="{{ f.key_holders }}" maxlength="300" aria-describedby="key-holders-help"><p id="key-holders-help" class="muted">{{ l.t("settings-key-holders-help") }}</p>{% let m = self.e("key_holders") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
+      </div>
+    </fieldset>
     <button type="submit">{{ l.t("save") }}</button>
   </form>
 </section>

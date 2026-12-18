@@ -32,12 +32,17 @@ struct HomePage {
     is_admin: bool,
     attention: Vec<AttentionRow>,
     unpaid: Vec<UnpaidRow>,
+    backup: super::operations::BackupState,
 }
 
 /// Home: for Admin also the pending items (screens §5): drafts the automatic finalize
 /// left open (D-080) and unpaid invoices.
 pub async fn home(State(state): State<AppState>, ctx: Ctx) -> Result {
     let (mut attention, mut unpaid) = (vec![], vec![]);
+    let mut backup = super::operations::BackupState {
+        stale: false,
+        last_offsite: String::new(),
+    };
     if ctx.user.is_admin() {
         let now = time::OffsetDateTime::now_utc();
         let last_run = crate::jobs::latest_due(
@@ -45,6 +50,8 @@ pub async fn home(State(state): State<AppState>, ctx: Ctx) -> Result {
             now,
         );
         let mut conn = state.db.acquire().await?;
+        // Criterion M6-6: the off-site backup is overdue.
+        backup = super::operations::BackupState::load(&mut conn).await?;
         attention = crate::visits::lifecycle::needs_attention(&mut conn, last_run, now)
             .await?
             .into_iter()
@@ -74,6 +81,7 @@ pub async fn home(State(state): State<AppState>, ctx: Ctx) -> Result {
         is_admin: ctx.user.is_admin(),
         attention,
         unpaid,
+        backup,
     })
 }
 

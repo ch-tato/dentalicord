@@ -11,6 +11,12 @@
   </p>
 </section>
 {% if is_admin %}
+{% if backup.stale %}
+<section class="card">
+  {% include "backup_warning.html" %}
+  <p><a href="/operations">{{ l.t("ops-title") }}</a></p>
+</section>
+{% endif %}
 <section class="card">
   <h2>{{ l.t("home-attention") }}</h2>
   {% if attention.is_empty() %}

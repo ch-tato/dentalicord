@@ -1,0 +1,3 @@
+{% if backup.stale %}
+<p class="error" role="alert">{% if backup.last_offsite.is_empty() %}{{ l.t("ops-offsite-never") }}{% else %}{{ l.t1("ops-offsite-stale", "last", backup.last_offsite) }}{% endif %}</p>
+{% endif %}

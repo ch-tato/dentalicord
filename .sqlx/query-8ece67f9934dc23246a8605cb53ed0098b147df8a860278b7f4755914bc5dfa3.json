@@ -1,0 +1,48 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT finished_at, status AS \"status: backup::Status\" FROM backup_run\n           WHERE kind = 'restore_test' ORDER BY finished_at DESC, id DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "finished_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "backup_run",
+            "name": "finished_at"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "status: backup::Status",
+        "type_info": {
+          "Custom": {
+            "name": "backup_status",
+            "kind": {
+              "Enum": [
+                "ok",
+                "failed"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "backup_run",
+            "name": "status"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "8ece67f9934dc23246a8605cb53ed0098b147df8a860278b7f4755914bc5dfa3"
+}

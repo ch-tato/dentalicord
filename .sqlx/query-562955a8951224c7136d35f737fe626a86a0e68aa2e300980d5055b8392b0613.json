@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE practice_settings SET dentist_name = $1, sip_number = $2, str_number = $3,\n               bpjs_facility_code = $4, practice_name = $5, practice_address = $6,\n               practice_city = $7, practice_mobile_phone = $8, email = $9, office_name = $10,\n               office_address = $11, office_city = $12, office_phone = $13,\n               show_office_block = $14, patient_no_next = $15, updated_at = now(),\n               updated_by = $16, backup_offsite_provider = $17, key_holders = $18\n           WHERE id = 1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Int4",
+        "Int8",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "562955a8951224c7136d35f737fe626a86a0e68aa2e300980d5055b8392b0613"
+}

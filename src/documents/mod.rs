@@ -12,6 +12,7 @@
 //! reported as out of date and can be printed again under the same number.
 
 mod content;
+pub mod operational;
 
 use serde::Serialize;
 use serde_json::{Value, json};
