@@ -1,0 +1,40 @@
+name: promote
+
+# Retags a released image as :stable, which the practice server pulls at its next
+# nightly update (D-056). The `production` environment must have the developer as a
+# required reviewer (repository settings → Environments), so every promotion is
+# approved by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Released version to promote (e.g. 1.2.0, no v)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-24.04
+    environment: production
+    steps:
+      - name: Retag as stable
+        env:
+          TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "not a version: $VERSION" >&2
+            exit 1
+          fi
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "$TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker buildx imagetools create -t "$image:stable" "$image:$VERSION"
+          docker buildx imagetools inspect "$image:stable" | tee -a "$GITHUB_STEP_SUMMARY"
