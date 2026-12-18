@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT FROM attachment WHERE storage_key = $1)\n                       OR EXISTS (SELECT FROM practice_settings WHERE logo_storage_key = $1)\n                       OR EXISTS (SELECT FROM document\n                                  WHERE pdf_storage_key = $1 OR void_pdf_storage_key = $1\n                                     OR snapshot->>'logo_key' = $1)\n                       AS \"used!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "used!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "3b081321d2ccd34a1cbf35755d1ee517e999434b0720564848b18a8a3140379a"
+}

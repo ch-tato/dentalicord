@@ -482,6 +482,14 @@ pub async fn save(
         &audit_entry(actor, client, head, action, "consent", id, &changed),
     )
     .await?;
+    crate::documents::void_if_changed(
+        conn,
+        actor,
+        client,
+        head,
+        crate::documents::DocType::Consent,
+    )
+    .await?;
     Ok(SaveOutcome::Saved)
 }
 

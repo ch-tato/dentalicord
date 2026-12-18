@@ -287,6 +287,8 @@ pub async fn add_line(
         ),
     )
     .await?;
+    crate::documents::void_if_changed(conn, actor, client, head, crate::documents::DocType::Resep)
+        .await?;
     Ok(Outcome::Done)
 }
 
@@ -325,6 +327,8 @@ pub async fn remove_line(
         ),
     )
     .await?;
+    crate::documents::void_if_changed(conn, actor, client, head, crate::documents::DocType::Resep)
+        .await?;
     Ok(Outcome::Done)
 }
 
@@ -364,6 +368,8 @@ pub async fn set_dispensing(
         ),
     )
     .await?;
+    crate::documents::void_if_changed(conn, actor, client, head, crate::documents::DocType::Resep)
+        .await?;
     Ok(Outcome::Done)
 }
 

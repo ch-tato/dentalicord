@@ -1,0 +1,87 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.visit_no, v.visit_at, v.patient_id,\n                  v.insurance_status AS \"insurance: crate::patients::identity::Insurance\",\n                  r.revision_no\n           FROM visit v JOIN visit_revision r ON r.visit_id = v.id\n           WHERE v.id = $1 AND r.id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "visit_no",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "visit_no"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "visit_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "visit_at"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "patient_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "patient_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "insurance: crate::patients::identity::Insurance",
+        "type_info": {
+          "Custom": {
+            "name": "insurance_status",
+            "kind": {
+              "Enum": [
+                "BPJS",
+                "UMUM"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "insurance_status"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "revision_no",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "visit_revision",
+            "name": "revision_no"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "e451c655fecf2ef87e837d940330c2a74ffaf3793c747449783cd341e7db8444"
+}

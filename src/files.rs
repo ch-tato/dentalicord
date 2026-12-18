@@ -1,4 +1,5 @@
-//! Content-addressed file store for attachments and the clinic logo (D-053, D-078).
+//! Content-addressed file store for attachments, the clinic logo and document PDFs
+//! (D-053, D-078, D-087).
 //!
 //! An original is stored once under `<aa>/<bb>/<sha256>`; its derived images (thumbnail,
 //! preview) sit next to it as `<sha256>.thumb.jpg` and `<sha256>.preview.jpg`. Files are
@@ -129,6 +130,9 @@ impl Files {
             let used = sqlx::query_scalar!(
                 r#"SELECT EXISTS (SELECT FROM attachment WHERE storage_key = $1)
                        OR EXISTS (SELECT FROM practice_settings WHERE logo_storage_key = $1)
+                       OR EXISTS (SELECT FROM document
+                                  WHERE pdf_storage_key = $1 OR void_pdf_storage_key = $1
+                                     OR snapshot->>'logo_key' = $1)
                        AS "used!""#,
                 hash
             )

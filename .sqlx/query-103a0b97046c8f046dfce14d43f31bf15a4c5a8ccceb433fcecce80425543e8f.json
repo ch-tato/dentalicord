@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE document SET void_pdf_storage_key = $2\n                       WHERE id = $1 AND void_pdf_storage_key IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "103a0b97046c8f046dfce14d43f31bf15a4c5a8ccceb433fcecce80425543e8f"
+}

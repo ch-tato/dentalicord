@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO prescription (revision_id, dispensing)\n           SELECT $2, dispensing FROM prescription WHERE revision_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "077a6bd89d4e433cc4ea922cd3d78ef3202005be43882431648612de340d99c5"
+}

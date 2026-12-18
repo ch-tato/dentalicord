@@ -941,24 +941,6 @@ pub async fn set_discount_and_tips(
     Ok(Outcome::Done(invoice_id))
 }
 
-/// The next number of a document type in a year (D-035): the sequence row is locked
-/// until the transaction ends, so numbers are gapless.
-pub async fn next_number(
-    conn: &mut PgConnection,
-    doc_type: &str,
-    year: i32,
-) -> anyhow::Result<i32> {
-    Ok(sqlx::query_scalar!(
-        r#"INSERT INTO document_sequence (type, year, last_seq) VALUES ($1, $2, 1)
-           ON CONFLICT (type, year) DO UPDATE SET last_seq = document_sequence.last_seq + 1
-           RETURNING last_seq"#,
-        doc_type,
-        year
-    )
-    .fetch_one(conn)
-    .await?)
-}
-
 /// Applies the patient's deposit to the invoice, oldest payment first, up to the amount
 /// due (D-082). Returns the amount applied.
 async fn apply_deposit(
@@ -1016,7 +998,7 @@ pub async fn issue(
         return Ok(Outcome::Invalid("inv-error-empty"));
     }
     let year = today.year();
-    let seq = next_number(conn, "nota", year).await?;
+    let seq = crate::documents::next_number(conn, crate::documents::DocType::Nota, year).await?;
     let number = format!("NOTA/{year:04}/{seq:05}");
     sqlx::query!(
         r#"UPDATE invoice SET status = 'issued', number = $2, issued_at = now(), issued_by = $3,
@@ -1091,6 +1073,8 @@ pub async fn void_invoice(
     if n == 0 {
         return Ok(Outcome::Invalid("inv-error-void"));
     }
+    // Its printed notas are void with it (D-087).
+    crate::documents::void_for_invoice(conn, actor, client, invoice_id, reason.trim()).await?;
     audit::record(
         conn,
         &entry(

@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO consent (revision_id, procedure_text, info_items, required_because,\n                                signer_name, signer_age, signer_address, signer_relationship,\n                                bpjs_not_covered, bpjs_not_covered_reason, witness_names,\n                                decision, signed_on_paper_at, scan_attachment_id)\n           SELECT $2, procedure_text, info_items, required_because, signer_name, signer_age,\n                  signer_address, signer_relationship, bpjs_not_covered,\n                  bpjs_not_covered_reason, witness_names, decision, signed_on_paper_at,\n                  scan_attachment_id\n           FROM consent WHERE revision_id = $1\n           RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "consent",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5b6b8f4ef345e8483cef8b40959b52df8882ff8e674d808a4d95b091afd19171"
+}

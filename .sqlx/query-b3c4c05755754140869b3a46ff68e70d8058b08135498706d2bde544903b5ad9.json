@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE document SET status = 'void', voided_at = now(), voided_by = $2,\n                   void_reason = $3\n               WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b3c4c05755754140869b3a46ff68e70d8058b08135498706d2bde544903b5ad9"
+}

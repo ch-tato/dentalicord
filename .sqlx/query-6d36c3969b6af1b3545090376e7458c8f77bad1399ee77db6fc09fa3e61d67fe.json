@@ -1,0 +1,184 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.patient_no, v.full_name, v.pronoun AS \"pronoun: Pronoun\",\n                  v.sex AS \"sex: crate::patients::identity::Sex\", v.dob, v.dob_is_estimated,\n                  v.occupation, v.addr_street, v.addr_rt, v.addr_rw, v.addr_village_code,\n                  v.addr_postal_code\n           FROM patient p JOIN patient_version v ON v.id = p.current_version_id\n           WHERE p.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "patient_no",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "patient_no"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "full_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "pronoun: Pronoun",
+        "type_info": {
+          "Custom": {
+            "name": "pronoun",
+            "kind": {
+              "Enum": [
+                "Tn.",
+                "Ny.",
+                "Sdr.",
+                "Nn.",
+                "An.",
+                "By."
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "pronoun"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "sex: crate::patients::identity::Sex",
+        "type_info": {
+          "Custom": {
+            "name": "sex",
+            "kind": {
+              "Enum": [
+                "L",
+                "P"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "sex"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "dob",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "dob"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "dob_is_estimated",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "dob_is_estimated"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "occupation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "occupation"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "addr_street",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "addr_street"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "addr_rt",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "addr_rt"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "addr_rw",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "addr_rw"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "addr_village_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "addr_village_code"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "addr_postal_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "addr_postal_code"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "6d36c3969b6af1b3545090376e7458c8f77bad1399ee77db6fc09fa3e61d67fe"
+}

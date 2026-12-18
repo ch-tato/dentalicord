@@ -461,11 +461,11 @@ async fn copy_children(conn: &mut PgConnection, from: i64, to: i64) -> anyhow::R
         r#"INSERT INTO consent (revision_id, procedure_text, info_items, required_because,
                                 signer_name, signer_age, signer_address, signer_relationship,
                                 bpjs_not_covered, bpjs_not_covered_reason, witness_names,
-                                decision, signed_on_paper_at, scan_attachment_id, document_id)
+                                decision, signed_on_paper_at, scan_attachment_id)
            SELECT $2, procedure_text, info_items, required_because, signer_name, signer_age,
                   signer_address, signer_relationship, bpjs_not_covered,
                   bpjs_not_covered_reason, witness_names, decision, signed_on_paper_at,
-                  scan_attachment_id, document_id
+                  scan_attachment_id
            FROM consent WHERE revision_id = $1
            RETURNING id"#,
         from,
@@ -498,8 +498,8 @@ async fn copy_children(conn: &mut PgConnection, from: i64, to: i64) -> anyhow::R
     .execute(&mut *conn)
     .await?;
     sqlx::query!(
-        r#"INSERT INTO prescription (revision_id, dispensing, document_id)
-           SELECT $2, dispensing, document_id FROM prescription WHERE revision_id = $1"#,
+        r#"INSERT INTO prescription (revision_id, dispensing)
+           SELECT $2, dispensing FROM prescription WHERE revision_id = $1"#,
         from,
         to
     )

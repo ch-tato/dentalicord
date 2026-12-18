@@ -1,0 +1,286 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id, d.type AS \"doc_type: DocType\", d.number, d.patient_id, d.visit_id,\n                  v.visit_no AS \"visit_no?\", d.revision_id, r.revision_no AS \"revision_no?\",\n                  d.invoice_id, d.issued_at, u.display_name AS issued_by,\n                  d.status AS \"status: DocStatus\", d.replaced_at, d.voided_at, d.void_reason,\n                  d.void_auto, d.content_hash, d.pdf_storage_key, d.void_pdf_storage_key,\n                  d.snapshot\n           FROM document d\n           JOIN app_user u ON u.id = d.issued_by\n           LEFT JOIN visit v ON v.id = d.visit_id\n           LEFT JOIN visit_revision r ON r.id = d.revision_id\n           WHERE ($1::bigint IS NULL OR d.id = $1)\n             AND ($2::bigint IS NULL OR d.patient_id = $2)\n             AND ($3::bigint IS NULL OR d.visit_id = $3)\n             AND ($4::bigint IS NULL OR d.invoice_id = $4)\n           ORDER BY d.issued_at DESC, d.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "document",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "doc_type: DocType",
+        "type_info": {
+          "Custom": {
+            "name": "document_type",
+            "kind": {
+              "Enum": [
+                "nota",
+                "resep",
+                "surat_sakit",
+                "consent",
+                "visit_summary",
+                "surat_rekom",
+                "nota_bpjs",
+                "tt_protesa",
+                "surat_rujukan"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "document",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "number",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "document",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "patient_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "document",
+            "name": "patient_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "visit_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "document",
+            "name": "visit_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "visit_no?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "visit",
+            "name": "visit_no"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "revision_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "document",
+            "name": "revision_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "revision_no?",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "visit_revision",
+            "name": "revision_no"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "invoice_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "document",
+            "name": "invoice_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "issued_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "document",
+            "name": "issued_at"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "issued_by",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "app_user",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "status: DocStatus",
+        "type_info": {
+          "Custom": {
+            "name": "document_status",
+            "kind": {
+              "Enum": [
+                "issued",
+                "void"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "document",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "replaced_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "document",
+            "name": "replaced_at"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "voided_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "document",
+            "name": "voided_at"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "void_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "document",
+            "name": "void_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "void_auto",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "document",
+            "name": "void_auto"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "content_hash",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "document",
+            "name": "content_hash"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "pdf_storage_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "document",
+            "name": "pdf_storage_key"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "void_pdf_storage_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "document",
+            "name": "void_pdf_storage_key"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "snapshot",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "document",
+            "name": "snapshot"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "eb35c24be8f188dc6c3cfff85485926215c0fb60b292d145b7832558dc854d78"
+}
