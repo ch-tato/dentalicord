@@ -33,6 +33,10 @@ The database container is managed with `scripts/dev-db.sh up | down | reset | ps
 | Synthetic test data | `cargo run -- dev synth` (writes `data/synthetic.json`) |
 | Load reference data (see below) | `cargo run -- ops load-ref <icd10\|icd9cm\|regions\|odontogram\|icd-labels> --file data/ref/… [--version …]` |
 | Check the old patient register without importing | `cargo run -- import workbook --dry-run <file.xlsm>` (report in `data/import/`) |
+| Import the old patient register (after a dry run; again later imports only new rows) | `cargo run -- import workbook --apply <file.xlsm>` (needs `DATABASE_OWNER_URL` and `DENTALICORD_KEY_FILE`) |
+| End sessions of one user / everyone | `cargo run -- ops revoke-sessions <username>` / `--all` |
+| Full export (ZIP with every table, PDF and attachment; identifiers decrypted) | `cargo run -- ops export --out export.zip` |
+| Backup manifest / record a backup / check a restored copy | `ops backup-manifest`, `ops record-backup …`, `ops verify-restore …` (used by `deploy/scripts`, see [operations](operations/README.md)) |
 | Container image | `podman build -t dentalicord -f Containerfile .` |
 
 ## Files
