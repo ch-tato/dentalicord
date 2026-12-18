@@ -608,7 +608,8 @@ pub struct Sealed {
     pub emergency_phone: (Vec<u8>, Vec<u8>),
 }
 
-fn seal_one(
+/// Encrypts one `patient_version` identifier and computes its blind index.
+pub fn seal_one(
     keys: &Keyring,
     column: &str,
     domain: &str,

@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT max(finished_at) FROM backup_run\n           WHERE kind = $1 AND target = $2 AND status = 'ok'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "max",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        {
+          "Custom": {
+            "name": "backup_kind",
+            "kind": {
+              "Enum": [
+                "backup",
+                "restore_test"
+              ]
+            }
+          }
+        },
+        {
+          "Custom": {
+            "name": "backup_target",
+            "kind": {
+              "Enum": [
+                "local",
+                "offsite"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "2a6a8f2393616e3c377c9c6a312839ad52302ce8f2ddcfbefa35edf68762da95"
+}

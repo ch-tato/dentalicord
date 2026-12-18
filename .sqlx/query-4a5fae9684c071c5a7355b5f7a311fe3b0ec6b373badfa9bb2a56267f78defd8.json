@@ -1,0 +1,154 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, kind AS \"kind: Kind\", target AS \"target: Target\",\n                  status AS \"status: Status\", started_at, finished_at, snapshot_id, bytes,\n                  error_kind\n           FROM backup_run ORDER BY finished_at DESC, id DESC LIMIT $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "backup_run",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind: Kind",
+        "type_info": {
+          "Custom": {
+            "name": "backup_kind",
+            "kind": {
+              "Enum": [
+                "backup",
+                "restore_test"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "backup_run",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "target: Target",
+        "type_info": {
+          "Custom": {
+            "name": "backup_target",
+            "kind": {
+              "Enum": [
+                "local",
+                "offsite"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "backup_run",
+            "name": "target"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "status: Status",
+        "type_info": {
+          "Custom": {
+            "name": "backup_status",
+            "kind": {
+              "Enum": [
+                "ok",
+                "failed"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "backup_run",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "started_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "backup_run",
+            "name": "started_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "finished_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "backup_run",
+            "name": "finished_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "snapshot_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "backup_run",
+            "name": "snapshot_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "bytes",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "backup_run",
+            "name": "bytes"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "error_kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "backup_run",
+            "name": "error_kind"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "4a5fae9684c071c5a7355b5f7a311fe3b0ec6b373badfa9bb2a56267f78defd8"
+}

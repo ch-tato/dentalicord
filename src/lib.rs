@@ -3,12 +3,14 @@
 pub mod attachments;
 pub mod audit;
 pub mod auth;
+pub mod backup;
 pub mod billing;
 pub mod catalogue;
 pub mod crypto;
 pub mod db;
 pub mod dev;
 pub mod documents;
+pub mod export;
 pub mod files;
 pub mod healthcheck;
 pub mod i18n;

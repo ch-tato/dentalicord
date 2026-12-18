@@ -55,12 +55,21 @@ enum ImportCommand {
     Workbook {
         /// The `.xlsm`/`.xlsx` file.
         file: PathBuf,
-        /// Only analyse; write nothing to the database (the apply step comes in M6).
-        #[arg(long)]
+        /// Only analyse; write nothing to the database.
+        #[arg(long, conflicts_with = "apply", required_unless_present = "apply")]
         dry_run: bool,
+        /// Create the patients (idempotent: rows imported earlier are skipped).
+        #[arg(long)]
+        apply: bool,
         /// Where to write the issue report (CSV).
         #[arg(long, default_value = "data/import/register-dry-run.csv")]
         report: PathBuf,
+        /// Owner role (only for --apply).
+        #[arg(long, env = "DATABASE_OWNER_URL", hide_env_values = true)]
+        owner_database_url: Option<String>,
+        /// Field key file (only for --apply).
+        #[arg(long, env = "DENTALICORD_KEY_FILE")]
+        key_file: Option<PathBuf>,
     },
 }
 
@@ -124,6 +133,83 @@ enum OpsCommand {
         /// Dataset version to record; for `regions` give the dataset commit.
         #[arg(long)]
         version: Option<String>,
+    },
+    /// End login sessions: one user's (lost phone) or, with --all, everyone's (incident).
+    RevokeSessions {
+        #[arg(long, env = "DATABASE_OWNER_URL", hide_env_values = true)]
+        owner_database_url: String,
+        /// The user whose sessions end.
+        #[arg(required_unless_present = "all", conflicts_with = "all")]
+        username: Option<String>,
+        /// End every session of every user.
+        #[arg(long)]
+        all: bool,
+    },
+    /// Record a backup or restore-test result (called by the backup scripts).
+    RecordBackup {
+        #[arg(long, env = "DATABASE_OWNER_URL", hide_env_values = true)]
+        owner_database_url: String,
+        /// `backup` or `restore-test`.
+        #[arg(long, default_value = "backup")]
+        kind: String,
+        /// `local` or `offsite`.
+        #[arg(long)]
+        target: String,
+        /// `ok` or `failed`.
+        #[arg(long)]
+        status: String,
+        /// Start time, RFC 3339 (`date -u +%Y-%m-%dT%H:%M:%SZ`).
+        #[arg(long)]
+        started: String,
+        /// End time, RFC 3339; default now.
+        #[arg(long)]
+        finished: Option<String>,
+        /// restic snapshot id.
+        #[arg(long)]
+        snapshot: Option<String>,
+        /// Bytes added to the repository.
+        #[arg(long)]
+        bytes: Option<i64>,
+        /// For a failed run: a fixed code such as `restic_backup` (a-z, 0-9, _).
+        #[arg(long)]
+        error_kind: Option<String>,
+    },
+    /// Print the backup manifest (row counts) as JSON; stored next to every dump.
+    BackupManifest {
+        #[arg(long, env = "DATABASE_OWNER_URL", hide_env_values = true)]
+        owner_database_url: String,
+    },
+    /// Check a restored copy: row counts, audit chain, identifiers, PDFs, attachments.
+    /// Prints a JSON report; exits non-zero when a check fails.
+    VerifyRestore {
+        /// The scratch database holding the restored dump.
+        #[arg(long, env = "RESTORE_DATABASE_URL", hide_env_values = true)]
+        database_url: String,
+        /// Field key file: the server's, or one retyped from the escrow sheet.
+        #[arg(long, env = "DENTALICORD_KEY_FILE")]
+        key_file: PathBuf,
+        /// The restored file store.
+        #[arg(long)]
+        files_dir: PathBuf,
+        /// The restored `manifest.json`.
+        #[arg(long)]
+        manifest: PathBuf,
+        /// How many identifiers, PDFs and attachments to check.
+        #[arg(long, default_value_t = 50)]
+        samples: i64,
+    },
+    /// Full export: ZIP with every table (JSON and CSV, identifiers decrypted), every
+    /// issued PDF and every attachment. Mode 0600; never overwrites. Audited.
+    Export {
+        #[arg(long, env = "DATABASE_OWNER_URL", hide_env_values = true)]
+        owner_database_url: String,
+        #[arg(long, env = "DENTALICORD_KEY_FILE")]
+        key_file: PathBuf,
+        #[arg(long, env = "DENTALICORD_FILES_DIR", default_value = "data/files")]
+        files_dir: PathBuf,
+        /// The ZIP to create.
+        #[arg(long)]
+        out: PathBuf,
     },
     /// Turn 2FA off for a user and end their sessions (lost phone and recovery codes).
     #[command(name = "reset-2fa")]
@@ -242,6 +328,100 @@ async fn run(command: Command) -> anyhow::Result<()> {
             );
             Ok(())
         }
+        Command::Ops(OpsCommand::RevokeSessions {
+            owner_database_url,
+            username,
+            all,
+        }) => {
+            let user = if all { None } else { username.as_deref() };
+            let n = dentalicord::ops::revoke_sessions(&owner_database_url, user).await?;
+            tracing::info!(sessions = n, "sessions ended");
+            Ok(())
+        }
+        Command::Ops(OpsCommand::RecordBackup {
+            owner_database_url,
+            kind,
+            target,
+            status,
+            started,
+            finished,
+            snapshot,
+            bytes,
+            error_kind,
+        }) => {
+            use dentalicord::backup::{Kind, NewRun, Status, Target};
+            use time::format_description::well_known::Rfc3339;
+            let parse = |s: &str| {
+                time::OffsetDateTime::parse(s, &Rfc3339)
+                    .map_err(|_| anyhow::anyhow!("{s:?} is not an RFC 3339 time"))
+            };
+            let run = NewRun {
+                kind: Kind::parse(&kind)
+                    .ok_or_else(|| anyhow::anyhow!("--kind is backup or restore-test"))?,
+                target: Target::parse(&target)
+                    .ok_or_else(|| anyhow::anyhow!("--target is local or offsite"))?,
+                status: Status::parse(&status)
+                    .ok_or_else(|| anyhow::anyhow!("--status is ok or failed"))?,
+                started_at: parse(&started)?,
+                finished_at: match finished {
+                    Some(f) => parse(&f)?,
+                    None => time::OffsetDateTime::now_utc(),
+                },
+                snapshot_id: snapshot,
+                bytes,
+                error_kind,
+            };
+            let id = dentalicord::ops::record_backup(&owner_database_url, &run).await?;
+            tracing::info!(backup_run_id = id, "backup result recorded");
+            Ok(())
+        }
+        Command::Ops(OpsCommand::BackupManifest { owner_database_url }) => {
+            let m = dentalicord::ops::backup_manifest(&owner_database_url).await?;
+            println!("{}", serde_json::to_string_pretty(&m)?);
+            Ok(())
+        }
+        Command::Ops(OpsCommand::VerifyRestore {
+            database_url,
+            key_file,
+            files_dir,
+            manifest,
+            samples,
+        }) => {
+            let r = dentalicord::ops::verify_restore(
+                &database_url,
+                &key_file,
+                &files_dir,
+                &manifest,
+                samples,
+            )
+            .await?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&dentalicord::backup::report_json(&r))?
+            );
+            match r.error_kind() {
+                None => Ok(()),
+                Some(k) => Err(anyhow::anyhow!("restore check failed: {k}")),
+            }
+        }
+        Command::Ops(OpsCommand::Export {
+            owner_database_url,
+            key_file,
+            files_dir,
+            out,
+        }) => {
+            let s =
+                dentalicord::ops::export(&owner_database_url, &key_file, &files_dir, &out).await?;
+            tracing::info!(
+                tables = s.tables,
+                rows = s.rows,
+                documents = s.documents,
+                attachments = s.attachments,
+                path = %out.display(),
+                "export written"
+            );
+            Ok(())
+        }
         Command::Ops(OpsCommand::Reset2fa {
             owner_database_url,
             username,
@@ -287,16 +467,54 @@ async fn run(command: Command) -> anyhow::Result<()> {
         Command::Import(ImportCommand::Workbook {
             file,
             dry_run,
+            apply,
             report,
+            owner_database_url,
+            key_file,
         }) => {
             use dentalicord::import::register;
-            anyhow::ensure!(
-                dry_run,
-                "only --dry-run exists yet; the apply step comes in M6"
-            );
             let today = dentalicord::patients::identity::today_wib();
             let r = register::dry_run(&file, today)?;
             register::write_report(&r, &report)?;
+            if apply {
+                anyhow::ensure!(!dry_run, "--dry-run and --apply exclude each other");
+                let url = owner_database_url
+                    .ok_or_else(|| anyhow::anyhow!("--apply needs DATABASE_OWNER_URL"))?;
+                let key_file = key_file
+                    .ok_or_else(|| anyhow::anyhow!("--apply needs DENTALICORD_KEY_FILE"))?;
+                let keys = dentalicord::crypto::Keyring::load(&key_file)?;
+                let name = file
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                let hash = register::file_hash(&file)?;
+                let pool = sqlx::postgres::PgPoolOptions::new()
+                    .max_connections(1)
+                    .connect(&url)
+                    .await?;
+                let mut conn = pool.acquire().await?;
+                let a = register::apply(&mut conn, &keys, &r, &name, &hash).await?;
+                drop(conn);
+                pool.close().await;
+                let c = &a.counts;
+                println!("register import ({}), run {}", register::SHEET, a.run_id);
+                println!("  source rows            {}", c.source_rows);
+                println!("  imported               {}", c.imported);
+                println!("    own number           {}", c.kept_number);
+                println!("    new number           {}", c.new_number);
+                println!("  already imported       {}", c.already_imported);
+                println!("  changed since import   {}", c.changed);
+                println!("  rejected               {}", c.rejected);
+                println!("  merged duplicates      {}", c.merged_duplicates);
+                println!("  next patient number    P_{}", c.patient_no_next);
+                println!(
+                    "  check: imported + already + changed + rejected + merged = {} (source rows {})",
+                    c.imported + c.already_imported + c.changed + c.rejected + c.merged_duplicates,
+                    c.source_rows
+                );
+                println!("issue report: {}", report.display());
+                return Ok(());
+            }
             let c = &r.counts;
             println!(
                 "register dry run ({}): nothing was written to the database",

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE practice_settings SET patient_no_next = GREATEST(patient_no_next, $1) WHERE id = 1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f34d29cd8fc5ce463fdeb3bc5e4ca60080640c641ca69e95b098e961d8a34830"
+}

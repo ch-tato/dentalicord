@@ -2,8 +2,6 @@
 
 use sqlx::postgres::PgPoolOptions;
 
-use crate::db::MIGRATOR;
-
 /// Applies pending migrations as the owner role. Returns how many were applied;
 /// a second run on an up-to-date database applies none.
 pub async fn migrate(owner_database_url: &str) -> anyhow::Result<usize> {
@@ -12,7 +10,11 @@ pub async fn migrate(owner_database_url: &str) -> anyhow::Result<usize> {
         .connect(owner_database_url)
         .await?;
     let before = applied_count(&pool).await?;
-    MIGRATOR.run(&pool).await?;
+    // After a rollback (D-056) an older image starts against a schema that already has
+    // the newer, additive migrations: it must accept them instead of refusing to start.
+    let mut migrator = sqlx::migrate!("./migrations");
+    migrator.set_ignore_missing(true);
+    migrator.run(&pool).await?;
     let after = applied_count(&pool).await?;
     pool.close().await;
     Ok(after.saturating_sub(before))
@@ -203,4 +205,133 @@ pub async fn load_ref(
     tx.commit().await?;
     pool.close().await;
     Ok(report)
+}
+
+async fn owner_pool(owner_database_url: &str) -> anyhow::Result<sqlx::PgPool> {
+    Ok(PgPoolOptions::new()
+        .max_connections(1)
+        .connect(owner_database_url)
+        .await?)
+}
+
+/// Ends sessions: one user's (`Some(username)`) or everyone's (lost device, incident;
+/// ARCHITECTURE §11, SECURITY_COMPLIANCE §10). Returns how many were ended. Audited as a
+/// `logout` per affected user.
+pub async fn revoke_sessions(
+    owner_database_url: &str,
+    username: Option<&str>,
+) -> anyhow::Result<u64> {
+    use crate::audit::{self, AuditAction, AuditEntry};
+    use crate::auth::users;
+
+    let pool = owner_pool(owner_database_url).await?;
+    let mut tx = pool.begin().await?;
+    let user_id = match username {
+        Some(u) => Some(
+            sqlx::query_scalar!(
+                "SELECT id FROM app_user WHERE username = $1",
+                users::normalize_username(u)
+            )
+            .fetch_optional(&mut *tx)
+            .await?
+            .ok_or_else(|| anyhow::anyhow!("no user named {u:?}"))?,
+        ),
+        None => None,
+    };
+    let ended = sqlx::query!(
+        r#"DELETE FROM session WHERE $1::bigint IS NULL OR user_id = $1
+           RETURNING user_id"#,
+        user_id
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    let mut users: Vec<i64> = ended.iter().map(|r| r.user_id).collect();
+    users.sort_unstable();
+    users.dedup();
+    for id in users {
+        let mut e = AuditEntry::new(AuditAction::Logout)
+            .entity("app_user", Some(id))
+            .reason("ops revoke-sessions");
+        e.user_id = None;
+        audit::record(&mut tx, &e).await?;
+    }
+    tx.commit().await?;
+    pool.close().await;
+    Ok(ended.len() as u64)
+}
+
+/// `ops record-backup`: stores what a backup script or restore test reported.
+pub async fn record_backup(
+    owner_database_url: &str,
+    run: &crate::backup::NewRun,
+) -> anyhow::Result<i64> {
+    let pool = owner_pool(owner_database_url).await?;
+    let mut conn = pool.acquire().await?;
+    let id = crate::backup::record(&mut conn, run).await?;
+    drop(conn);
+    pool.close().await;
+    Ok(id)
+}
+
+/// `ops backup-manifest`: the row counts stored next to the dump in every snapshot.
+pub async fn backup_manifest(owner_database_url: &str) -> anyhow::Result<crate::backup::Manifest> {
+    let pool = owner_pool(owner_database_url).await?;
+    let mut conn = pool.acquire().await?;
+    let m = crate::backup::manifest(&mut conn).await?;
+    drop(conn);
+    pool.close().await;
+    Ok(m)
+}
+
+/// `ops verify-restore`: checks a restored copy (scratch database + restored files).
+/// Writes nothing to that copy.
+pub async fn verify_restore(
+    database_url: &str,
+    key_file: &std::path::Path,
+    files_dir: &std::path::Path,
+    manifest_file: &std::path::Path,
+    samples: i64,
+) -> anyhow::Result<crate::backup::VerifyReport> {
+    use anyhow::Context as _;
+    let keys = crate::crypto::Keyring::load(key_file)?;
+    anyhow::ensure!(
+        files_dir.is_dir(),
+        "{} is not a directory",
+        files_dir.display()
+    );
+    let files = crate::files::Files::local(files_dir)?;
+    let manifest: crate::backup::Manifest = serde_json::from_slice(
+        &std::fs::read(manifest_file)
+            .with_context(|| format!("reading {}", manifest_file.display()))?,
+    )
+    .context("the manifest is not valid")?;
+    let pool = owner_pool(database_url).await?;
+    let mut conn = pool.acquire().await?;
+    let report =
+        crate::backup::verify_restore(&mut conn, &keys, &files, &manifest, samples).await?;
+    drop(conn);
+    pool.close().await;
+    Ok(report)
+}
+
+/// `ops export`: the full export ZIP (OPS-03).
+pub async fn export(
+    owner_database_url: &str,
+    key_file: &std::path::Path,
+    files_dir: &std::path::Path,
+    out: &std::path::Path,
+) -> anyhow::Result<crate::export::Summary> {
+    let keys = crate::crypto::Keyring::load(key_file)?;
+    anyhow::ensure!(
+        files_dir.is_dir(),
+        "{} is not a directory",
+        files_dir.display()
+    );
+    let files = crate::files::Files::local(files_dir)?;
+    let pool = owner_pool(owner_database_url).await?;
+    let mut conn = pool.acquire().await?;
+    let s = crate::export::export_to_file(&mut conn, &keys, &files, out).await?;
+    drop(conn);
+    pool.close().await;
+    Ok(s)
 }
