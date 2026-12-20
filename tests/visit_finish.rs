@@ -752,6 +752,14 @@ async fn other_spellings_and_brands_of_the_allergen_show_the_warning() {
     let warnings = page.body.matches("pasien alergi Amoksisilin.").count()
         + page.body.matches("allergic to Amoksisilin.").count();
     assert_eq!(warnings, 2, "{}", page.body);
+    // Picking a drug from the list fills the form on screen: its defaults ride on the option.
+    assert!(page.body.contains("data-drug-pick"));
+    assert!(
+        page.body
+            .contains(r#"data-drug_name="Clindamycin" data-strength="300 mg" data-dosage_form=""#),
+        "{}",
+        page.body
+    );
     s.db.drop().await;
 }
 

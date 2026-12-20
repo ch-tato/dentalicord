@@ -58,9 +58,9 @@
   <form method="post" action="/visits/{{ s.visit_id }}/prescription">
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
     <label for="drug_id">{{ l.t("rx-from-list") }}</label>
-    <select id="drug_id" name="drug_id" aria-describedby="drug-help">
+    <select id="drug_id" name="drug_id" aria-describedby="drug-help" data-drug-pick>
       <option value="">{{ l.t("rx-typed") }}</option>
-      {% for d in drugs %}<option value="{{ d.id }}">{{ d.label }}</option>{% endfor %}
+      {% for d in drugs %}<option value="{{ d.id }}" data-drug_name="{{ d.name }}" data-strength="{{ d.strength }}" data-dosage_form="{{ d.form }}" data-quantity="{{ d.quantity }}" data-signa="{{ d.signa }}">{{ d.label }}</option>{% endfor %}
     </select>
     <p id="drug-help" class="muted">{{ l.t("rx-from-list-help") }}</p>
     <div class="grid">

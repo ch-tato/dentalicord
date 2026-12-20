@@ -595,6 +595,12 @@ pub struct RxRow {
 pub struct DrugOption {
     pub id: i64,
     pub label: String,
+    /// The drug's defaults, copied into the form fields when it is picked (app.js).
+    pub name: String,
+    pub strength: String,
+    pub form: &'static str,
+    pub quantity: String,
+    pub signa: String,
 }
 
 #[derive(Template)]
@@ -659,6 +665,14 @@ pub async fn prescription_page(
                     d.strength,
                     tr.t(d.dosage_form.message_id())
                 ),
+                form: d.dosage_form.code(),
+                quantity: d
+                    .default_quantity
+                    .map(|q| q.to_string())
+                    .unwrap_or_default(),
+                signa: d.default_signa.unwrap_or_default(),
+                name: d.name,
+                strength: d.strength,
             })
             .collect(),
         forms: DosageForm::ALL
