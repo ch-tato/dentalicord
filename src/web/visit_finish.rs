@@ -77,6 +77,10 @@ struct ConsentPage {
     problems: Vec<&'static str>,
     errors: Vec<(&'static str, &'static str)>,
     error: Option<String>,
+    /// The patient as signer (name, age, address), for the "patient signs" quick fill.
+    patient_signer: (String, String, String),
+    /// The linked scan of the signed form.
+    scan_id: Option<i64>,
 }
 
 impl ConsentPage {
@@ -119,6 +123,8 @@ async fn consent_render(
         },
         (None, None) => consent::prefill(&mut tx, &head, ctx.user.locale).await?,
     };
+    let me = consent::prefill(&mut tx, &head, ctx.user.locale).await?;
+    let patient_signer = (me.signer_name, me.signer_age, me.signer_address);
     let scans = sqlx::query!(
         r#"SELECT id, kind AS "kind: crate::attachments::Kind", created_at FROM attachment
            WHERE patient_id = $1 AND archived_at IS NULL
@@ -175,10 +181,12 @@ async fn consent_render(
             .collect(),
         problems,
         items,
+        scan_id: saved.as_ref().and_then(|c| c.scan_attachment_id),
         f,
         s,
         errors,
         error: error_text(&tr, q.err.as_deref()),
+        patient_signer,
     }))
 }
 

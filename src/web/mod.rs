@@ -376,6 +376,13 @@ pub fn routes() -> Vec<RouteDef> {
             post(visit_finish::consent_signed),
         ),
         r(
+            M::POST,
+            "/visits/{id}/consent/scan",
+            Admin,
+            post(attachments::consent_scan)
+                .layer(DefaultBodyLimit::max(attachments::UPLOAD_BODY_LIMIT)),
+        ),
+        r(
             M::GET,
             "/visits/{id}/procedures",
             Admin,

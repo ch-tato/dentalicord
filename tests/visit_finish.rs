@@ -1007,3 +1007,108 @@ async fn drug_list_seeded_from_workbook() {
             .any(|n| n.contains("Amoxilin") || n.contains("Clindamysin"))
     );
 }
+
+fn tiny_png() -> Vec<u8> {
+    let img = image::RgbImage::from_pixel(40, 30, image::Rgb([200, 120, 40]));
+    let mut out = std::io::Cursor::new(Vec::new());
+    image::DynamicImage::ImageRgb8(img)
+        .write_to(&mut out, image::ImageFormat::Png)
+        .unwrap();
+    out.into_inner()
+}
+
+async fn upload_scan(c: &mut Client, v: i64, csrf: bool) -> common::Resp {
+    let boundary = "----dentalicordconsentscan";
+    let mut body = format!(
+        "--{boundary}\r\nContent-Disposition: form-data; name=\"kind\"\r\n\r\nother\r\n\
+         --{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"ic.png\"\r\n\
+         Content-Type: image/png\r\n\r\n"
+    )
+    .into_bytes();
+    body.extend_from_slice(&tiny_png());
+    body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
+    let ct = format!("multipart/form-data; boundary={boundary}");
+    let token = c.csrf.clone().unwrap();
+    let mut headers = vec![("content-type", ct.as_str())];
+    if csrf {
+        headers.push(("x-csrf-token", token.as_str()));
+    }
+    c.raw("POST", &format!("/visits/{v}/consent/scan"), &headers, body)
+        .await
+}
+
+/// The consent starts from the patient and the procedures' aftercare;
+/// the signed form's scan is uploaded on the consent step, also after it is marked signed.
+#[tokio::test]
+async fn consent_prefill_signer_and_scan_on_the_consent_step() {
+    let mut s = setup().await;
+    let flagged = item(&mut s, "Odontektomi", "23.09", "1500000", true, false).await;
+    let p = s.patients[0];
+    let v = start(&mut s, p, "UMUM").await;
+    let flagged = flagged.to_string();
+    let r = s
+        .admin
+        .post(
+            &format!("/visits/{v}/procedures"),
+            &[
+                ("price_item_id", flagged.as_str()),
+                ("teeth", "38"),
+                ("aftercare", "Gigit kapas 30 menit"),
+            ],
+        )
+        .await;
+    assert!(r.location.unwrap().ends_with("msg=proc_added"));
+
+    let page = s.admin.get(&format!("/visits/{v}/consent")).await;
+    assert!(
+        page.body.contains(">Gigit kapas 30 menit</textarea>"),
+        "education"
+    );
+    let addr = r#"id="signer_address" name="signer_address" maxlength="500" value=""#;
+    let at = page.body.find(addr).unwrap() + addr.len();
+    assert_ne!(&page.body[at..=at], "\"", "address prefilled");
+    assert!(page.body.contains(r#"data-relationship="Pasien sendiri""#));
+    assert!(page.body.contains(r#"data-signer="other""#));
+
+    // No consent saved yet: nothing to link the scan to.
+    let r = upload_scan(&mut s.admin, v, true).await;
+    assert!(
+        r.location
+            .as_deref()
+            .unwrap()
+            .ends_with("err=consent-error-none"),
+        "{:?}",
+        r.location
+    );
+    save_consent(&mut s, v, "agreed").await;
+    sign(&mut s, v).await;
+    // Without the CSRF header the upload is refused.
+    let r = upload_scan(&mut s.admin, v, false).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
+    // After signing, the scan is still accepted and linked.
+    let r = upload_scan(&mut s.admin, v, true).await;
+    assert!(r.location.unwrap().ends_with("msg=scan_saved"));
+    let (scan, kind, visit): (i64, String, i64) = sqlx::query_as(
+        "SELECT a.id, a.kind::text, a.visit_id FROM consent c
+         JOIN attachment a ON a.id = c.scan_attachment_id",
+    )
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!((kind.as_str(), visit), ("signed_document_scan", v));
+    let audited: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit_log WHERE entity_type = 'consent'
+           AND changed_fields::text LIKE '%scan_attachment_id%'",
+    )
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    assert_eq!(audited, 1);
+    let page = s.admin.get(&format!("/visits/{v}/consent")).await;
+    assert!(page.body.contains(&format!("Pindaian #{scan} terlampir")));
+    // A finalized visit takes no new link.
+    assert!(finalize(&mut s, v).await.ends_with("msg=locked"));
+    let r = upload_scan(&mut s.admin, v, true).await;
+    assert!(r.location.unwrap().ends_with("msg=finalized"));
+    s.db.drop().await;
+}

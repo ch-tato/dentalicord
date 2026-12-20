@@ -15,11 +15,13 @@ use sqlx::PgConnection;
 
 use super::guard::{Ctx, see_other};
 use super::patients::date_text;
+use super::visits::{err_url, step_url};
 use super::{AppState, Layout, Result, error_page_tr, local_date, render};
 use crate::attachments::{self as att, Attachment, Kind, Mime, NewAttachment, Refused};
 use crate::files::Variant;
 use crate::patients::identity::{parse_iso_date, today_wib};
-use crate::visits::{self, VisitHead};
+use crate::visits::diagnoses::Outcome;
+use crate::visits::{self, VisitHead, consent};
 
 /// The whole request may be a little larger than the file it carries.
 pub const UPLOAD_BODY_LIMIT: usize = att::MAX_BYTES + 512 * 1024;
@@ -149,13 +151,14 @@ async fn accept(
     patient_id: i64,
     visit_id: Option<i64>,
     mp: Multipart,
-) -> anyhow::Result<std::result::Result<(), &'static str>> {
+    kind: Option<Kind>,
+) -> anyhow::Result<std::result::Result<i64, &'static str>> {
     let u = match read_upload(mp).await {
         Ok(u) => u,
         Err(UploadError::Refused(r)) => return Ok(Err(r.message_id())),
         Err(UploadError::Invalid(m)) => return Ok(Err(m)),
     };
-    let Some(kind) = u.kind else {
+    let Some(kind) = kind.or(u.kind) else {
         return Ok(Err("att-error-kind"));
     };
     let taken_at = match u.taken_at.trim() {
@@ -181,7 +184,7 @@ async fn accept(
     let size = i64::try_from(bytes.len())?;
     let key = att::store(&state.files, bytes, &processed).await?;
     let mut tx = state.db.begin().await?;
-    att::create(
+    let id = att::create(
         &mut tx,
         &ctx.user,
         &ctx.client,
@@ -200,7 +203,7 @@ async fn accept(
     )
     .await?;
     tx.commit().await?;
-    Ok(Ok(()))
+    Ok(Ok(id))
 }
 
 async fn list_reply(
@@ -208,7 +211,7 @@ async fn list_reply(
     ctx: &Ctx,
     patient_id: i64,
     visit_id: Option<i64>,
-    outcome: std::result::Result<(), &'static str>,
+    outcome: std::result::Result<i64, &'static str>,
 ) -> Result {
     let mut conn = state.db.acquire().await?;
     let head = match visit_id {
@@ -239,8 +242,55 @@ pub async fn upload_to_visit(
     };
     drop(conn);
     // D-083: a late file on a finalized visit is accepted (and audited like any upload).
-    let outcome = accept(&state, &ctx, head.patient_id, Some(head.id), mp).await?;
+    let outcome = accept(&state, &ctx, head.patient_id, Some(head.id), mp, None).await?;
     list_reply(&state, &ctx, head.patient_id, Some(head.id), outcome).await
+}
+
+/// `POST /visits/{id}/consent/scan` (multipart): the scan of the signed consent form,
+/// stored as a "signed document" attachment of the visit and linked to the consent.
+pub async fn consent_scan(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    ctx: Ctx,
+    Path(id): Path<i64>,
+    mp: Multipart,
+) -> Result {
+    let mut conn = state.db.acquire().await?;
+    let Some(head) = visits::head(&mut conn, id).await? else {
+        return Ok(error_page_tr(StatusCode::NOT_FOUND, ctx.tr()));
+    };
+    if !head.is_draft() {
+        return Ok(see_other(&headers, &step_url(id, "consent", "finalized")));
+    }
+    if consent::load(&mut conn, head.revision_id).await?.is_none() {
+        return Ok(see_other(
+            &headers,
+            &err_url(id, "consent", "consent-error-none"),
+        ));
+    }
+    drop(conn);
+    let outcome = accept(
+        &state,
+        &ctx,
+        head.patient_id,
+        Some(head.id),
+        mp,
+        Some(Kind::SignedDocumentScan),
+    )
+    .await?;
+    let att_id = match outcome {
+        Ok(a) => a,
+        Err(m) => return Ok(see_other(&headers, &err_url(id, "consent", m))),
+    };
+    let mut tx = state.db.begin().await?;
+    let out = consent::set_scan(&mut tx, &ctx.user, &ctx.client, &head, att_id).await?;
+    tx.commit().await?;
+    let to = match out {
+        Outcome::Done => step_url(id, "consent", "scan_saved"),
+        Outcome::Invalid(m) => err_url(id, "consent", m),
+        _ => step_url(id, "consent", "finalized"),
+    };
+    Ok(see_other(&headers, &to))
 }
 
 /// `POST /patients/{id}/attachments` (multipart, htmx): a file not tied to a visit.
@@ -261,7 +311,7 @@ pub async fn upload_to_patient(
     let outcome = match archived {
         None => return Ok(error_page_tr(StatusCode::NOT_FOUND, ctx.tr())),
         Some(true) => Err("att-error-archived-patient"),
-        Some(false) => accept(&state, &ctx, patient_id, None, mp).await?,
+        Some(false) => accept(&state, &ctx, patient_id, None, mp, None).await?,
     };
     list_reply(&state, &ctx, patient_id, None, outcome).await
 }

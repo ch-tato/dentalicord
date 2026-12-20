@@ -49,6 +49,11 @@
       </div>
       {% endfor %}
       <h3>{{ l.t("consent-signer") }}</h3>
+      {# Shown by app.js: one click for the usual cases. #}
+      <p hidden data-signer-box data-name="{{ patient_signer.0 }}" data-age="{{ patient_signer.1 }}" data-address="{{ patient_signer.2 }}" data-relationship="{{ l.t("consent-signer-self-rel") }}">
+        <button type="button" class="secondary" data-signer="self">{{ l.t("consent-signer-self") }}</button>
+        <button type="button" class="secondary" data-signer="other">{{ l.t("consent-signer-other") }}</button>
+      </p>
       <div class="grid">
         <div>
           <label for="signer_name">{{ l.t("consent-signer-name") }}</label>
@@ -99,6 +104,20 @@
     </fieldset>
   </form>
 </section>
+{% if saved %}
+<section class="card" id="consent-scan">
+  <h2>{{ l.t("consent-scan") }}</h2>
+  {% if let Some(a) = scan_id %}<p><a href="/attachments/{{ a }}">{{ l.t1("consent-scan-linked", "id", a.to_string().as_str()) }}</a></p>{% else %}<p class="muted">{{ l.t("consent-scan-none") }}</p>{% endif %}
+  {% if s.editable %}
+  <form hx-post="/visits/{{ s.visit_id }}/consent/scan" hx-encoding="multipart/form-data" class="upload">
+    <label for="consent_scan_file">{{ l.t("att-file") }}</label>
+    <input id="consent_scan_file" name="file" type="file" required accept="image/jpeg,image/png,application/pdf" aria-describedby="consent-scan-upload-help">
+    <p id="consent-scan-upload-help" class="muted">{{ l.t("consent-scan-upload-help") }}</p>
+    <button type="submit">{{ l.t("consent-scan-upload") }}</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
 {% if s.editable && saved && signed_at.is_none() %}
 <section class="card">
   <h2>{{ l.t("consent-paper") }}</h2>

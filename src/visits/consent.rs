@@ -281,14 +281,23 @@ pub async fn prefill(
         })
         .collect::<Vec<_>>()
         .join("; ");
+    // The aftercare of the visit's procedures is the education given (each text once).
+    let mut education: Vec<&str> = vec![];
+    for a in procs.iter().filter_map(|p| p.aftercare.as_deref()) {
+        let a = a.trim();
+        if !a.is_empty() && !education.contains(&a) {
+            education.push(a);
+        }
+    }
+    let education: String = education.join("\n").chars().take(MAX_ITEM).collect();
     let items = INFO_ITEMS
         .iter()
         .map(|code| InfoItem {
             item: (*code).to_owned(),
-            content: if *code == "diagnosis" {
-                dx.clone()
-            } else {
-                String::new()
+            content: match *code {
+                "diagnosis" => dx.chars().take(MAX_ITEM).collect(),
+                "education" => education.clone(),
+                _ => String::new(),
             },
             given: false,
         })
@@ -310,6 +319,11 @@ pub async fn prefill(
         items,
         signer_name: patient.full_name,
         signer_age,
+        signer_address: crate::documents::patient_address(conn, head.patient_id)
+            .await?
+            .chars()
+            .take(500)
+            .collect(),
         signer_relationship: String::new(),
         ..ConsentForm::default()
     })
@@ -553,6 +567,45 @@ pub async fn set_signed(
             "consent",
             c.id,
             &["signed_on_paper_at"],
+        ),
+    )
+    .await?;
+    Ok(Outcome::Done)
+}
+
+/// Links the scan of the signed form. Allowed while the consent is marked signed: the
+/// scan is the evidence of the signature, not part of the text that was signed.
+pub async fn set_scan(
+    conn: &mut PgConnection,
+    actor: &User,
+    client: &ClientInfo,
+    head: &VisitHead,
+    attachment_id: i64,
+) -> anyhow::Result<Outcome> {
+    if !head.is_draft() {
+        return Ok(Outcome::Finalized);
+    }
+    let Some(c) = load(conn, head.revision_id).await? else {
+        return Ok(Outcome::Invalid("consent-error-none"));
+    };
+    sqlx::query!(
+        "UPDATE consent SET scan_attachment_id = $2 WHERE id = $1",
+        c.id,
+        attachment_id
+    )
+    .execute(&mut *conn)
+    .await?;
+    touch(conn, head, actor).await?;
+    audit::record(
+        conn,
+        &audit_entry(
+            actor,
+            client,
+            head,
+            AuditAction::Update,
+            "consent",
+            c.id,
+            &["scan_attachment_id"],
         ),
     )
     .await?;

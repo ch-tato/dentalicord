@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT v.addr_street, v.addr_rt, v.addr_rw, v.addr_village_code, v.addr_postal_code\n           FROM patient p JOIN patient_version v ON v.id = p.current_version_id\n           WHERE p.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "addr_street",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "addr_street"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "addr_rt",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "addr_rt"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "addr_rw",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "addr_rw"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "addr_village_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "addr_village_code"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "addr_postal_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "addr_postal_code"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "73df58be83ad4260fa50eb13dd4c9bb0ea2b43bdad8b6fe420c8abfd6a8ca3e5"
+}

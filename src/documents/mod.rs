@@ -366,6 +366,56 @@ fn labels(tr: &Tr) -> serde_json::Map<String, Value> {
         .collect()
 }
 
+/// An address as printed: street, RT/RW, village up to province, postal code.
+async fn join_address(
+    conn: &mut PgConnection,
+    street: Option<String>,
+    rt: Option<String>,
+    rw: Option<String>,
+    village: Option<String>,
+    postal: Option<String>,
+) -> anyhow::Result<String> {
+    let mut parts = vec![];
+    if let Some(s) = street.filter(|s| !s.is_empty()) {
+        parts.push(s);
+    }
+    let rt = rt.unwrap_or_default();
+    let rw = rw.unwrap_or_default();
+    if !rt.is_empty() || !rw.is_empty() {
+        parts.push(format!("RT {rt}/RW {rw}"));
+    }
+    if let Some(code) = village {
+        parts.extend(crate::patients::region_path(conn, &code).await?);
+    }
+    let mut address = parts.join(", ");
+    if let Some(pc) = postal.filter(|s| !s.is_empty()) {
+        address.push(' ');
+        address.push_str(&pc);
+    }
+    Ok(address)
+}
+
+/// The patient's current address as printed on documents.
+pub async fn patient_address(conn: &mut PgConnection, patient_id: i64) -> anyhow::Result<String> {
+    let r = sqlx::query!(
+        r#"SELECT v.addr_street, v.addr_rt, v.addr_rw, v.addr_village_code, v.addr_postal_code
+           FROM patient p JOIN patient_version v ON v.id = p.current_version_id
+           WHERE p.id = $1"#,
+        patient_id
+    )
+    .fetch_one(&mut *conn)
+    .await?;
+    join_address(
+        conn,
+        r.addr_street,
+        r.addr_rt,
+        r.addr_rw,
+        r.addr_village_code,
+        r.addr_postal_code,
+    )
+    .await
+}
+
 /// The patient as printed, at the issue date.
 async fn patient_block(
     conn: &mut PgConnection,
@@ -388,23 +438,15 @@ async fn patient_block(
         Some(p) => format!("{} {}", p.code(), r.full_name),
         None => r.full_name,
     };
-    let mut address = vec![];
-    if let Some(s) = r.addr_street.filter(|s| !s.is_empty()) {
-        address.push(s);
-    }
-    let rt = r.addr_rt.unwrap_or_default();
-    let rw = r.addr_rw.unwrap_or_default();
-    if !rt.is_empty() || !rw.is_empty() {
-        address.push(format!("RT {rt}/RW {rw}"));
-    }
-    if let Some(code) = r.addr_village_code {
-        address.extend(crate::patients::region_path(conn, &code).await?);
-    }
-    let mut address = address.join(", ");
-    if let Some(pc) = r.addr_postal_code.filter(|s| !s.is_empty()) {
-        address.push(' ');
-        address.push_str(&pc);
-    }
+    let address = join_address(
+        conn,
+        r.addr_street,
+        r.addr_rt,
+        r.addr_rw,
+        r.addr_village_code,
+        r.addr_postal_code,
+    )
+    .await?;
     Ok(json!({
         "no": r.patient_no,
         "name": name,
