@@ -8,6 +8,7 @@ no = No
 
 ## Navigation
 nav-home = Home
+nav-menu = Menu
 nav-users = Users
 nav-account = My account
 nav-logout = Log out
@@ -34,7 +35,10 @@ login-2fa-recovery-hint = Lost your phone? Enter one of your recovery codes in t
 
 ## Home
 home-welcome = Welcome, { $name }
-home-intro = Choose a menu at the top to start working.
+home-intro = What would you like to do today?
+home-action-queue = See who is waiting and call the next patient.
+home-action-search = Open a record by name, patient number or date of birth.
+home-action-new = Create a record for a first-time patient.
 
 ## Account
 account-title = My account

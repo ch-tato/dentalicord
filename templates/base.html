@@ -5,37 +5,52 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="htmx-config" content='{"includeIndicatorStyles": false, "responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "422", "swap": true}, {"code": "[45]..", "swap": false, "error": true}]}'>
   <title>{% block title %}{% endblock %} · {{ l.t("app-name") }}</title>
+  <link rel="preload" href="/static/fonts/source-serif-4-latin.woff2?v={{ crate::web::asset_version() }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/inter-latin.woff2?v={{ crate::web::asset_version() }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/app.css?v={{ crate::web::asset_version() }}">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/static/icon-192.png">
-  <meta name="theme-color" content="#0f6e7a">
+  <link rel="icon" href="/static/icon.svg?v={{ crate::web::asset_version() }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icon-192.png?v={{ crate::web::asset_version() }}">
+  <meta name="theme-color" content="#FAF9F5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1F1E1D" media="(prefers-color-scheme: dark)">
   <script src="/static/htmx-2.0.11.min.js" defer></script>
   <script src="/static/app.js?v={{ crate::web::asset_version() }}" defer></script>
 </head>
 <body{% if !l.csrf.is_empty() %} hx-headers='{"X-CSRF-Token": "{{ l.csrf }}"}'{% endif %}>
   <header class="top">
-    <a class="brand" href="/">{{ l.t("app-name") }}</a>
-    {% if let Some(nav) = l.nav %}
-    <nav>
+    <div class="top-inner">
+      <a class="brand" href="/">
+        <img class="brand-icon" src="/static/icon.svg?v={{ crate::web::asset_version() }}" alt="" width="28" height="28">
+        <span class="brand-name">{{ l.t("app-name") }}</span>
+      </a>
+      {% if let Some(nav) = l.nav %}
       {% if nav.full %}
-      <a href="/queue">{{ l.t("nav-queue") }}</a>
-      <a href="/patients">{{ l.t("nav-patients") }}</a>
-      {% if nav.is_admin %}
-      <a href="/corrections">{{ l.t("nav-corrections") }}</a>
-      <a href="/settings">{{ l.t("nav-settings") }}</a>
-      <a href="/users">{{ l.t("nav-users") }}</a>
-      <a href="/operations">{{ l.t("nav-operations") }}</a>
+      <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="site-nav">{{ l.t("nav-menu") }}</button>
       {% endif %}
-      <a href="/account">{{ l.t("nav-account") }}</a>
+      <nav id="site-nav" class="top-nav">
+        {% if nav.full %}
+        <div class="top-links">
+          <a href="/queue"{% if nav.is_active("/queue") %} aria-current="page"{% endif %}>{{ l.t("nav-queue") }}</a>
+          <a href="/patients"{% if nav.is_active("/patients") %} aria-current="page"{% endif %}>{{ l.t("nav-patients") }}</a>
+          {% if nav.is_admin %}
+          <a href="/corrections"{% if nav.is_active("/corrections") %} aria-current="page"{% endif %}>{{ l.t("nav-corrections") }}</a>
+          <a href="/settings"{% if nav.is_active("/settings") %} aria-current="page"{% endif %}>{{ l.t("nav-settings") }}</a>
+          <a href="/users"{% if nav.is_active("/users") %} aria-current="page"{% endif %}>{{ l.t("nav-users") }}</a>
+          <a href="/operations"{% if nav.is_active("/operations") %} aria-current="page"{% endif %}>{{ l.t("nav-operations") }}</a>
+          {% endif %}
+          <a href="/account"{% if nav.is_active("/account") %} aria-current="page"{% endif %}>{{ l.t("nav-account") }}</a>
+        </div>
+        {% endif %}
+        <div class="top-user">
+          <span class="who">{{ nav.display_name }}</span>
+          <form method="post" action="/logout" class="inline">
+            <input type="hidden" name="csrf" value="{{ l.csrf }}">
+            <button type="submit" class="secondary small">{{ l.t("nav-logout") }}</button>
+          </form>
+        </div>
+      </nav>
       {% endif %}
-      <span class="who">{{ nav.display_name }}</span>
-      <form method="post" action="/logout" class="inline">
-        <input type="hidden" name="csrf" value="{{ l.csrf }}">
-        <button type="submit" class="link">{{ l.t("nav-logout") }}</button>
-      </form>
-    </nav>
-    {% endif %}
+    </div>
   </header>
   <main>
     {% block content %}{% endblock %}

@@ -8,6 +8,7 @@ no = Tidak
 
 ## Navigation
 nav-home = Beranda
+nav-menu = Menu
 nav-users = Pengguna
 nav-account = Akun saya
 nav-logout = Keluar
@@ -34,7 +35,10 @@ login-2fa-recovery-hint = Ponsel hilang? Masukkan salah satu kode pemulihan Anda
 
 ## Home
 home-welcome = Selamat datang, { $name }
-home-intro = Pilih menu di bagian atas untuk mulai bekerja.
+home-intro = Apa yang ingin Anda kerjakan hari ini?
+home-action-queue = Lihat siapa yang menunggu dan panggil pasien berikutnya.
+home-action-search = Buka rekam medis dengan nama, nomor pasien, atau tanggal lahir.
+home-action-new = Buat rekam medis untuk pasien yang baru pertama datang.
 
 ## Account
 account-title = Akun saya

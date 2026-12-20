@@ -1,54 +1,76 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("nav-home") }}{% endblock %}
 {% block content %}
-<section class="card">
+<header class="page-head hero">
   {% if let Some(nav) = l.nav %}<h1>{{ l.t1("home-welcome", "name", nav.display_name) }}</h1>{% endif %}
   <p class="muted">{{ l.t("home-intro") }}</p>
-  <p class="row">
-    <a class="button" href="/queue">{{ l.t("nav-queue") }}</a>
-    <a class="button" href="/patients">{{ l.t("pt-search-title") }}</a>
-    <a class="button" href="/patients/new">{{ l.t("pt-new-title") }}</a>
-  </p>
-</section>
+</header>
 {% if is_admin %}
 {% if letterhead_missing %}
-<section class="card">
-  <p class="notice">{{ l.t("doc-letterhead-missing") }} <a href="/settings">{{ l.t("doc-letterhead-open-settings") }}</a></p>
-</section>
+<p class="notice">{{ l.t("doc-letterhead-missing") }} <a href="/settings">{{ l.t("doc-letterhead-open-settings") }}</a></p>
 {% endif %}
 {% if backup.stale %}
-<section class="card">
+<div class="banner-stack">
   {% include "backup_warning.html" %}
-  <p><a href="/operations">{{ l.t("ops-title") }}</a></p>
-</section>
+  <p class="banner-link"><a href="/operations">{{ l.t("ops-title") }}</a></p>
+</div>
 {% endif %}
-<section class="card">
-  <h2>{{ l.t("home-attention") }}</h2>
-  {% if attention.is_empty() %}
-  <p class="muted">{{ l.t("home-attention-none") }}</p>
-  {% else %}
-  <p class="muted">{{ l.t("home-attention-help") }}</p>
-  <ul>
-    {% for a in attention %}
-    <li><a href="/visits/{{ a.visit_id }}/finish">{{ a.patient }} · {{ l.t("visit-title") }} {{ a.visit_no }}</a>: {% for r in a.reasons %}{{ l.t(r) }}{% if !loop.last %}; {% endif %}{% endfor %}</li>
-    {% endfor %}
-  </ul>
-  {% endif %}
-</section>
-<section class="card">
-  <h2>{{ l.t("home-unpaid") }}</h2>
-  {% if unpaid.is_empty() %}
-  <p class="muted">{{ l.t("home-unpaid-none") }}</p>
-  {% else %}
-  <table>
-    <thead><tr><th>{{ l.t("inv-number") }}</th><th>{{ l.t("home-patient") }}</th><th>{{ l.t("inv-due") }}</th></tr></thead>
-    <tbody>
-      {% for u in unpaid %}
-      <tr><td><a href="{{ u.href }}">{{ u.number }}</a></td><td>{{ u.patient }}</td><td>{{ u.due }}</td></tr>
+{% endif %}
+<div class="tiles">
+  <a class="tile" href="/queue">
+    <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></span>
+    <span class="tile-title">{{ l.t("nav-queue") }}</span>
+    <span class="tile-desc">{{ l.t("home-action-queue") }}</span>
+  </a>
+  <a class="tile" href="/patients">
+    <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></span>
+    <span class="tile-title">{{ l.t("pt-search-title") }}</span>
+    <span class="tile-desc">{{ l.t("home-action-search") }}</span>
+  </a>
+  <a class="tile" href="/patients/new">
+    <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"/><path d="M3 20c0-3.6 3.1-6 7-6 1.4 0 2.7.3 3.8.9M18 14v6M15 17h6"/></svg></span>
+    <span class="tile-title">{{ l.t("pt-new-title") }}</span>
+    <span class="tile-desc">{{ l.t("home-action-new") }}</span>
+  </a>
+</div>
+{% if is_admin %}
+<div class="dash">
+  <section class="card">
+    <div class="card-head">
+      <h2>{{ l.t("home-attention") }}</h2>
+      {% if !attention.is_empty() %}<span class="count">{{ attention.len() }}</span>{% endif %}
+    </div>
+    {% if attention.is_empty() %}
+    <p class="empty">{{ l.t("home-attention-none") }}</p>
+    {% else %}
+    <p class="muted">{{ l.t("home-attention-help") }}</p>
+    <ul class="list">
+      {% for a in attention %}
+      <li><a href="/visits/{{ a.visit_id }}/finish">{{ a.patient }} · {{ l.t("visit-title") }} {{ a.visit_no }}</a> <span class="muted">{% for r in a.reasons %}{{ l.t(r) }}{% if !loop.last %}; {% endif %}{% endfor %}</span></li>
       {% endfor %}
-    </tbody>
-  </table>
-  {% endif %}
-</section>
+    </ul>
+    {% endif %}
+  </section>
+  <section class="card">
+    <div class="card-head">
+      <h2>{{ l.t("home-unpaid") }}</h2>
+      {% if !unpaid.is_empty() %}<span class="count">{{ unpaid.len() }}</span>{% endif %}
+    </div>
+    {% if unpaid.is_empty() %}
+    <p class="empty">{{ l.t("home-unpaid-none") }}</p>
+    {% else %}
+    <div class="scroll-box">
+      <table>
+        <thead><tr><th>{{ l.t("inv-number") }}</th><th>{{ l.t("home-patient") }}</th><th class="num">{{ l.t("inv-due") }}</th></tr></thead>
+        <tbody>
+          {% for u in unpaid %}
+          <tr><td><a href="{{ u.href }}">{{ u.number }}</a></td><td>{{ u.patient }}</td><td class="money num">{{ u.due }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </section>
+</div>
 {% endif %}
 {% endblock %}

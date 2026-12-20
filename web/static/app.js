@@ -65,11 +65,40 @@ document.addEventListener('change', (e) => {
 
 // After a save on a visit step the page reloads with ?msg= or ?err=: bring the
 // step tabs and the message into view instead of leaving the reader at the top.
+// Otherwise keep the current visit step pill centered in its horizontal track on phones.
 document.addEventListener('DOMContentLoaded', () => {
   const params = new URLSearchParams(location.search);
-  if (!params.has('msg') && !params.has('err')) return;
-  const tabs = document.querySelector('.visit-head nav.steps');
-  if (tabs) tabs.scrollIntoView({ block: 'start' });
+  if (params.has('msg') || params.has('err')) {
+    const tabs = document.querySelector('.visit-head nav.steps');
+    if (tabs) tabs.scrollIntoView({ block: 'start' });
+  } else {
+    const steps = document.querySelector('.visit-head nav.steps');
+    const currentStep = steps && steps.querySelector('a[aria-current="step"]');
+    if (steps && currentStep) {
+      steps.scrollLeft = Math.max(0, currentStep.offsetLeft - (steps.clientWidth - currentStep.offsetWidth) / 2);
+    }
+  }
+});
+
+// Mobile navigation drawer toggle.
+document.addEventListener('click', (e) => {
+  const toggle = e.target.closest && e.target.closest('[data-nav-toggle]');
+  if (!toggle) return;
+  const header = toggle.closest('header.top');
+  if (!header) return;
+  const open = header.classList.toggle('nav-open');
+  toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const header = document.querySelector('header.top.nav-open');
+  if (!header) return;
+  header.classList.remove('nav-open');
+  const toggle = header.querySelector('[data-nav-toggle]');
+  if (toggle) {
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.focus();
+  }
 });
 
 // Extra-oral "normal" quick fill: only empty fields get the normal finding.
