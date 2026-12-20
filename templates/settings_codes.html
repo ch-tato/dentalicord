@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("codes-title") }}{% endblock %}
 {% block content %}
-<section class="card">
+<header class="page-head">
   <h1>{{ l.t("codes-title") }}</h1>
   <p class="muted">{{ l.t("codes-help") }}</p>
+</header>
+<section class="card">
   {% if !msg.is_empty() %}<p class="{% if msg_ok %}ok{% else %}error{% endif %}" role="status">{{ msg }}</p>{% endif %}
   <form method="get" action="/settings/codes" class="row">
     <div>

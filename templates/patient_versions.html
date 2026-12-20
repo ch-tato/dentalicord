@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("pt-versions-title") }} · {{ patient_no }}{% endblock %}
 {% block content %}
-<section class="card">
+<header class="page-head">
   <h1>{{ l.t("pt-versions-title") }} · <a href="/patients/{{ id }}">{{ patient_no }}</a></h1>
+</header>
+<section class="card">
   <table>
     <thead>
       <tr>

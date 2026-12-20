@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("pt-search-title") }}{% endblock %}
 {% block content %}
+<header class="page-head">
+  <h1>{{ l.t("pt-search-title") }}</h1>
+  <a class="button" href="/patients/new">{{ l.t("pt-new-title") }}</a>
+</header>
 <section class="card">
-  <div class="row spread">
-    <h1>{{ l.t("pt-search-title") }}</h1>
-    <a class="button" href="/patients/new">{{ l.t("pt-new-title") }}</a>
-  </div>
   <form method="post" action="/patients/search" role="search">
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
     <label for="q">{{ l.t("pt-search-label") }}</label>

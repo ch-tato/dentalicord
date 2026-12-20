@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("ops-title") }}{% endblock %}
 {% block content %}
-<section class="card">
+<header class="page-head">
   <h1>{{ l.t("ops-title") }}</h1>
+</header>
+<section class="card">
   {% include "backup_warning.html" %}
   <dl class="grid">
     <div><dt>{{ l.t("ops-last-offsite") }}</dt><dd>{% if backup.last_offsite.is_empty() %}{{ l.t("ops-never") }}{% else %}{{ backup.last_offsite }}{% endif %}</dd></div>

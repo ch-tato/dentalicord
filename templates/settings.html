@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("settings-title") }}{% endblock %}
 {% block content %}
-<section class="card">
+<header class="page-head">
   <h1>{{ l.t("settings-title") }}</h1>
+</header>
+<section class="card">
   {% if !msg.is_empty() %}<p class="ok" role="status">{{ msg }}</p>{% endif %}
   {% if errors.any() %}<p class="error" role="alert">{{ l.t("err-summary") }}</p>{% endif %}
   <form method="post" action="/settings" novalidate>

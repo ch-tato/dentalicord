@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("corr-title") }}{% endblock %}
 {% block content %}
-<section class="card">
+<header class="page-head">
   <h1>{{ l.t("corr-title") }}</h1>
   <p class="muted">{{ l.t("corr-help") }}</p>
+</header>
+<section class="card">
   {% if !msg.is_empty() %}<p class="notice" role="status">{{ msg }}</p>{% endif %}
   {% if rows.is_empty() %}
   <p class="muted">{{ l.t("corr-none") }}</p>

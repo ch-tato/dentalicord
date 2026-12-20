@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("cat-title") }}{% endblock %}
 {% block content %}
-<section class="card">
+<header class="page-head">
   <h1>{{ l.t("cat-title") }}</h1>
   <p class="muted">{{ l.t("cat-help") }}</p>
+</header>
+<section class="card">
   <p><a href="/settings">{{ l.t("settings-title") }}</a></p>
   <table>
     <thead><tr><th>{{ l.t("cat-name") }}</th><th>{{ l.t("cat-category") }}</th><th>{{ l.t("cat-code") }}</th><th>{{ l.t("cat-price") }}</th><th>{{ l.t("cat-flags") }}</th></tr></thead>

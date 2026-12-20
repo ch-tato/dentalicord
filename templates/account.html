@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("account-title") }}{% endblock %}
 {% block content %}
-<section class="card">
+<header class="page-head">
   <h1>{{ l.t("account-title") }}</h1>
+</header>
+<section class="card">
   {% if saved %}<p class="ok" role="status">{{ l.t("saved") }}</p>{% endif %}
   {% if let Some(e) = error %}<p class="error" role="alert">{{ e }}</p>{% endif %}
   <dl>

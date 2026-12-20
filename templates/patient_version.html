@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("pt-version-no") }} {{ version_no }} · {{ patient_no }}{% endblock %}
 {% block content %}
-<section class="card">
+<header class="page-head">
   <h1><a href="/patients/{{ id }}/versions">{{ patient_no }}</a> · {{ l.t("pt-version-no") }} {{ version_no }}</h1>
   <p class="muted">{{ l.t(kind_id) }} · {{ at }}</p>
+</header>
+<section class="card">
   <dl>
     <dt>{{ l.t("pt-full-name") }}</dt><dd>{{ name }}</dd>
     {% for (label, value) in rows %}

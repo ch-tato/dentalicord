@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t(title_id) }}{% endblock %}
 {% block content %}
-<section class="card">
+<header class="page-head">
   <h1>{{ l.t(title_id) }}{% if editing %} · {{ patient_no }}{% endif %}</h1>
+</header>
+<section class="card">
   {% if !outcome.is_empty() %}<p class="notice" role="alert">{{ outcome }}</p>{% endif %}
   {% if errors.any() %}<div class="error" role="alert" data-error-summary><p>{{ l.t("err-summary") }}</p></div>{% endif %}
   <p class="muted required-legend">{{ l.t("form-required-legend") }}</p>

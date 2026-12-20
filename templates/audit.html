@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("audit-title") }}{% endblock %}
 {% block content %}
-<section class="card">
+<header class="page-head">
   <h1>{{ l.t("audit-title") }}</h1>
+</header>
+<section class="card">
   <form method="get" action="/audit" class="grid">
     <div><label for="user">{{ l.t("audit-user") }}</label>
       <select id="user" name="user">

@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{{ patient_no }} · {{ l.t(a.kind_id) }}{% endblock %}
 {% block content %}
+<header class="page-head">
+  <h1><a href="/patients/{{ patient_id }}">{{ name }}</a> <span class="muted">{{ patient_no }}</span></h1>
+  {% if let Some(vid) = visit_id %}<a href="/visits/{{ vid }}/attachments">{{ l.t("att-back-to-visit") }}</a>{% endif %}
+</header>
 <section class="card">
-  <div class="row spread">
-    <h1><a href="/patients/{{ patient_id }}">{{ name }}</a> <span class="muted">{{ patient_no }}</span></h1>
-    {% if let Some(vid) = visit_id %}<a href="/visits/{{ vid }}/attachments">{{ l.t("att-back-to-visit") }}</a>{% endif %}
-  </div>
   {% if !msg.is_empty() %}<p class="notice" role="status">{{ msg }}</p>{% endif %}
   {% if a.archived %}<p class="notice">{{ l.t1("att-archived-reason", "reason", archive_reason) }}</p>{% endif %}
   <figure class="viewer">

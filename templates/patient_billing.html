@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ patient_no }} · {{ l.t("bill-title") }}{% endblock %}
 {% block content %}
-<section class="card">
+<header class="page-head">
   <h1><a href="/patients/{{ id }}">{{ name }}</a> <span class="muted">{{ patient_no }}</span></h1>
+</header>
+<section class="card">
   <h2>{{ l.t("bill-title") }}</h2>
   {% if !msg.is_empty() %}<p class="ok" role="status">{{ msg }}</p>{% endif %}
   {% if let Some(m) = error %}<p class="error" role="alert">{{ m }}</p>{% endif %}

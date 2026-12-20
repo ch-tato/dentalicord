@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("drug-title") }}{% endblock %}
 {% block content %}
-<section class="card">
+<header class="page-head">
   <h1>{{ l.t("drug-title") }}</h1>
   <p class="muted">{{ l.t("drug-help") }}</p>
+</header>
+<section class="card">
   <p><a href="/settings">{{ l.t("settings-title") }}</a></p>
   {% if rows.is_empty() %}
   <p class="muted">{{ l.t("drug-empty") }}</p>

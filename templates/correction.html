@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("corr-title") }} · {{ patient_no }}{% endblock %}
 {% block content %}
-<section class="card">
+<header class="page-head">
   <h1>{{ l.t("corr-title") }} · <a href="/patients/{{ patient_id }}">{{ patient_no }}</a></h1>
+</header>
+<section class="card">
   <p>{{ l.t1("corr-requested-by", "who", by) }} · {{ at }}</p>
   <p><strong>{{ l.t("pt-reason") }}:</strong> {{ reason }}</p>
   {% if stale %}<p class="error" role="alert">{{ l.t("corr-msg-stale") }}</p>{% endif %}

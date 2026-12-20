@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("tpl-title") }}{% endblock %}
 {% block content %}
-<section class="card">
+<header class="page-head">
   <h1>{{ l.t("tpl-title") }}</h1>
   <p class="muted">{{ l.t("tpl-help") }}</p>
+</header>
+<section class="card">
   <p><a href="/settings">{{ l.t("settings-title") }}</a></p>
   <table>
     <thead><tr><th>{{ l.t("tpl-name") }}</th><th>{{ l.t("tpl-kind") }}</th><th>{{ l.t("tpl-topic") }}</th></tr></thead>
