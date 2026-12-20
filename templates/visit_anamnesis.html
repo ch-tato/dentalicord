@@ -48,5 +48,5 @@
   </form>
 </section>
 <script type="application/json" id="odo-data">{{ odo|safe }}</script>
-<script type="module" src="/static/dc-odontogram.js"></script>
+<script type="module" src="/static/dc-odontogram.js?v={{ crate::web::asset_version() }}"></script>
 {% endblock %}

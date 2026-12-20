@@ -77,3 +77,36 @@ async fn healthcheck_command_fails_without_a_server() {
     drop(listener);
     assert!(dentalicord::healthcheck::check(&addr).await.is_err());
 }
+
+/// Pages link the stylesheet and scripts with a content version, so a new build is never
+/// hidden behind a cached old copy; the files themselves may be cached for a year.
+#[tokio::test]
+async fn static_assets_are_linked_with_a_content_version() {
+    let db = TestDb::migrated().await;
+    let st = common::state(&db);
+    let v = dentalicord::web::asset_version();
+    assert_eq!(v.len(), 12);
+    let login = common::Client::new(st.clone()).get("/login").await;
+    assert!(login.body.contains(&format!("/static/app.css?v={v}")));
+    assert!(login.body.contains(&format!("/static/app.js?v={v}")));
+    for path in [
+        "/static/app.css",
+        "/static/app.js",
+        "/static/dc-odontogram.js",
+    ] {
+        let r = router(st.clone())
+            .oneshot(
+                Request::get(format!("{path}?v={v}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(r.status(), StatusCode::OK);
+        assert_eq!(
+            r.headers()["cache-control"].to_str().unwrap(),
+            "max-age=31536000, immutable"
+        );
+    }
+    db.drop().await;
+}

@@ -695,21 +695,42 @@ fn static_file(content_type: &'static str, max_age: &'static str, body: &'static
         .into_response()
 }
 
-async fn app_css() -> Response {
-    static CSS: &[u8] = include_bytes!("../../web/static/app.css");
-    static_file("text/css; charset=utf-8", "max-age=3600", CSS)
-}
-
+static APP_CSS: &[u8] = include_bytes!("../../web/static/app.css");
 /// Page helpers (error summary).
-async fn app_js() -> Response {
-    static JS: &[u8] = include_bytes!("../../web/static/app.js");
-    static_file("text/javascript; charset=utf-8", "max-age=3600", JS)
+static APP_JS: &[u8] = include_bytes!("../../web/static/app.js");
+/// The odontogram component, built from `web/odontogram` (`npm run build`).
+static ODONTOGRAM_JS: &[u8] = include_bytes!("../../web/static/dc-odontogram.js");
+
+/// Version of the stylesheet and scripts, from their contents. Pages link them as
+/// `/static/app.css?v=…`: a new build gives new URLs, so a browser never keeps an old
+/// copy, and the files can be cached for a year.
+pub fn asset_version() -> &'static str {
+    static V: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
+        use sha2::{Digest, Sha256};
+        let mut h = Sha256::new();
+        for part in [APP_CSS, APP_JS, ODONTOGRAM_JS] {
+            h.update(part);
+        }
+        h.finalize()[..6]
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect()
+    });
+    &V
 }
 
-/// The odontogram component, built from `web/odontogram` (`npm run build`).
+const VERSIONED: &str = "max-age=31536000, immutable";
+
+async fn app_css() -> Response {
+    static_file("text/css; charset=utf-8", VERSIONED, APP_CSS)
+}
+
+async fn app_js() -> Response {
+    static_file("text/javascript; charset=utf-8", VERSIONED, APP_JS)
+}
+
 async fn odontogram_js() -> Response {
-    static JS: &[u8] = include_bytes!("../../web/static/dc-odontogram.js");
-    static_file("text/javascript; charset=utf-8", "max-age=3600", JS)
+    static_file("text/javascript; charset=utf-8", VERSIONED, ODONTOGRAM_JS)
 }
 
 /// Web app manifest (OPS-08). Names are not translated: "Dentalicord" is the app's name
