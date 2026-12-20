@@ -196,3 +196,18 @@ table.invoice select { min-width: 9rem; }
 table.invoice td:nth-child(3) input { max-width: 5rem; }
 td.void-cell { min-width: 16rem; }
 td.money { white-space: nowrap; }
+
+/* Required fields (D-091): a mark after the label of every required field. */
+label:has(+ input[required])::after,
+label:has(+ select[required])::after,
+label:has(+ textarea[required])::after { content: " *"; color: var(--error); }
+.required-legend { font-size: .92rem; }
+.required-legend::before { content: "* "; color: var(--error); }
+[aria-invalid="true"] { border-color: var(--error); }
+[data-error-summary] ul { margin: .4rem 0 0; padding-left: 1.2rem; }
+[data-error-summary] a { color: var(--error); }
+details.allergy-edit { margin: .5rem 0; }
+details.allergy-edit > summary { cursor: pointer; font-weight: 600; }
+/* A fieldset is as wide as its widest child by default; let the odontogram scroll inside it
+   on narrow screens instead of widening the page. */
+fieldset { min-width: 0; }

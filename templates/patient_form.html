@@ -4,7 +4,8 @@
 <section class="card">
   <h1>{{ l.t(title_id) }}{% if editing %} · {{ patient_no }}{% endif %}</h1>
   {% if !outcome.is_empty() %}<p class="notice" role="alert">{{ outcome }}</p>{% endif %}
-  {% if errors.any() %}<p class="error" role="alert">{{ l.t("err-summary") }}</p>{% endif %}
+  {% if errors.any() %}<div class="error" role="alert" data-error-summary><p>{{ l.t("err-summary") }}</p></div>{% endif %}
+  <p class="muted required-legend">{{ l.t("form-required-legend") }}</p>
   <form method="post" action="{{ action }}" novalidate>
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
 
@@ -244,7 +245,7 @@
         <summary>{{ l.t("privacy-show") }}</summary>
         {% include "privacy_text.html" %}
       </details>
-      <label class="check"><input type="checkbox" name="privacy_consent" value="1"{% if consent %} checked{% endif %}> {{ l.t("pt-privacy-consent") }}</label>
+      <label class="check"><input type="checkbox" id="privacy_consent" name="privacy_consent" value="1"{% if consent %} checked{% endif %}> {{ l.t("pt-privacy-consent") }}</label>
       {% let m = self.e("privacy_consent") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
     </fieldset>
     {% endif %}

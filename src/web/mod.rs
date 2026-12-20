@@ -73,6 +73,7 @@ pub fn routes() -> Vec<RouteDef> {
         // Public by design: reveals only up/down.
         r(M::GET, "/healthz", Public, get(healthz)),
         r(M::GET, "/static/app.css", Public, get(app_css)),
+        r(M::GET, "/static/app.js", Public, get(app_js)),
         r(M::GET, "/static/htmx-2.0.11.min.js", Public, get(htmx_js)),
         // Installable app (OPS-08, D-055): manifest and icons, no service worker.
         r(M::GET, "/manifest.webmanifest", Public, get(manifest)),
@@ -690,6 +691,12 @@ fn static_file(content_type: &'static str, max_age: &'static str, body: &'static
 async fn app_css() -> Response {
     static CSS: &[u8] = include_bytes!("../../web/static/app.css");
     static_file("text/css; charset=utf-8", "max-age=3600", CSS)
+}
+
+/// Page helpers (error summary).
+async fn app_js() -> Response {
+    static JS: &[u8] = include_bytes!("../../web/static/app.js");
+    static_file("text/javascript; charset=utf-8", "max-age=3600", JS)
 }
 
 /// The odontogram component, built from `web/odontogram` (`npm run build`).

@@ -11,6 +11,7 @@
   <link rel="apple-touch-icon" href="/static/icon-192.png">
   <meta name="theme-color" content="#0f6e7a">
   <script src="/static/htmx-2.0.11.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
 </head>
 <body{% if !l.csrf.is_empty() %} hx-headers='{"X-CSRF-Token": "{{ l.csrf }}"}'{% endif %}>
   <header class="top">

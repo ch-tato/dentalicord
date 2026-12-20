@@ -66,12 +66,28 @@ async fn registration_requires_fields_and_numbers_patients() {
     add_user(&db, "sari", Role::Assistant, PW, false).await;
     let mut c = Client::new(st.clone());
     c.login("sari", PW).await;
-    assert_eq!(c.get("/patients/new").await.status, StatusCode::OK);
+    let r = c.get("/patients/new").await;
+    assert_eq!(r.status, StatusCode::OK);
+    // Required fields are explained (D-091); no error summary before a save.
+    assert!(
+        r.body.contains("Kolom bertanda bintang wajib diisi.")
+            || r.body.contains("Fields marked with a star are required.")
+    );
+    assert!(!r.body.contains("data-error-summary"));
 
     // Nothing filled in: the form comes back with errors and nothing is saved.
     let r = c.post("/patients", &[]).await;
     assert_eq!(r.status, StatusCode::OK);
     assert!(r.body.contains("field-error"));
+    // The summary that `app.js` fills with links to the fields.
+    assert!(r.body.contains("data-error-summary"));
+    assert!(
+        r.body
+            .contains(r#"<script src="/static/app.js" defer></script>"#)
+    );
+    let js = c.get("/static/app.js").await;
+    assert_eq!(js.status, StatusCode::OK);
+    assert!(js.body.contains("data-error-summary"));
     assert_eq!(count(&db, "SELECT count(*) FROM patient").await, 0);
 
     // Each required field on its own is refused.
