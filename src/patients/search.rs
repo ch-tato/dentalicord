@@ -155,11 +155,14 @@ pub async fn search(
         .map(|ph| keys.blind_index(PHONE_DOMAIN, ph));
     let name_like = p.name.as_deref().map(|n| format!("%{}%", like_escape(n)));
     // `<%` uses the trigram index with this threshold; custom plans let the unused
-    // branches (NULL parameters) drop out, so the name branches can use the index.
+    // branches (NULL parameters) drop out, so the name branches can use the index. The
+    // planner underrates trigram matching: for a common name it would rather compare
+    // every row (about 4x slower at 10,000 patients), so sequential scans are off here.
     let mut tx = sqlx::Connection::begin(&mut *conn).await?;
     sqlx::query!(
         "SELECT set_config('pg_trgm.word_similarity_threshold', $1, true) AS a,
-                set_config('plan_cache_mode', 'force_custom_plan', true) AS b",
+                set_config('plan_cache_mode', 'force_custom_plan', true) AS b,
+                set_config('enable_seqscan', 'off', true) AS c",
         NAME_SIMILARITY.to_string()
     )
     .fetch_one(&mut *tx)
