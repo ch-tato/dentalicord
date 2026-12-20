@@ -53,6 +53,8 @@ The database container is managed with `scripts/dev-db.sh up | down | reset | ps
 | Status | `scripts/staging.sh status` |
 | Remove | `scripts/staging.sh uninstall` |
 
+HTTPS for a phone or a second laptop goes through Tailscale, as on the server: enable HTTPS certificates once in the Tailscale admin console (DNS page), allow your user to configure Tailscale (`sudo tailscale set --operator=$USER`), then `tailscale serve --bg http://127.0.0.1:18080`. Staging is then at `https://<this machine>.<tailnet>.ts.net` for your own tailnet devices only; `tailscale serve reset` removes it.
+
 The units start when you log in. To start them at boot without a login, run `loginctl enable-linger`.
 
 If the database unit fails with `netavark: create veth pair: … Operation not supported`, the kernel was updated but the machine not restarted (the running kernel's modules are gone): reboot, then run `scripts/staging.sh install` again (it skips what is already done).

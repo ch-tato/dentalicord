@@ -123,6 +123,10 @@ Environment=DB_INIT=$STAGING_DIR/db-init.sql"
       printf '%s\n' "$env" >>"$out"
     fi
   done
+  # Rootless only: restored files keep their container owners, which this user cannot
+  # read; inside the containers' user namespace they can be (the server runs as root).
+  sed -i "s|^ExecStart=$BIN/dentalicord-restore-test|ExecStart=/usr/bin/podman unshare $BIN/dentalicord-restore-test|" \
+    "$UNITS/dentalicord-restore-test.service"
   systemctl --user daemon-reload
 }
 
@@ -131,6 +135,12 @@ release() {
   podman build -q -f Containerfile -t "$IMAGE" . >/dev/null
   podman push -q --tls-verify=false "$IMAGE"
   say "pushed $IMAGE"
+}
+
+# Creates a restic repository unless one is there already.
+init_repo() {
+  export RESTIC_REST_USERNAME RESTIC_REST_PASSWORD
+  "$BIN/restic" -r "$1" cat config >/dev/null 2>&1 || "$BIN/restic" -r "$1" init >/dev/null
 }
 
 install_all() {
@@ -146,6 +156,11 @@ install_all() {
     podman exec -i dentalicord-restserver sh -c 'create_user dentalicord "$(cat)"' \
       <"$STAGING_DIR/rest-password" >/dev/null
   fi
+  say "backup repositories"
+  export RESTIC_PASSWORD_FILE=$STAGING_DIR/restic-password
+  RESTIC_REST_USERNAME=dentalicord RESTIC_REST_PASSWORD=$(cat "$STAGING_DIR/rest-password") \
+    init_repo rest:http://127.0.0.1:8000/dentalicord/
+  init_repo "$STAGING_DIR/local-repo"
   release
   podman pull -q --tls-verify=false "$IMAGE" >/dev/null
   say "secrets"
