@@ -89,10 +89,22 @@ async fn static_assets_are_linked_with_a_content_version() {
     let login = common::Client::new(st.clone()).get("/login").await;
     assert!(login.body.contains(&format!("/static/app.css?v={v}")));
     assert!(login.body.contains(&format!("/static/app.js?v={v}")));
+    assert!(
+        login
+            .body
+            .contains(&format!("/static/fonts/source-serif-4-latin.woff2?v={v}"))
+    );
+    assert!(
+        login
+            .body
+            .contains(&format!("/static/fonts/inter-latin.woff2?v={v}"))
+    );
     for path in [
         "/static/app.css",
         "/static/app.js",
         "/static/dc-odontogram.js",
+        "/static/fonts/source-serif-4-latin.woff2",
+        "/static/fonts/inter-latin.woff2",
     ] {
         let r = router(st.clone())
             .oneshot(

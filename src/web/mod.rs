@@ -76,6 +76,18 @@ pub fn routes() -> Vec<RouteDef> {
         r(M::GET, "/static/app.css", Public, get(app_css)),
         r(M::GET, "/static/app.js", Public, get(app_js)),
         r(M::GET, "/static/htmx-2.0.11.min.js", Public, get(htmx_js)),
+        r(
+            M::GET,
+            "/static/fonts/source-serif-4-latin.woff2",
+            Public,
+            get(font_serif),
+        ),
+        r(
+            M::GET,
+            "/static/fonts/inter-latin.woff2",
+            Public,
+            get(font_sans),
+        ),
         // Installable app (OPS-08, D-055): manifest and icons, no service worker.
         r(M::GET, "/manifest.webmanifest", Public, get(manifest)),
         r(M::GET, "/static/icon.svg", Public, get(icon_svg)),
@@ -701,6 +713,9 @@ static APP_CSS: &[u8] = include_bytes!("../../web/static/app.css");
 static APP_JS: &[u8] = include_bytes!("../../web/static/app.js");
 /// The odontogram component, built from `web/odontogram` (`npm run build`).
 static ODONTOGRAM_JS: &[u8] = include_bytes!("../../web/static/dc-odontogram.js");
+/// Self-hosted OFL fonts (Latin variable WOFF2).
+static FONT_SERIF: &[u8] = include_bytes!("../../web/static/fonts/source-serif-4-latin.woff2");
+static FONT_SANS: &[u8] = include_bytes!("../../web/static/fonts/inter-latin.woff2");
 
 /// Version of the stylesheet and scripts, from their contents. Pages link them as
 /// `/static/app.css?v=…`: a new build gives new URLs, so a browser never keeps an old
@@ -709,7 +724,7 @@ pub fn asset_version() -> &'static str {
     static V: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
         use sha2::{Digest, Sha256};
         let mut h = Sha256::new();
-        for part in [APP_CSS, APP_JS, ODONTOGRAM_JS] {
+        for part in [APP_CSS, APP_JS, ODONTOGRAM_JS, FONT_SERIF, FONT_SANS] {
             h.update(part);
         }
         h.finalize()[..6]
@@ -723,7 +738,20 @@ pub fn asset_version() -> &'static str {
 const VERSIONED: &str = "max-age=31536000, immutable";
 
 async fn app_css() -> Response {
-    static_file("text/css; charset=utf-8", VERSIONED, APP_CSS)
+    static BODY: std::sync::LazyLock<Vec<u8>> = std::sync::LazyLock::new(|| {
+        let css = String::from_utf8_lossy(APP_CSS);
+        css.replace("__ASSET_VERSION__", asset_version())
+            .into_bytes()
+    });
+    static_file("text/css; charset=utf-8", VERSIONED, &BODY)
+}
+
+async fn font_serif() -> Response {
+    static_file("font/woff2", VERSIONED, FONT_SERIF)
+}
+
+async fn font_sans() -> Response {
+    static_file("font/woff2", VERSIONED, FONT_SANS)
 }
 
 async fn app_js() -> Response {
@@ -782,6 +810,25 @@ pub struct Nav {
     pub is_admin: bool,
     /// False while a login step (2FA, password change) is still required: only logout shows.
     pub full: bool,
+    pub path: String,
+}
+
+impl Nav {
+    pub fn is_active(&self, href: &str) -> bool {
+        let p = self.path.as_str();
+        let prefix =
+            |base: &str| p == base || p.strip_prefix(base).is_some_and(|r| r.starts_with('/'));
+        match href {
+            "/queue" => prefix("/queue"),
+            "/patients" => prefix("/patients") || prefix("/visits") || prefix("/attachments"),
+            "/corrections" => prefix("/corrections"),
+            "/settings" => prefix("/settings") || prefix("/privacy"),
+            "/users" => prefix("/users"),
+            "/operations" => prefix("/operations") || prefix("/audit"),
+            "/account" => prefix("/account"),
+            _ => p == href,
+        }
+    }
 }
 
 impl Layout {
@@ -812,6 +859,7 @@ impl Layout {
                 display_name: ctx.user.display_name.clone(),
                 is_admin: ctx.user.is_admin(),
                 full: ctx.stage == guard::Stage::Full,
+                path: ctx.path.clone(),
             }),
             csrf: ctx.session.csrf_token.clone(),
         }
