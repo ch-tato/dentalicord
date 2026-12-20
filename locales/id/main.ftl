@@ -9,6 +9,8 @@ no = Tidak
 ## Navigation
 nav-home = Beranda
 nav-menu = Menu
+nav-sidebar = Menu samping
+nav-admin-group = Admin
 nav-users = Pengguna
 nav-account = Akun saya
 nav-logout = Keluar
@@ -54,6 +56,10 @@ account-2fa-off = Tidak aktif.
 account-2fa-enable = Aktifkan verifikasi dua langkah
 account-2fa-disable = Nonaktifkan
 account-2fa-required = Wajib untuk Admin; tidak dapat dinonaktifkan.
+account-recovery-left = Tersisa { $left } dari 10 kode pemulihan.
+account-recovery-low = Buat kode baru selagi ponsel Anda masih ada.
+account-recovery-help = Kode baru menggantikan semua kode pemulihan Anda, dan kode lama langsung tidak berlaku. Masukkan kode yang sedang tampil di aplikasi autentikator.
+account-recovery-new = Buat kode pemulihan baru
 
 role-admin = Admin
 role-assistant = Asisten
@@ -109,7 +115,6 @@ user-error-taken = Nama pengguna ini sudah dipakai.
 nav-queue = Antrean
 nav-patients = Pasien
 nav-corrections = Koreksi
-nav-settings = Pengaturan
 choose = — pilih —
 
 ## Field errors

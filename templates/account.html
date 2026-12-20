@@ -30,20 +30,39 @@
   <p><a href="/account/password">{{ l.t("password-change-link") }}</a></p>
 </section>
 
-<section class="card">
+<section class="card" id="security">
   <h2>{{ l.t("account-2fa") }}</h2>
   {% if totp_enabled %}
     <p>{{ l.t("account-2fa-on") }}</p>
     {% if totp_optional %}
     <form method="post" action="/account/2fa/disable" class="row">
       <input type="hidden" name="csrf" value="{{ l.csrf }}">
-      <label for="disable-code">{{ l.t("login-2fa-code") }}</label>
-      <input id="disable-code" name="code" inputmode="numeric" autocomplete="one-time-code" required>
-      <button type="submit" class="secondary">{{ l.t("account-2fa-disable") }}</button>
+      <div>
+        <label for="disable-code">{{ l.t("login-2fa-code") }}</label>
+        <input id="disable-code" name="code" inputmode="numeric" autocomplete="one-time-code" required>
+      </div>
+      <button type="submit" class="danger">{{ l.t("account-2fa-disable") }}</button>
     </form>
     {% else %}
     <p class="muted">{{ l.t("account-2fa-required") }}</p>
     {% endif %}
+    <h3 id="recovery">{{ l.t("recovery-title") }}</h3>
+    {% if let Some(left) = recovery_left %}
+    {% if recovery_low %}
+    <p class="notice">{{ l.t1("account-recovery-left", "left", left.to_string().as_str()) }} {{ l.t("account-recovery-low") }}</p>
+    {% else %}
+    <p>{{ l.t1("account-recovery-left", "left", left.to_string().as_str()) }}</p>
+    {% endif %}
+    {% endif %}
+    <p class="muted" id="recovery-help">{{ l.t("account-recovery-help") }}</p>
+    <form method="post" action="/account/recovery-codes" class="row">
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
+      <div>
+        <label for="recovery-code">{{ l.t("login-2fa-code") }}</label>
+        <input id="recovery-code" name="code" inputmode="numeric" autocomplete="one-time-code" required aria-describedby="recovery-help">
+      </div>
+      <button type="submit" class="secondary">{{ l.t("account-recovery-new") }}</button>
+    </form>
   {% else %}
     <p>{{ l.t("account-2fa-off") }}</p>
     <p><a href="/account/2fa">{{ l.t("account-2fa-enable") }}</a></p>

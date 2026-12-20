@@ -99,17 +99,25 @@ struct AccountPage {
     totp_enabled: bool,
     /// 2FA is optional (and can be turned off) only for Assistants.
     totp_optional: bool,
+    /// Unused recovery codes, when 2FA is on.
+    recovery_left: Option<usize>,
+    /// At or below this many unused recovery codes the page suggests new ones.
+    recovery_low: bool,
     saved: bool,
     error: Option<String>,
 }
+
+/// Few enough recovery codes left that the account page suggests making new ones.
+const RECOVERY_LOW_AT: usize = 3;
 
 #[derive(Deserialize)]
 pub struct SavedQuery {
     saved: Option<String>,
 }
 
-fn account_page(ctx: &Ctx, saved: bool, error: Option<&str>) -> Result {
+async fn account_page(state: &AppState, ctx: &Ctx, saved: bool, error: Option<&str>) -> Result {
     let tr = ctx.tr();
+    let recovery_left = users::recovery_codes_left(&state.db, ctx.user.id).await?;
     render(&AccountPage {
         l: Layout::for_ctx(ctx),
         username: ctx.user.username.clone(),
@@ -117,18 +125,28 @@ fn account_page(ctx: &Ctx, saved: bool, error: Option<&str>) -> Result {
         locale: ctx.user.locale.code(),
         totp_enabled: ctx.user.totp_enabled,
         totp_optional: ctx.user.role == Role::Assistant,
+        recovery_left,
+        recovery_low: recovery_left.is_some_and(|n| n <= RECOVERY_LOW_AT),
         saved,
         error: error.map(|id| tr.t(id)),
     })
 }
 
-pub async fn page(ctx: Ctx, Query(q): Query<SavedQuery>) -> Result {
-    account_page(&ctx, q.saved.is_some(), None)
+pub async fn page(State(state): State<AppState>, ctx: Ctx, Query(q): Query<SavedQuery>) -> Result {
+    account_page(&state, &ctx, q.saved.is_some(), None).await
 }
 
 #[derive(Deserialize)]
 pub struct LocaleForm {
     locale: String,
+    /// The page the switch was made from (account menu); only a local path is followed.
+    back: Option<String>,
+}
+
+/// A same-site path to return to: starts with one `/`, no scheme-relative `//` or `/\`.
+fn local_path(p: &str) -> Option<&str> {
+    let rest = p.strip_prefix('/')?;
+    (!rest.starts_with('/') && !rest.starts_with('\\') && !p.contains(['\r', '\n'])).then_some(p)
 }
 
 pub async fn set_locale(
@@ -140,7 +158,12 @@ pub async fn set_locale(
     if let Some(locale) = Locale::parse(&f.locale) {
         users::set_locale(&state.db, ctx.user.id, locale).await?;
     }
-    Ok(see_other(&headers, "/account?saved=1"))
+    let to = f
+        .back
+        .as_deref()
+        .and_then(local_path)
+        .unwrap_or("/account?saved=1");
+    Ok(see_other(&headers, to))
 }
 
 #[derive(Template)]
@@ -237,6 +260,9 @@ pub async fn totp_page(State(state): State<AppState>, ctx: Ctx) -> Result {
 struct RecoveryCodesPage {
     l: Layout,
     codes: Vec<String>,
+    /// Where "I have saved them" leads: home after enrolment, the account page after
+    /// making new codes.
+    done_href: &'static str,
 }
 
 #[derive(Deserialize)]
@@ -265,7 +291,11 @@ pub async fn totp_confirm(
             if let Some(nav) = l.nav.as_mut() {
                 nav.full = !ctx.user.must_change_password;
             }
-            render(&RecoveryCodesPage { l, codes })
+            render(&RecoveryCodesPage {
+                l,
+                codes,
+                done_href: "/",
+            })
         }
         None => totp_setup_page(&state, &ctx, Some("totp-invalid")).await,
     }
@@ -280,6 +310,26 @@ pub async fn totp_disable(
     if users::disable_totp(&state.db, &state.keys, &ctx.user, &ctx.client, &f.code).await? {
         Ok(see_other(&headers, "/account?saved=1"))
     } else {
-        account_page(&ctx, false, Some("totp-invalid"))
+        account_page(&state, &ctx, false, Some("totp-invalid")).await
+    }
+}
+
+/// A new set of recovery codes after a current authenticator code (D-098); the codes are
+/// shown once, like at enrolment.
+pub async fn recovery_regenerate(
+    State(state): State<AppState>,
+    ctx: Ctx,
+    Form(f): Form<CodeForm>,
+) -> Result {
+    let codes =
+        users::regenerate_recovery_codes(&state.db, &state.keys, ctx.user.id, &ctx.client, &f.code)
+            .await?;
+    match codes {
+        Some(codes) => render(&RecoveryCodesPage {
+            l: Layout::for_ctx(&ctx),
+            codes,
+            done_href: "/account",
+        }),
+        None => account_page(&state, &ctx, false, Some("totp-invalid")).await,
     }
 }

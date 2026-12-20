@@ -80,24 +80,71 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-// Mobile navigation drawer toggle.
+// Sidebar. app.js loads in <head> without defer, so the folded state (kept per
+// browser) is restored before the first paint.
+try {
+  if (localStorage.getItem('dc-sidebar') === 'folded') {
+    document.documentElement.classList.add('sidebar-folded');
+  }
+} catch (_) { /* storage blocked: the sidebar stays open */ }
+
+function syncSidebarFold() {
+  const folded = document.documentElement.classList.contains('sidebar-folded');
+  for (const b of document.querySelectorAll('[data-sidebar-fold]')) {
+    b.setAttribute('aria-expanded', folded ? 'false' : 'true');
+  }
+}
+document.addEventListener('DOMContentLoaded', syncSidebarFold);
+
+function setDrawer(open) {
+  document.body.classList.toggle('nav-open', open);
+  for (const b of document.querySelectorAll('[data-nav-toggle]')) {
+    b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+}
+
+function closeAccountMenus(except) {
+  for (const d of document.querySelectorAll('details[data-account-menu][open]')) {
+    if (d !== except) d.open = false;
+  }
+}
+
 document.addEventListener('click', (e) => {
-  const toggle = e.target.closest && e.target.closest('[data-nav-toggle]');
-  if (!toggle) return;
-  const header = toggle.closest('header.top');
-  if (!header) return;
-  const open = header.classList.toggle('nav-open');
-  toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  const t = e.target;
+  if (!t.closest) return;
+  // Desktop: fold the sidebar to icons, or open it again.
+  if (t.closest('[data-sidebar-fold]')) {
+    const folded = document.documentElement.classList.toggle('sidebar-folded');
+    try { localStorage.setItem('dc-sidebar', folded ? 'folded' : 'open'); } catch (_) { /* ignore */ }
+    closeAccountMenus();
+    syncSidebarFold();
+    return;
+  }
+  // Phone: the sidebar is a drawer.
+  if (t.closest('[data-nav-toggle]')) {
+    setDrawer(!document.body.classList.contains('nav-open'));
+    return;
+  }
+  if (t.closest('[data-nav-close]')) {
+    setDrawer(false);
+    return;
+  }
+  // Account menu: a click outside closes it.
+  closeAccountMenus(t.closest('details[data-account-menu]'));
 });
+
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  const header = document.querySelector('header.top.nav-open');
-  if (!header) return;
-  header.classList.remove('nav-open');
-  const toggle = header.querySelector('[data-nav-toggle]');
-  if (toggle) {
-    toggle.setAttribute('aria-expanded', 'false');
-    toggle.focus();
+  const menu = document.querySelector('details[data-account-menu][open]');
+  if (menu) {
+    menu.open = false;
+    menu.querySelector('summary').focus();
+    return;
+  }
+  if (document.body.classList.contains('nav-open')) {
+    setDrawer(false);
+    const toggle = document.querySelector('[data-nav-toggle]');
+    if (toggle) toggle.focus();
   }
 });
 

@@ -9,6 +9,8 @@ no = No
 ## Navigation
 nav-home = Home
 nav-menu = Menu
+nav-sidebar = Sidebar
+nav-admin-group = Admin
 nav-users = Users
 nav-account = My account
 nav-logout = Log out
@@ -54,6 +56,10 @@ account-2fa-off = Off.
 account-2fa-enable = Turn on two-step verification
 account-2fa-disable = Turn off
 account-2fa-required = Required for Admin; cannot be turned off.
+account-recovery-left = { $left } of 10 recovery codes left.
+account-recovery-low = Make a new set while you still have your phone.
+account-recovery-help = A new set replaces all your recovery codes, and the old ones stop working at once. Enter the code your authenticator app shows now.
+account-recovery-new = Make new recovery codes
 
 role-admin = Admin
 role-assistant = Assistant
@@ -109,7 +115,6 @@ user-error-taken = This username is already taken.
 nav-queue = Queue
 nav-patients = Patients
 nav-corrections = Corrections
-nav-settings = Settings
 choose = — choose —
 
 ## Field errors

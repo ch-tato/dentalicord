@@ -567,3 +567,141 @@ async fn ops_create_admin_and_reset_2fa() {
     );
     db.drop().await;
 }
+
+fn shown_codes(body: &str) -> Vec<String> {
+    body.match_indices("<li><code>")
+        .map(|(i, _)| body[i + 10..i + 21].to_owned())
+        .collect()
+}
+
+/// D-098: a current authenticator code replaces every recovery code; the old set stops
+/// working, the code cannot be reused, and the account page shows how many are left.
+#[tokio::test]
+async fn recovery_codes_can_be_replaced() {
+    let db = TestDb::migrated().await;
+    let st = state(&db);
+    let admin = add_user(&db, "drg.ayu", Role::Admin, PW, false).await;
+    let mut c = Client::new(st.clone());
+    c.login("drg.ayu", PW).await;
+    c.get("/account/2fa").await;
+    let enrol_code = code(&st, admin, 0).await;
+    let old = shown_codes(&c.post("/account/2fa", &[("code", &enrol_code)]).await.body);
+    assert_eq!(old.len(), 10);
+
+    let page = c.get("/account").await;
+    assert!(page.body.contains("Tersisa 10 dari 10 kode pemulihan."));
+    assert!(page.body.contains(r#"action="/account/recovery-codes""#));
+
+    // Wrong code, the code already used at enrolment, and a recovery code are refused.
+    for bad in ["000000", enrol_code.as_str(), old[1].as_str()] {
+        let r = c.post("/account/recovery-codes", &[("code", bad)]).await;
+        assert_eq!(r.status, StatusCode::OK);
+        assert!(r.body.contains(r#"class="error""#), "{bad} accepted");
+        assert!(shown_codes(&r.body).is_empty());
+    }
+    let unchanged: Option<i32> =
+        sqlx::query_scalar("SELECT jsonb_array_length(recovery_codes) FROM app_user WHERE id = $1")
+            .bind(admin)
+            .fetch_one(&db.owner)
+            .await
+            .unwrap();
+    assert_eq!(unchanged, Some(10));
+
+    // The next code makes a new set, shown once, with a way back to the account page.
+    let ok = c
+        .post(
+            "/account/recovery-codes",
+            &[("code", &code(&st, admin, 30).await)],
+        )
+        .await;
+    assert_eq!(ok.status, StatusCode::OK);
+    let new = shown_codes(&ok.body);
+    assert_eq!(new.len(), 10);
+    assert!(new.iter().all(|n| !old.contains(n)));
+    assert!(ok.body.contains(r#"href="/account""#));
+    let regen: Vec<_> = audit_reasons(&db, "update")
+        .await
+        .into_iter()
+        .filter(|(_, r)| r.as_deref() == Some("recovery_codes_regenerated"))
+        .collect();
+    assert_eq!(
+        regen,
+        vec![(Some(admin), Some("recovery_codes_regenerated".into()))]
+    );
+
+    // Old codes no longer log in; new ones do.
+    c.post("/logout", &[]).await;
+    c.login("drg.ayu", PW).await;
+    let stale = c.post("/login/2fa", &[("code", &old[0])]).await;
+    assert!(stale.body.contains(r#"class="error""#));
+    assert!(
+        c.post("/login/2fa", &[("code", &new[0])])
+            .await
+            .redirects_to("/")
+    );
+    assert!(
+        c.get("/account")
+            .await
+            .body
+            .contains("Tersisa 9 dari 10 kode pemulihan.")
+    );
+
+    // Three or fewer left: the page suggests making new ones.
+    sqlx::query(
+        "UPDATE app_user SET recovery_codes = jsonb_path_query_array(recovery_codes, '$[0 to 2]')
+         WHERE id = $1",
+    )
+    .bind(admin)
+    .execute(&db.owner)
+    .await
+    .unwrap();
+    let low = c.get("/account").await;
+    assert!(
+        low.body
+            .contains(r#"<p class="notice">Tersisa 3 dari 10 kode pemulihan."#)
+    );
+    db.drop().await;
+}
+
+/// D-098: without 2FA there are no recovery codes to replace.
+#[tokio::test]
+async fn recovery_codes_need_2fa() {
+    let db = TestDb::migrated().await;
+    let st = state(&db);
+    add_user(&db, "sari", Role::Assistant, PW, false).await;
+    let mut c = Client::new(st);
+    c.login("sari", PW).await;
+    let page = c.get("/account").await;
+    assert!(!page.body.contains("/account/recovery-codes"));
+    let r = c
+        .post("/account/recovery-codes", &[("code", "123456")])
+        .await;
+    assert!(r.body.contains(r#"class="error""#));
+    assert!(shown_codes(&r.body).is_empty());
+    db.drop().await;
+}
+
+/// The language switch in the account menu returns to the page it was made from, and
+/// only to a local path.
+#[tokio::test]
+async fn language_switch_returns_to_the_page() {
+    let db = TestDb::migrated().await;
+    add_user(&db, "sari", Role::Assistant, PW, false).await;
+    let mut c = Client::new(state(&db));
+    c.login("sari", PW).await;
+    c.get("/").await;
+    let r = c
+        .post(
+            "/account/locale",
+            &[("locale", "en"), ("back", "/patients")],
+        )
+        .await;
+    assert!(r.redirects_to("/patients"));
+    for evil in ["//evil.example", "https://evil.example", "/\\evil.example"] {
+        let r = c
+            .post("/account/locale", &[("locale", "id"), ("back", evil)])
+            .await;
+        assert!(r.redirects_to("/account?saved=1"), "{evil}");
+    }
+    db.drop().await;
+}

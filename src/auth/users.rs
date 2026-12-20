@@ -374,6 +374,75 @@ pub async fn confirm_totp_enrolment(
     Ok(Some(codes))
 }
 
+/// Unused recovery codes of a user with 2FA on; `None` when 2FA is off.
+pub async fn recovery_codes_left(pool: &PgPool, user_id: i64) -> anyhow::Result<Option<usize>> {
+    let left = sqlx::query_scalar!(
+        r#"SELECT CASE WHEN totp_enabled
+                       THEN jsonb_array_length(coalesce(recovery_codes, '[]'::jsonb)) END
+           FROM app_user WHERE id = $1"#,
+        user_id
+    )
+    .fetch_one(pool)
+    .await?;
+    Ok(left.and_then(|n| usize::try_from(n).ok()))
+}
+
+/// Replaces every recovery code with a fresh set after a current authenticator code
+/// (D-098). The old codes stop working at once. The code's time step is recorded like at
+/// login, so the same code cannot be used again. `None` when the code is wrong or reused.
+pub async fn regenerate_recovery_codes(
+    pool: &PgPool,
+    keys: &Keyring,
+    user_id: i64,
+    client: &ClientInfo,
+    code: &str,
+) -> anyhow::Result<Option<Vec<String>>> {
+    let u = sqlx::query!(
+        "SELECT totp_enabled, totp_last_step FROM app_user WHERE id = $1",
+        user_id
+    )
+    .fetch_one(pool)
+    .await?;
+    if !u.totp_enabled {
+        return Ok(None);
+    }
+    let Some(secret) = totp_secret(pool, keys, user_id).await? else {
+        return Ok(None);
+    };
+    let Some(step) = super::totp::check(&secret, code, u.totp_last_step, unix_now()) else {
+        return Ok(None);
+    };
+    let (codes, hashes) = super::totp::new_recovery_codes().await?;
+    let mut tx = pool.begin().await?;
+    // The step guard makes a concurrent replay of the same code fail.
+    let n = sqlx::query!(
+        r#"UPDATE app_user SET recovery_codes = $3, totp_last_step = $2
+           WHERE id = $1 AND totp_enabled
+             AND (totp_last_step IS NULL OR totp_last_step < $2)"#,
+        user_id,
+        step,
+        serde_json::json!(hashes)
+    )
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    if n == 0 {
+        return Ok(None);
+    }
+    audit::record(
+        &mut tx,
+        &client.stamp(update_entry(
+            user_id,
+            user_id,
+            &["recovery_codes"],
+            "recovery_codes_regenerated",
+        )),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Some(codes))
+}
+
 /// An Assistant turns 2FA off with a current code. Admins cannot (2FA is mandatory).
 pub async fn disable_totp(
     pool: &PgPool,

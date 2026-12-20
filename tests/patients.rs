@@ -82,7 +82,7 @@ async fn registration_requires_fields_and_numbers_patients() {
     // The summary that `app.js` fills with links to the fields.
     assert!(r.body.contains("data-error-summary"));
     assert!(r.body.contains(&format!(
-        r#"<script src="/static/app.js?v={}" defer></script>"#,
+        r#"<script src="/static/app.js?v={}"></script>"#,
         dentalicord::web::asset_version()
     )));
     let js = c.get("/static/app.js").await;

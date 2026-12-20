@@ -7,6 +7,6 @@
   <ul class="codes">
     {% for c in codes %}<li><code>{{ c }}</code></li>{% endfor %}
   </ul>
-  <p><a class="button" href="/">{{ l.t("recovery-done") }}</a></p>
+  <p><a class="button" href="{{ done_href }}">{{ l.t("recovery-done") }}</a></p>
 </section>
 {% endblock %}

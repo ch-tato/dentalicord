@@ -137,6 +137,12 @@ pub fn routes() -> Vec<RouteDef> {
             User,
             post(account::totp_disable),
         ),
+        r(
+            M::POST,
+            "/account/recovery-codes",
+            User,
+            post(account::recovery_regenerate),
+        ),
         r(M::GET, "/users", Admin, get(users::list)),
         r(M::GET, "/users/new", Admin, get(users::new_page)),
         r(M::POST, "/users", Admin, post(users::create)),
@@ -814,6 +820,15 @@ pub struct Nav {
 }
 
 impl Nav {
+    /// First letter of the display name, for the avatar in the account menu.
+    pub fn initial(&self) -> String {
+        self.display_name
+            .chars()
+            .find(|c| c.is_alphanumeric())
+            .map(|c| c.to_uppercase().collect())
+            .unwrap_or_default()
+    }
+
     pub fn is_active(&self, href: &str) -> bool {
         let p = self.path.as_str();
         let prefix =
@@ -842,6 +857,11 @@ impl Layout {
 
     pub fn lang(&self) -> &'static str {
         self.tr.locale.code()
+    }
+
+    /// A signed-in user past every login step: the page gets the sidebar.
+    pub fn full_nav(&self) -> bool {
+        self.nav.as_ref().is_some_and(|n| n.full)
     }
 
     pub fn public(tr: Tr, csrf: String) -> Self {

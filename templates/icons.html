@@ -1,0 +1,18 @@
+{# Line icons for navigation and menus (24 px grid, 1.6 px stroke, currentColor).
+   Decorative only: the link or button next to them carries the text. #}
+{% macro icon(name) %}<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+{%- if name == "home" -%}<path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/>
+{%- else if name == "queue" -%}<path d="M10 6h10"/><path d="M10 12h10"/><path d="M10 18h10"/><path d="M4 5h1.5v4"/><path d="M4 9h3"/><path d="M6.8 19H4c0-1.2 2.8-1.8 2.8-3.2 0-.8-.6-1.3-1.4-1.3-.6 0-1.1.3-1.4.8"/>
+{%- else if name == "patients" -%}<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5"/><path d="M15.5 4.7a3.5 3.5 0 0 1 0 6.6"/><path d="M18 14.8c2 .7 3.5 2.5 3.5 5.2"/>
+{%- else if name == "corrections" -%}<path d="M13.5 3H6.5A2 2 0 0 0 4.5 5v14a2 2 0 0 0 2 2H11"/><path d="M13.5 3v4.5h4.5"/><path d="M18 7.5V10"/><path d="M19 13.2 21 15.2 15.7 20.5H13.7V18.5Z"/>
+{%- else if name == "users" -%}<circle cx="10" cy="8" r="4"/><path d="M3 20.5c0-3.6 3.1-6 7-6 .9 0 1.8.1 2.6.4"/><circle cx="18" cy="17.5" r="2.3"/><path d="M18 13.5v1.7"/><path d="M18 19.8v1.7"/><path d="M14 17.5h1.7"/><path d="M20.3 17.5H22"/>
+{%- else if name == "operations" -%}<ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5V12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5V5.5"/><path d="M4.5 12v6.5c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5V12"/>
+{%- else if name == "settings" -%}<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>
+{%- else if name == "account" -%}<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>
+{%- else if name == "language" -%}<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3Z"/>
+{%- else if name == "logout" -%}<path d="M9 21H5.5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2H9"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>
+{%- else if name == "sidebar" -%}<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/>
+{%- else if name == "menu" -%}<path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/>
+{%- else if name == "updown" -%}<path d="m8 15 4 4 4-4"/><path d="m8 9 4-4 4 4"/>
+{%- endif -%}
+</svg>{% endmacro %}
