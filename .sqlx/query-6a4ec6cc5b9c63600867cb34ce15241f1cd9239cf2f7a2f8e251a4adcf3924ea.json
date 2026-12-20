@@ -1,0 +1,79 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, name, strength, dosage_form AS \"form: crate::visits::prescription::DosageForm\"\n           FROM drug WHERE is_active AND dosage_form = 'tablet'\n             AND lower(name) LIKE 'asam mefenamat%' ORDER BY id LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "drug",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "drug",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "strength",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "drug",
+            "name": "strength"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "form: crate::visits::prescription::DosageForm",
+        "type_info": {
+          "Custom": {
+            "name": "dosage_form",
+            "kind": {
+              "Enum": [
+                "tablet",
+                "capsule",
+                "syrup",
+                "mouthwash",
+                "paste",
+                "spray",
+                "drops",
+                "ointment",
+                "other"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "drug",
+            "name": "dosage_form"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "6a4ec6cc5b9c63600867cb34ce15241f1cd9239cf2f7a2f8e251a4adcf3924ea"
+}

@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO visit_procedure_tooth (procedure_id, tooth_fdi) VALUES ($1, $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        {
+          "Custom": {
+            "name": "fdi_tooth",
+            "kind": {
+              "Domain": "Int2"
+            }
+          }
+        }
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b0a2be909f40edaf9d0f40742e11504d1e668caa2cd6a5ecde819cf165c45217"
+}

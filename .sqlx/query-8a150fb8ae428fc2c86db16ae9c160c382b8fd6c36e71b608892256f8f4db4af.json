@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO price_item_price (price_item_id, suggested_price,\n                                                         valid_from, created_by)\n                           VALUES ($1, $2, $3, $4)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Date",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8a150fb8ae428fc2c86db16ae9c160c382b8fd6c36e71b608892256f8f4db4af"
+}

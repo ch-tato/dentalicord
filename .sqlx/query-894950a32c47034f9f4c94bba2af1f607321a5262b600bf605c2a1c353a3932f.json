@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO consent (revision_id, procedure_text, info_items, required_because,\n                                        signer_name, signer_relationship, bpjs_not_covered,\n                                        bpjs_not_covered_reason, decision, signed_on_paper_at)\n                   VALUES ($1, $2, '[]', 'bpjs_self_pay', 'Pasien', 'Pasien sendiri', true,\n                           'Tidak ditanggung BPJS', 'agreed', $3)\n                   RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "consent",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "894950a32c47034f9f4c94bba2af1f607321a5262b600bf605c2a1c353a3932f"
+}

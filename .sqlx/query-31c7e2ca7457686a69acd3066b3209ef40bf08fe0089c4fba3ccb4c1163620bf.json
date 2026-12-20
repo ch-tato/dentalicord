@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO patient_allergy_status (patient_id, status, recorded_at, recorded_by)\n                   VALUES ($1, $2::text::allergy_status, $3, $4)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Timestamptz",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "31c7e2ca7457686a69acd3066b3209ef40bf08fe0089c4fba3ccb4c1163620bf"
+}

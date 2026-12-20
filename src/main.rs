@@ -233,6 +233,29 @@ enum DevCommand {
         #[arg(long, default_value = "data/synthetic.json")]
         out: PathBuf,
     },
+    /// Load a synthetic dataset into a development or staging database: patients,
+    /// finalized visits, invoices, recent documents, fictional letterhead and catalogue.
+    /// Refuses a database that holds an applied register import.
+    Seed {
+        #[arg(long, default_value_t = 10_000)]
+        patients: usize,
+        #[arg(long, default_value_t = 30_000)]
+        visits: usize,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// Visits of the last this many days get their nota and summary printed.
+        #[arg(long, default_value_t = 14)]
+        document_days: i64,
+        /// Waiting patients to put in today's queue.
+        #[arg(long, default_value_t = 4)]
+        queue_today: usize,
+        #[arg(long, env = "DATABASE_OWNER_URL", hide_env_values = true)]
+        owner_database_url: String,
+        #[arg(long, env = "DENTALICORD_KEY_FILE")]
+        key_file: PathBuf,
+        #[arg(long, env = "DENTALICORD_FILES_DIR", default_value = "data/files")]
+        files_dir: PathBuf,
+    },
 }
 
 fn init_logging() {
@@ -557,6 +580,52 @@ async fn run(command: Command) -> anyhow::Result<()> {
             let dataset = dentalicord::dev::synth::generate(patients, visits, seed)?;
             dentalicord::dev::synth::write(&dataset, &out)?;
             tracing::info!(patients, visits, path = %out.display(), "synthetic dataset written");
+            Ok(())
+        }
+        Command::Dev(DevCommand::Seed {
+            patients,
+            visits,
+            seed,
+            document_days,
+            queue_today,
+            owner_database_url,
+            key_file,
+            files_dir,
+        }) => {
+            use dentalicord::dev::seed;
+            let o = seed::Options {
+                patients,
+                visits,
+                seed,
+                document_days,
+                queue_today,
+            };
+            seed::check(&o)?;
+            let keys = dentalicord::crypto::Keyring::load(&key_file)?;
+            let files = dentalicord::files::Files::local(&files_dir)?;
+            let pool = sqlx::postgres::PgPoolOptions::new()
+                .max_connections(2)
+                .connect(&owner_database_url)
+                .await?;
+            let started = std::time::Instant::now();
+            let r = seed::run(&pool, &keys, &files, &o).await?;
+            pool.close().await;
+            println!("synthetic seed ({:.0?})", started.elapsed());
+            println!("  letterhead filled      {}", r.settings_filled);
+            println!("  catalogue items added  {}", r.catalogue_items);
+            println!(
+                "  patients               {} ({} with an allergy)",
+                r.patients, r.allergic
+            );
+            println!("  visits (finalized)     {}", r.visits);
+            println!(
+                "  invoices paid / unpaid {} / {}",
+                r.invoices_paid, r.invoices_unpaid
+            );
+            println!("  prescriptions          {}", r.prescriptions);
+            println!("  consents               {}", r.consents);
+            println!("  documents printed      {}", r.documents);
+            println!("  queued today           {}", r.queued);
             Ok(())
         }
         Command::Healthcheck { .. } => unreachable!("handled before logging is initialised"),

@@ -330,37 +330,7 @@ pub async fn add_regions(db: &TestDb) {
 pub fn form_from(
     p: &dentalicord::dev::synth::Patient,
 ) -> dentalicord::patients::identity::IdentityForm {
-    use dentalicord::dev::synth::{Insurance, Sex};
-    dentalicord::patients::identity::IdentityForm {
-        nik: p.nik.clone().unwrap_or_default(),
-        parent_nik: p.parent_nik.clone().unwrap_or_default(),
-        parent_rel: p.parent_nik_relationship.unwrap_or_default().to_owned(),
-        bpjs_no: p.bpjs_no.clone().unwrap_or_default(),
-        pronoun: p.pronoun.to_owned(),
-        full_name: p.full_name.clone(),
-        sex: match p.sex {
-            Sex::Male => "L",
-            Sex::Female => "P",
-        }
-        .to_owned(),
-        insurance: match p.insurance_status {
-            Insurance::Bpjs => "BPJS",
-            Insurance::General => "UMUM",
-        }
-        .to_owned(),
-        dob: p.dob.to_string(),
-        dob_is_estimated: p.dob_is_estimated.then(|| "on".to_owned()),
-        occupation: p.occupation.to_owned(),
-        addr_street: p.address_street.clone(),
-        addr_village_code: VILLAGE.to_owned(),
-        head_of_family_name: p.head_of_family_name.clone(),
-        head_of_family_occupation: p.head_of_family_occupation.to_owned(),
-        phone: p.phone.clone(),
-        emergency_name: p.emergency_contact_name.clone(),
-        emergency_relationship: p.emergency_contact_relationship.to_owned(),
-        emergency_phone: p.emergency_contact_phone.clone(),
-        ..Default::default()
-    }
+    p.identity_form(VILLAGE)
 }
 
 /// The form as `(name, value)` pairs for an HTTP POST.

@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO payment_allocation (payment_id, invoice_id, amount, created_at,\n                                               created_by)\n               VALUES ($1, $2, $3, $4, $5)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8",
+        "Timestamptz",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "73de7ad3d68dd6adfc0f0f551998d228c343f6c7fd68a98c8e1ce6a4374e78d4"
+}

@@ -5,7 +5,7 @@
 //! - BPJS numbers start with `9999`,
 //! - phone numbers start with `0800` (a toll-free prefix, never a personal mobile).
 //!
-//! The dataset is written as JSON; later milestones load it into the database.
+//! The dataset is written as JSON (`dev synth`) or loaded into a database (`dev seed`).
 
 use std::path::Path;
 
@@ -66,6 +66,42 @@ pub struct Patient {
     pub emergency_contact_name: String,
     pub emergency_contact_relationship: &'static str,
     pub emergency_contact_phone: String,
+}
+
+impl Patient {
+    /// The registration form for this patient, living in `village` (a region code).
+    pub fn identity_form(&self, village: &str) -> crate::patients::identity::IdentityForm {
+        crate::patients::identity::IdentityForm {
+            nik: self.nik.clone().unwrap_or_default(),
+            parent_nik: self.parent_nik.clone().unwrap_or_default(),
+            parent_rel: self.parent_nik_relationship.unwrap_or_default().to_owned(),
+            bpjs_no: self.bpjs_no.clone().unwrap_or_default(),
+            pronoun: self.pronoun.to_owned(),
+            full_name: self.full_name.clone(),
+            sex: match self.sex {
+                Sex::Male => "L",
+                Sex::Female => "P",
+            }
+            .to_owned(),
+            insurance: match self.insurance_status {
+                Insurance::Bpjs => "BPJS",
+                Insurance::General => "UMUM",
+            }
+            .to_owned(),
+            dob: self.dob.to_string(),
+            dob_is_estimated: self.dob_is_estimated.then(|| "on".to_owned()),
+            occupation: self.occupation.to_owned(),
+            addr_street: self.address_street.clone(),
+            addr_village_code: village.to_owned(),
+            head_of_family_name: self.head_of_family_name.clone(),
+            head_of_family_occupation: self.head_of_family_occupation.to_owned(),
+            phone: self.phone.clone(),
+            emergency_name: self.emergency_contact_name.clone(),
+            emergency_relationship: self.emergency_contact_relationship.to_owned(),
+            emergency_phone: self.emergency_contact_phone.clone(),
+            ..Default::default()
+        }
+    }
 }
 
 #[derive(Debug, Serialize)]

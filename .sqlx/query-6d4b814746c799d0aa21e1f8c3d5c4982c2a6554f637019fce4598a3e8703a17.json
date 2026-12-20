@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE visit_revision SET status = 'finalized', finalized_at = $2, finalized_by = $3,\n                                     next_visit_plan = $4, updated_at = $2\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Timestamptz",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6d4b814746c799d0aa21e1f8c3d5c4982c2a6554f637019fce4598a3e8703a17"
+}

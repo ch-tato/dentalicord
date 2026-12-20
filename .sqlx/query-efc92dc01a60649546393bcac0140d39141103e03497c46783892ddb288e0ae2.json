@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO anamnesis_tooth (revision_id, tooth_fdi) VALUES ($1, $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        {
+          "Custom": {
+            "name": "fdi_tooth",
+            "kind": {
+              "Domain": "Int2"
+            }
+          }
+        }
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "efc92dc01a60649546393bcac0140d39141103e03497c46783892ddb288e0ae2"
+}

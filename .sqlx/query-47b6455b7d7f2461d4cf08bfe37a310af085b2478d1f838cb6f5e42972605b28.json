@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE practice_settings SET\n             dentist_name = CASE WHEN btrim(coalesce(dentist_name, '')) = '' THEN $1 ELSE dentist_name END,\n             sip_number = CASE WHEN btrim(coalesce(sip_number, '')) = '' THEN $2 ELSE sip_number END,\n             str_number = CASE WHEN btrim(coalesce(str_number, '')) = '' THEN $3 ELSE str_number END,\n             practice_name = CASE WHEN btrim(coalesce(practice_name, '')) = '' THEN $4 ELSE practice_name END,\n             practice_address = CASE WHEN btrim(coalesce(practice_address, '')) = '' THEN $5 ELSE practice_address END,\n             practice_city = CASE WHEN btrim(coalesce(practice_city, '')) = '' THEN $6 ELSE practice_city END,\n             practice_mobile_phone = CASE WHEN btrim(coalesce(practice_mobile_phone, '')) = '' THEN $7 ELSE practice_mobile_phone END,\n             show_office_block = show_office_block AND btrim(coalesce(office_name, '')) <> '',\n             updated_at = now(), updated_by = $8\n           WHERE id = 1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "47b6455b7d7f2461d4cf08bfe37a310af085b2478d1f838cb6f5e42972605b28"
+}

@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, bpjs_covered FROM price_item WHERE name = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "price_item",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "bpjs_covered",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "price_item",
+            "name": "bpjs_covered"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "504a7ef62d18bdd565612fdac92b44d4b6c0e06471a00a5ca792d14f5e0157b9"
+}
