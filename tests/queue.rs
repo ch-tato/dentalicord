@@ -33,7 +33,8 @@ async fn queue_numbers_restart_daily_and_skipped_can_return() {
         );
         tx.commit().await.unwrap();
     }
-    let day1 = time::macros::date!(2026 - 12 - 21);
+    // A fixed day in the past: the page checks below use today, which must differ.
+    let day1 = time::macros::date!(2025 - 6 - 2);
     let day2 = day1.next_day().unwrap();
     let mut tx = st.db.begin().await.unwrap();
     let mut nos = vec![];
