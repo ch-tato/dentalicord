@@ -95,6 +95,7 @@ pub struct Ctx {
     pub session: Session,
     pub client: ClientInfo,
     pub stage: Stage,
+    pub path: String,
 }
 
 impl Ctx {
@@ -277,11 +278,13 @@ pub async fn guard(
         .get::<ConnectInfo<SocketAddr>>()
         .map(|c| c.0);
     let client = client_info(req.headers(), peer);
+    let path = req.uri().path().to_owned();
     req.extensions_mut().insert(Ctx {
         user,
         session,
         client,
         stage,
+        path,
     });
     next.run(req).await
 }
