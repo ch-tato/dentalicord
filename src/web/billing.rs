@@ -77,7 +77,7 @@ async fn invoice_view(
             line_no: l.line_no,
             description: l.description,
             quantity: l.quantity,
-            unit_price_raw: l.unit_price.to_string(),
+            unit_price_raw: money::group(l.unit_price, locale),
             unit_price: rp(l.unit_price, locale),
             total: rp(l.line_total, locale),
             coverage: l.coverage.code(),
@@ -99,7 +99,7 @@ async fn invoice_view(
     let (kind, value) = match inv.discount_type {
         DiscountType::None => ("none", String::new()),
         DiscountType::Percent => ("percent", money::percent_text(inv.discount_value)),
-        DiscountType::Amount => ("amount", inv.discount_value.to_string()),
+        DiscountType::Amount => ("amount", money::group(inv.discount_value, locale)),
     };
     Ok(InvoiceView {
         id: inv.id,
@@ -118,7 +118,7 @@ async fn invoice_view(
         total: rp(inv.total, locale),
         paid: rp(inv.paid, locale),
         due: rp(inv.due(), locale),
-        due_raw: inv.due().to_string(),
+        due_raw: money::group(inv.due(), locale),
         tips: inv.tips.clone().unwrap_or_default(),
         allocations,
     })

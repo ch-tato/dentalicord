@@ -247,6 +247,12 @@ async fn typed_prices_and_suggested_price_changes_do_not_touch_old_invoices() {
     .await;
     assert_eq!(r, "msg=inv_saved");
     assert_eq!(inv(&s, id).await.total, 475_500);
+    // Price fields show thousands separators; app.js keeps them grouped while typing.
+    let page = s.admin.get(&format!("/visits/{v}/fee")).await;
+    assert!(page.body.contains(r#"value="175.500""#));
+    assert!(page.body.contains(r#"value="300.000""#));
+    assert!(page.body.contains("data-money"));
+    assert!(!page.body.contains("invoicenya"));
     assert_eq!(
         act(&mut s, id, &[("action", "issue")]).await,
         "msg=inv_issued"
@@ -277,7 +283,10 @@ async fn typed_prices_and_suggested_price_changes_do_not_touch_old_invoices() {
         .await;
     assert_eq!(r.status, StatusCode::SEE_OTHER);
     let page = s.admin.get(&format!("/settings/catalogue/{priced}")).await;
-    assert!(page.body.contains("300.000") || page.body.contains("300,000"));
+    assert!(
+        page.body.contains(r#"value="350.000""#),
+        "edit form grouped"
+    );
     assert_eq!(lines(&s, id).await[1].unit_price, 300_000);
     assert_eq!(inv(&s, id).await.total, 475_500);
     // The next visit gets the new price.

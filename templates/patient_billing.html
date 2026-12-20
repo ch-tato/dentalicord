@@ -68,7 +68,7 @@
   <form method="post" action="/patients/{{ id }}/deposits">
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
     <div class="grid">
-      <div><label for="amount">{{ l.t("pay-amount") }}</label><input id="amount" name="amount" inputmode="numeric"></div>
+      <div><label for="amount">{{ l.t("pay-amount") }}</label><input id="amount" data-money name="amount" inputmode="numeric"></div>
       <div><label for="method">{{ l.t("pay-method") }}</label>
         <select id="method" name="method">{% for (code, label) in methods %}<option value="{{ code }}">{{ l.t(label) }}</option>{% endfor %}</select></div>
       <div><label for="paid_on">{{ l.t("pay-date") }}</label><input id="paid_on" name="paid_on" type="date"></div>

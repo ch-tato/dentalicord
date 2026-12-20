@@ -94,7 +94,10 @@ async fn catalogue_render(
                 requires_consent: i.requires_consent,
                 bpjs_covered: i.bpjs_covered,
                 is_active: i.is_active,
-                suggested_price: i.suggested_price.map(|p| p.to_string()).unwrap_or_default(),
+                suggested_price: i
+                    .suggested_price
+                    .map(|p| crate::money::group(p, locale))
+                    .unwrap_or_default(),
             });
             (f, history)
         }

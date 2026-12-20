@@ -17,7 +17,7 @@
         <td>{{ line.line_no }}</td>
         <td><label class="visually-hidden" for="d{{ line.id }}">{{ l.t("inv-description") }}</label><input id="d{{ line.id }}" form="line{{ line.id }}" name="description" maxlength="300" value="{{ line.description }}"></td>
         <td><label class="visually-hidden" for="q{{ line.id }}">{{ l.t("proc-quantity") }}</label><input id="q{{ line.id }}" form="line{{ line.id }}" name="quantity" inputmode="numeric" value="{{ line.quantity }}"></td>
-        <td><label class="visually-hidden" for="p{{ line.id }}">{{ l.t("inv-unit-price") }}</label><input id="p{{ line.id }}" form="line{{ line.id }}" name="unit_price" inputmode="numeric" value="{{ line.unit_price_raw }}"></td>
+        <td><label class="visually-hidden" for="p{{ line.id }}">{{ l.t("inv-unit-price") }}</label><input id="p{{ line.id }}" data-money form="line{{ line.id }}" name="unit_price" inputmode="numeric" value="{{ line.unit_price_raw }}"></td>
         <td><label class="visually-hidden" for="c{{ line.id }}">{{ l.t("inv-coverage") }}</label>
           <select id="c{{ line.id }}" form="line{{ line.id }}" name="coverage">
             <option value="self_pay"{% if line.coverage == "self_pay" %} selected{% endif %}>{{ l.t("inv-coverage-self-pay") }}</option>
@@ -90,7 +90,7 @@
     <div class="grid">
       <div class="wide"><label for="new_description">{{ l.t("inv-description") }}</label><input id="new_description" name="description" maxlength="300"></div>
       <div><label for="new_quantity">{{ l.t("proc-quantity") }}</label><input id="new_quantity" name="quantity" inputmode="numeric" value="1"></div>
-      <div><label for="new_price">{{ l.t("inv-unit-price") }}</label><input id="new_price" name="unit_price" inputmode="numeric"></div>
+      <div><label for="new_price">{{ l.t("inv-unit-price") }}</label><input id="new_price" data-money name="unit_price" inputmode="numeric"></div>
       <div><label for="new_coverage">{{ l.t("inv-coverage") }}</label>
         <select id="new_coverage" name="coverage">
           <option value="self_pay">{{ l.t("inv-coverage-self-pay") }}</option>
@@ -157,7 +157,7 @@
   <form method="post" action="/invoices/{{ inv.id }}">
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
     <div class="grid">
-      <div><label for="amount">{{ l.t("pay-amount") }}</label><input id="amount" name="amount" inputmode="numeric" value="{{ inv.due_raw }}" aria-describedby="amount-help"><p id="amount-help" class="muted">{{ l.t("pay-amount-help") }}</p></div>
+      <div><label for="amount">{{ l.t("pay-amount") }}</label><input id="amount" data-money name="amount" inputmode="numeric" value="{{ inv.due_raw }}" aria-describedby="amount-help"><p id="amount-help" class="muted">{{ l.t("pay-amount-help") }}</p></div>
       <div><label for="method">{{ l.t("pay-method") }}</label>
         <select id="method" name="method">{% for (code, label) in methods %}<option value="{{ code }}">{{ l.t(label) }}</option>{% endfor %}</select></div>
       <div><label for="paid_on">{{ l.t("pay-date") }}</label><input id="paid_on" name="paid_on" type="date" value="{{ today }}"></div>
