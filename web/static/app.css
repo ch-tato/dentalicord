@@ -469,49 +469,41 @@ button.menu-item.danger, .menu-item.danger .icon { color: var(--danger-text); }
 button.menu-item.danger { background: transparent; box-shadow: none; }
 button.menu-item.danger:hover { background: var(--danger-bg); color: var(--danger-text); box-shadow: none; }
 
-/* Folded to an icon rail (desktop); labels become tooltips */
-.sidebar-folded .sidebar { --side-w: 4.25rem; }
-.sidebar-folded .page { margin-left: 4.25rem; }
-.sidebar-folded .side-head { flex-direction: column; padding: 0; gap: var(--sp-1); }
-/* Names stay readable for screen readers; only the picture of the text goes. */
-.sidebar-folded .side-head .brand-name,
-.sidebar-folded .account-id {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+/* Folded (desktop): an icon rail. Pointing at it, or tabbing into it, opens it over
+   the page without moving the page ("peek"); the fold button pins it open again. */
+@media (min-width: 62.0625rem) {
+  .sidebar-folded .page { margin-left: 4.25rem; }
+  .sidebar-folded .sidebar { --side-w: 4.25rem; }
+  .sidebar-folded .sidebar.peek,
+  .peek-boot .sidebar {
+    --side-w: 16.5rem;
+    box-shadow: 0 0 0 1px var(--line), 0 16px 48px rgba(20, 20, 19, 0.14);
+  }
+  .sidebar-folded:not(.peek-boot) .sidebar:not(.peek) .side-head { flex-direction: column; padding: 0; gap: var(--sp-1); }
+  /* Names stay readable for screen readers; only the picture of the text goes. */
+  .sidebar-folded:not(.peek-boot) .sidebar:not(.peek) .brand-name,
+  .sidebar-folded:not(.peek-boot) .sidebar:not(.peek) .side-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sidebar-folded:not(.peek-boot) .sidebar:not(.peek) .side-label,
+  .sidebar-folded:not(.peek-boot) .sidebar:not(.peek) .account-caret { display: none; }
+  .sidebar-folded:not(.peek-boot) .sidebar:not(.peek) .side-link { justify-content: center; padding: 0.45rem; }
+  .sidebar-folded:not(.peek-boot) .sidebar:not(.peek) .side-label + .side-link { margin-top: var(--sp-4); }
+  .sidebar-folded:not(.peek-boot) .sidebar:not(.peek) .account-trigger { justify-content: center; padding: 0.45rem 0; }
 }
-.sidebar-folded .side-label,
-.sidebar-folded .account-caret { display: none; }
-.sidebar-folded .side-link { justify-content: center; padding: 0.45rem; }
-.sidebar-folded .side-link .side-text {
-  position: absolute;
-  left: calc(100% + 0.6rem);
-  top: 50%;
-  transform: translateY(-50%);
-  padding: 0.3rem 0.6rem;
-  border-radius: var(--r-sm);
-  background: var(--primary);
-  color: var(--on-primary);
-  font-size: 0.8125rem;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity var(--ease);
-}
-.sidebar-folded .side-link:hover .side-text,
-.sidebar-folded .side-link:focus-visible .side-text { opacity: 1; }
-.sidebar-folded .side-nav { overflow: visible; }
-.sidebar-folded .side-nav > .side-label + .side-link { margin-top: var(--sp-4); }
-.sidebar-folded .account-trigger { justify-content: center; padding: 0.45rem 0; }
-.sidebar-folded .menu-panel { right: auto; left: 0; width: 15rem; }
+/* Text never wraps while the width animates. */
+.side-head .brand, .side-link, .account-trigger { white-space: nowrap; }
 
 .mobile-bar { display: none; }
 .sidebar-scrim { display: none; }
 
 @media (max-width: 62rem) {
-  .page, .sidebar-folded .page { margin-left: 0; }
+  .page { margin-left: 0; }
   .sidebar, .sidebar-folded .sidebar {
     --side-w: min(18rem, 86vw);
     transform: translateX(-100%);
@@ -519,16 +511,6 @@ button.menu-item.danger:hover { background: var(--danger-bg); color: var(--dange
   }
   .nav-open .sidebar { transform: none; box-shadow: 0 0 60px rgba(0, 0, 0, 0.18); }
   .side-fold { display: none; }
-  /* The rail is a desktop choice; the drawer always shows labels. */
-  .sidebar-folded .side-head { flex-direction: row; padding-left: var(--sp-2); }
-  .sidebar-folded .side-head .brand-name,
-  .sidebar-folded .account-id { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
-  .sidebar-folded .side-label { display: block; }
-  .sidebar-folded .account-caret { display: inline-flex; }
-  .sidebar-folded .side-link { justify-content: flex-start; padding: 0.45rem 0.7rem; }
-  .sidebar-folded .side-link .side-text { position: static; transform: none; padding: 0; background: none; color: inherit; font-size: inherit; opacity: 1; }
-  .sidebar-folded .account-trigger { justify-content: flex-start; padding: 0.45rem 0.55rem; }
-  .sidebar-folded .menu-panel { right: 0; width: auto; }
   .side-link { min-height: 2.75rem; }
   .menu-item { min-height: 2.75rem; }
   .sidebar-scrim {

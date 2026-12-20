@@ -85,16 +85,82 @@ document.addEventListener('DOMContentLoaded', () => {
 try {
   if (localStorage.getItem('dc-sidebar') === 'folded') {
     document.documentElement.classList.add('sidebar-folded');
+    // A link was followed from the open (peeking) sidebar: keep it open on the
+    // new page, where the mouse still is, instead of closing and reopening it.
+    if (sessionStorage.getItem('dc-peek') === '1') {
+      document.documentElement.classList.add('peek-boot');
+    }
   }
+  sessionStorage.removeItem('dc-peek');
 } catch (_) { /* storage blocked: the sidebar stays open */ }
 
+// The fold button pins the sidebar open (pressed) or folds it to icons.
 function syncSidebarFold() {
   const folded = document.documentElement.classList.contains('sidebar-folded');
   for (const b of document.querySelectorAll('[data-sidebar-fold]')) {
-    b.setAttribute('aria-expanded', folded ? 'false' : 'true');
+    b.setAttribute('aria-pressed', folded ? 'false' : 'true');
   }
 }
 document.addEventListener('DOMContentLoaded', syncSidebarFold);
+
+// Folded sidebar "peek": it opens over the page while the mouse is on it, while
+// keyboard focus is in it, or while the account menu is open. Desktop only; on
+// phones the sidebar is a drawer.
+const peek = { hover: false, suppressed: false, timer: 0 };
+const wide = window.matchMedia('(min-width: 62.0625rem)');
+
+function updatePeek(delay) {
+  const side = document.getElementById('sidebar');
+  if (!side) return;
+  const folded = document.documentElement.classList.contains('sidebar-folded');
+  const keyboard = side.contains(document.activeElement) && side.querySelector(':focus-visible') !== null;
+  const menuOpen = side.querySelector('details[data-account-menu][open]') !== null;
+  const want = folded && wide.matches && !peek.suppressed && (peek.hover || keyboard || menuOpen);
+  clearTimeout(peek.timer);
+  if (want === side.classList.contains('peek')) return;
+  // A short pause, so that crossing the rail on the way to the page does not open it.
+  peek.timer = setTimeout(() => side.classList.toggle('peek', want), delay || 0);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const side = document.getElementById('sidebar');
+  if (!side) return;
+  side.addEventListener('pointerenter', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    peek.hover = true;
+    updatePeek(120);
+  });
+  side.addEventListener('pointerleave', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    peek.hover = false;
+    peek.suppressed = false;
+    updatePeek(200);
+  });
+  if (document.documentElement.classList.contains('peek-boot')) {
+    side.classList.add('peek');
+    document.documentElement.classList.remove('peek-boot');
+    peek.hover = true;
+    // The first mouse move tells where the mouse really is.
+    document.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse' && !side.contains(e.target)) {
+        peek.hover = false;
+        updatePeek(200);
+      }
+    }, { once: true });
+  }
+  side.addEventListener('click', (e) => {
+    if (side.classList.contains('peek') && e.target.closest && e.target.closest('a[href]')) {
+      try { sessionStorage.setItem('dc-peek', '1'); } catch (_) { /* ignore */ }
+    }
+  });
+  side.addEventListener('focusin', () => updatePeek(0));
+  side.addEventListener('focusout', () => setTimeout(() => {
+    if (!side.contains(document.activeElement) && !peek.hover) peek.suppressed = false;
+    updatePeek(0);
+  }, 0));
+  side.addEventListener('toggle', () => updatePeek(0), true);
+  wide.addEventListener('change', () => updatePeek(0));
+});
 
 function setDrawer(open) {
   document.body.classList.toggle('nav-open', open);
@@ -112,12 +178,17 @@ function closeAccountMenus(except) {
 document.addEventListener('click', (e) => {
   const t = e.target;
   if (!t.closest) return;
-  // Desktop: fold the sidebar to icons, or open it again.
+  // Desktop: fold the sidebar to icons, or pin it open again.
   if (t.closest('[data-sidebar-fold]')) {
     const folded = document.documentElement.classList.toggle('sidebar-folded');
     try { localStorage.setItem('dc-sidebar', folded ? 'folded' : 'open'); } catch (_) { /* ignore */ }
     closeAccountMenus();
     syncSidebarFold();
+    // Folding shuts it at once, under the mouse too; it peeks again on the next visit.
+    peek.suppressed = folded;
+    const side = document.getElementById('sidebar');
+    if (side) side.classList.remove('peek');
+    updatePeek(0);
     return;
   }
   // Phone: the sidebar is a drawer.

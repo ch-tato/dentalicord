@@ -9,7 +9,7 @@ no = No
 ## Navigation
 nav-home = Home
 nav-menu = Menu
-nav-sidebar = Sidebar
+nav-sidebar = Keep sidebar open
 nav-admin-group = Admin
 nav-users = Users
 nav-account = My account

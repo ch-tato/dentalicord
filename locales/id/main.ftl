@@ -9,7 +9,7 @@ no = Tidak
 ## Navigation
 nav-home = Beranda
 nav-menu = Menu
-nav-sidebar = Menu samping
+nav-sidebar = Tetap buka menu samping
 nav-admin-group = Admin
 nav-users = Pengguna
 nav-account = Akun saya

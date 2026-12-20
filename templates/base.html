@@ -27,7 +27,7 @@
         <img class="brand-icon" src="/static/icon.svg?v={{ crate::web::asset_version() }}" alt="" width="28" height="28">
         <span class="brand-name">{{ l.t("app-name") }}</span>
       </a>
-      <button type="button" class="icon-button side-fold" data-sidebar-fold aria-expanded="true" aria-controls="sidebar" aria-label="{{ l.t("nav-sidebar") }}">{% call ic::icon("sidebar") %}{% endcall %}</button>
+      <button type="button" class="icon-button side-fold" data-sidebar-fold aria-pressed="true" aria-controls="sidebar" aria-label="{{ l.t("nav-sidebar") }}" title="{{ l.t("nav-sidebar") }}">{% call ic::icon("sidebar") %}{% endcall %}</button>
     </div>
     <nav class="side-nav" aria-label="{{ l.t("nav-menu") }}">
       <a class="side-link" href="/"{% if nav.is_active("/") %} aria-current="page"{% endif %}>{% call ic::icon("home") %}{% endcall %}<span class="side-text">{{ l.t("nav-home") }}</span></a>
