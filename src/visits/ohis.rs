@@ -6,6 +6,8 @@
 
 use sqlx::PgConnection;
 
+use crate::i18n::Locale;
+
 /// The index surfaces in their usual order, with the field-name stem.
 pub const INDEX: [(&str, &str); 6] = [
     ("16b", "16 B"),
@@ -56,8 +58,13 @@ fn hundredths(num: i64, den: i64) -> i64 {
     (num * 200 + den) / (2 * den)
 }
 
-pub fn hundredths_text(v: i64) -> String {
-    format!("{}.{:02}", v / 100, v % 100)
+/// Two decimals with the language's decimal separator ("1,20" in Indonesian).
+pub fn hundredths_text(v: i64, locale: Locale) -> String {
+    let sep = match locale {
+        Locale::Id => ',',
+        Locale::En => '.',
+    };
+    format!("{}{sep}{:02}", v / 100, v % 100)
 }
 
 impl Scores {
@@ -219,7 +226,8 @@ mod tests {
             (r.n, r.di, r.ci, r.ohis, r.category),
             (6, 100, 0, 100, Category::Good)
         );
-        assert_eq!(hundredths_text(r.di), "1.00");
+        assert_eq!(hundredths_text(r.di, Locale::En), "1.00");
+        assert_eq!(hundredths_text(320, Locale::Id), "3,20");
         // One tooth unscored: divide by 5.
         let s = scores(
             [Some(1), Some(1), Some(1), Some(1), Some(1), None],

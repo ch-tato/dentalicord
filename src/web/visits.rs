@@ -52,6 +52,8 @@ pub struct Shell {
     pub status_id: &'static str,
     pub editable: bool,
     pub step: &'static str,
+    /// The page a document void returns to: the step, or `revisions`.
+    pub back: &'static str,
     pub steps: &'static [(&'static str, &'static str)],
     pub alert: Alert,
     pub alert_status: String,
@@ -279,6 +281,7 @@ pub(super) async fn shell(
         status_id: head.status.message_id(),
         editable: head.is_draft(),
         step,
+        back: step,
         steps: &STEPS,
         alert_status: tr.t(alert.message_id()),
         alert,
@@ -748,12 +751,15 @@ fn ohis_columns(s: &ohis::Scores) -> Vec<OhisColumn> {
         .collect()
 }
 
-fn ohis_result(s: &ohis::Scores) -> Option<(String, String, String, &'static str, usize)> {
+fn ohis_result(
+    s: &ohis::Scores,
+    locale: Locale,
+) -> Option<(String, String, String, &'static str, usize)> {
     s.compute().map(|r| {
         (
-            ohis::hundredths_text(r.di),
-            ohis::hundredths_text(r.ci),
-            ohis::hundredths_text(r.ohis),
+            ohis::hundredths_text(r.di, locale),
+            ohis::hundredths_text(r.ci, locale),
+            ohis::hundredths_text(r.ohis, locale),
             r.category.message_id(),
             r.n,
         )
@@ -785,6 +791,7 @@ fn intraoral_page(
         })
         .collect();
     IntraoralPage {
+        result: ohis_result(scores, ctx.user.locale),
         l: Layout::for_ctx(ctx),
         s,
         fields,
@@ -792,7 +799,6 @@ fn intraoral_page(
             .unwrap_or_else(|| f.last_scaling_date.map(iso).unwrap_or_default()),
         scaling_prefilled,
         columns: ohis_columns(scores),
-        result: ohis_result(scores),
         errors,
         odo,
     }

@@ -400,7 +400,7 @@ pub async fn visit_summary(
         }
     }
     if let Some(r) = scores.compute() {
-        let h = visits::ohis::hundredths_text;
+        let h = |v| visits::ohis::hundredths_text(v, tr.locale);
         rows.push((tr.t("ohis-di"), h(r.di)));
         rows.push((tr.t("ohis-ci"), h(r.ci)));
         rows.push((

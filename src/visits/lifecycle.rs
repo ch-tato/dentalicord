@@ -762,7 +762,7 @@ pub async fn snapshot(
             sec,
             "ohis-total",
             String::new(),
-            super::ohis::hundredths_text(r.ohis),
+            super::ohis::hundredths_text(r.ohis, locale),
         );
     }
 

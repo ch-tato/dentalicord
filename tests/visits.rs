@@ -573,8 +573,8 @@ async fn steps_save_and_ohis_computes() {
     let page = s.admin.get(&format!("/visits/{visit}/intraoral")).await;
     let result = &page.body[page.body.find("ohis-result").unwrap()..];
     for want in [
-        r#""di">1.00</dd>"#,
-        r#""ci">0.00</dd>"#,
+        r#""di">1,00</dd>"#,
+        r#""ci">0,00</dd>"#,
         r#""cat">Baik</dd>"#,
         r#""n">6</dd>"#,
     ] {
