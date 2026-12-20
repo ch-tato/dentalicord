@@ -228,6 +228,11 @@ mod tests {
         let p = plan("17/05/1990");
         assert_eq!(p.dob_from, Some(date!(1990 - 05 - 17)));
         assert_eq!(p.patient_no_exact, None);
+        // As dates are shown on screen and on paper.
+        let p = plan("17-05-1990");
+        assert_eq!(p.dob_from, Some(date!(1990 - 05 - 17)));
+        assert_eq!(p.dob_to, Some(date!(1990 - 05 - 18)));
+        assert_eq!(p.phone, None);
         let p = plan("1990");
         assert_eq!(p.dob_from, Some(date!(1990 - 01 - 01)));
         assert_eq!(p.patient_no_exact.as_deref(), Some("P_1990"));

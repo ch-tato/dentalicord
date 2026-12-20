@@ -615,7 +615,7 @@ pub fn local_date(at: time::OffsetDateTime) -> time::Date {
     at.to_offset(crate::jobs::WIB).date()
 }
 
-/// `dd/mm/yyyy hh:mm` in practice-local time (WIB).
+/// `dd-mm-yyyy hh:mm` in practice-local time (WIB).
 pub fn local_time_text(at: time::OffsetDateTime) -> String {
     let l = at.to_offset(crate::jobs::WIB);
     format!(

@@ -21,8 +21,9 @@ use crate::patients::search;
 use crate::patients::{self as pt, ArchiveOutcome, Edit, EditKind, EditOutcome, ReviewOutcome};
 use crate::settings;
 
+/// A date on screen, `20-12-2026`: the same form as the printed documents.
 pub fn date_text(d: Date) -> String {
-    format!("{:02}/{:02}/{}", d.day(), u8::from(d.month()), d.year())
+    crate::documents::dmy(d)
 }
 
 pub fn age_text(tr: &Tr, dob: Date, on: Date) -> String {
