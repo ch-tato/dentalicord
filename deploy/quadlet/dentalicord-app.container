@@ -22,6 +22,9 @@ Secret=dentalicord-field-keys,target=field.keys,mode=0400,uid=65532,gid=65532
 Environment=DENTALICORD_KEY_FILE=/run/secrets/field.keys
 Environment=DENTALICORD_FILES_DIR=/files
 Environment=DENTALICORD_BIND=0.0.0.0:8080
+# Requests reach the app only through the published loopback port, so the peer is
+# always on this network; the client address comes from `tailscale serve`.
+Environment=DENTALICORD_TRUSTED_PROXIES=10.89.0.0/24
 Environment=RUST_LOG=info
 # Exec form: the distroless image has no shell for the string form.
 HealthCmd=["/usr/local/bin/dentalicord", "healthcheck"]

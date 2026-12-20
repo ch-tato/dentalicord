@@ -4,3 +4,5 @@
 # that never becomes healthy fails that unit and is rolled back.
 [Network]
 NetworkName=dentalicord
+# Fixed, so the app can trust the port forwarder's address (DENTALICORD_TRUSTED_PROXIES).
+Subnet=10.89.0.0/24

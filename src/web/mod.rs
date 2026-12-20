@@ -9,6 +9,7 @@ pub mod guard;
 mod login;
 mod operations;
 pub mod patients;
+pub mod proxy;
 mod queue;
 mod settings;
 mod users;

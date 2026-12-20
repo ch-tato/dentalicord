@@ -116,10 +116,11 @@ impl<S: Send + Sync> FromRequestParts<S> for Ctx {
     }
 }
 
-/// Client details for audit entries: peer address and a truncated User-Agent.
+/// Client details for audit entries: client address (see [`super::proxy`]) and a
+/// truncated User-Agent.
 pub fn client_info(headers: &HeaderMap, peer: Option<SocketAddr>) -> ClientInfo {
     ClientInfo {
-        ip: peer.map(|p| p.ip().to_string()),
+        ip: super::proxy::client_ip(headers, peer.map(|p| p.ip())).map(|ip| ip.to_string()),
         user_agent: headers
             .get(header::USER_AGENT)
             .and_then(|v| v.to_str().ok())

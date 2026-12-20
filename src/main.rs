@@ -28,6 +28,11 @@ enum Command {
         /// Directory for attachments and the clinic logo (D-053).
         #[arg(long, env = "DENTALICORD_FILES_DIR", default_value = "data/files")]
         files_dir: PathBuf,
+        /// Address ranges of the reverse proxy in front of the app, comma-separated
+        /// (e.g. the container network). Only requests from these may set the client
+        /// address with `X-Forwarded-For`. Empty: none.
+        #[arg(long, env = "DENTALICORD_TRUSTED_PROXIES", value_delimiter = ',')]
+        trusted_proxies: Vec<dentalicord::web::proxy::Cidr>,
     },
     /// Exit 0 if the server answers `GET /healthz` with 200 (container health check).
     Healthcheck {
@@ -299,7 +304,11 @@ async fn run(command: Command) -> anyhow::Result<()> {
             bind,
             key_file,
             files_dir,
-        } => dentalicord::web::serve(&database_url, bind, &key_file, &files_dir).await,
+            trusted_proxies,
+        } => {
+            dentalicord::web::proxy::set_trusted(trusted_proxies);
+            dentalicord::web::serve(&database_url, bind, &key_file, &files_dir).await
+        }
         Command::Ops(OpsCommand::Migrate { owner_database_url }) => {
             let applied = dentalicord::ops::migrate(&owner_database_url).await?;
             tracing::info!(applied, "migrations complete");
