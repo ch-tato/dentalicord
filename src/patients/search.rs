@@ -154,6 +154,16 @@ pub async fn search(
         .as_deref()
         .map(|ph| keys.blind_index(PHONE_DOMAIN, ph));
     let name_like = p.name.as_deref().map(|n| format!("%{}%", like_escape(n)));
+    // `<%` uses the trigram index with this threshold; custom plans let the unused
+    // branches (NULL parameters) drop out, so the name branches can use the index.
+    let mut tx = sqlx::Connection::begin(&mut *conn).await?;
+    sqlx::query!(
+        "SELECT set_config('pg_trgm.word_similarity_threshold', $1, true) AS a,
+                set_config('plan_cache_mode', 'force_custom_plan', true) AS b",
+        NAME_SIMILARITY.to_string()
+    )
+    .fetch_one(&mut *tx)
+    .await?;
     let rows = sqlx::query!(
         r#"SELECT p.id, p.patient_no, v.full_name, v.pronoun AS "pronoun: Pronoun",
                   v.sex AS "sex: Sex", v.insurance_status AS "insurance: Insurance",
@@ -169,7 +179,7 @@ pub async fn search(
                   OR v.phone_bidx = $7
                   OR (v.dob >= $8 AND v.dob < $9)
                   OR lower(v.full_name) LIKE $10
-                  OR word_similarity($11, lower(v.full_name)) >= $12)
+                  OR $11 <% lower(v.full_name))
            ORDER BY (p.patient_no = $3) DESC NULLS LAST,
                     -- Names: the fragment as typed first, then the closest spelling of the
                     -- name's start, then trigram similarity.
@@ -178,7 +188,7 @@ pub async fn search(
                     CASE WHEN $11::text IS NULL THEN 0
                          ELSE word_similarity($11, lower(v.full_name)) END DESC,
                     p.id DESC
-           LIMIT $13"#,
+           LIMIT $12"#,
         include_archived,
         empty,
         p.patient_no_exact,
@@ -190,11 +200,11 @@ pub async fn search(
         p.dob_to,
         name_like,
         p.name,
-        NAME_SIMILARITY,
         if empty { 20 } else { LIMIT },
     )
-    .fetch_all(&mut *conn)
+    .fetch_all(&mut *tx)
     .await?;
+    tx.commit().await?;
     Ok(rows
         .into_iter()
         .map(|r| Hit {
@@ -237,6 +247,7 @@ mod tests {
         assert_eq!(p.dob_from, Some(date!(1990 - 01 - 01)));
         assert_eq!(p.patient_no_exact.as_deref(), Some("P_1990"));
         assert_eq!(plan("05/1990").dob_to, Some(date!(1990 - 06 - 01)));
+        assert_eq!(plan("05-1990").dob_to, Some(date!(1990 - 06 - 01)));
         assert_eq!(
             plan("  Budi  Santoso ").name.as_deref(),
             Some("budi santoso")

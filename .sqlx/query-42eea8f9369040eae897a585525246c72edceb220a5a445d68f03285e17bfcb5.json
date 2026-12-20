@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT p.id, p.patient_no, v.full_name, v.pronoun AS \"pronoun: Pronoun\",\n                  v.sex AS \"sex: Sex\", v.insurance_status AS \"insurance: Insurance\",\n                  v.dob, v.dob_is_estimated, p.needs_completion,\n                  p.archived_at IS NOT NULL AS \"archived!\"\n           FROM patient p JOIN patient_version v ON v.id = p.current_version_id\n           WHERE ($1 OR p.archived_at IS NULL)\n             AND ($2\n                  OR p.patient_no = $3\n                  OR p.patient_no LIKE $4\n                  OR v.nik_bidx = $5 OR v.parent_nik_bidx = $5\n                  OR v.bpjs_no_bidx = $6\n                  OR v.phone_bidx = $7\n                  OR (v.dob >= $8 AND v.dob < $9)\n                  OR lower(v.full_name) LIKE $10\n                  OR word_similarity($11, lower(v.full_name)) >= $12)\n           ORDER BY (p.patient_no = $3) DESC NULLS LAST,\n                    -- Names: the fragment as typed first, then the closest spelling of the\n                    -- name's start, then trigram similarity.\n                    CASE WHEN $11::text IS NULL OR lower(v.full_name) LIKE $10 THEN 0\n                         ELSE levenshtein($11, lower(left(v.full_name, length($11)))) END,\n                    CASE WHEN $11::text IS NULL THEN 0\n                         ELSE word_similarity($11, lower(v.full_name)) END DESC,\n                    p.id DESC\n           LIMIT $13",
+  "query": "SELECT p.id, p.patient_no, v.full_name, v.pronoun AS \"pronoun: Pronoun\",\n                  v.sex AS \"sex: Sex\", v.insurance_status AS \"insurance: Insurance\",\n                  v.dob, v.dob_is_estimated, p.needs_completion,\n                  p.archived_at IS NOT NULL AS \"archived!\"\n           FROM patient p JOIN patient_version v ON v.id = p.current_version_id\n           WHERE ($1 OR p.archived_at IS NULL)\n             AND ($2\n                  OR p.patient_no = $3\n                  OR p.patient_no LIKE $4\n                  OR v.nik_bidx = $5 OR v.parent_nik_bidx = $5\n                  OR v.bpjs_no_bidx = $6\n                  OR v.phone_bidx = $7\n                  OR (v.dob >= $8 AND v.dob < $9)\n                  OR lower(v.full_name) LIKE $10\n                  OR $11 <% lower(v.full_name))\n           ORDER BY (p.patient_no = $3) DESC NULLS LAST,\n                    -- Names: the fragment as typed first, then the closest spelling of the\n                    -- name's start, then trigram similarity.\n                    CASE WHEN $11::text IS NULL OR lower(v.full_name) LIKE $10 THEN 0\n                         ELSE levenshtein($11, lower(left(v.full_name, length($11)))) END,\n                    CASE WHEN $11::text IS NULL THEN 0\n                         ELSE word_similarity($11, lower(v.full_name)) END DESC,\n                    p.id DESC\n           LIMIT $12",
   "describe": {
     "columns": [
       {
@@ -156,7 +156,6 @@
         "Date",
         "Text",
         "Text",
-        "Float4",
         "Int8"
       ]
     },
@@ -173,5 +172,5 @@
       null
     ]
   },
-  "hash": "d70042541da1ec918a6318f8fc120843c16a114674dd3a37cba75bf0ab4d5fdd"
+  "hash": "42eea8f9369040eae897a585525246c72edceb220a5a445d68f03285e17bfcb5"
 }
