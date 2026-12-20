@@ -396,6 +396,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: var(--sp-6) 0; }
   cursor: pointer;
   transition: background-color var(--ease);
 }
+.account-menu[open] > .account-trigger { margin-bottom: 0; }
 .account-trigger::-webkit-details-marker { display: none; }
 .account-trigger::marker { content: ""; }
 .account-trigger:hover, .account-menu[open] > .account-trigger { background: var(--hover); }
