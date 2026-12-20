@@ -198,6 +198,12 @@ pub const ERROR_IDS: &[&str] = &[
     "sick-error-days",
     "sick-error-start",
     "error-not-found",
+    "att-error-form",
+    "att-refused-empty",
+    "att-refused-too-large",
+    "att-refused-type",
+    "att-refused-unreadable",
+    "att-refused-pixels",
 ];
 
 /// The translated error for `?err=`, only for known ids.
@@ -221,6 +227,7 @@ fn message(tr: &Tr, code: Option<&str>) -> (String, bool) {
         Some("rx_removed") => (tr.t("rx-msg-removed"), true),
         Some("signed") => (tr.t("consent-msg-signed"), true),
         Some("unsigned") => (tr.t("consent-msg-unsigned"), true),
+        Some("scan_saved") => (tr.t("consent-msg-scan"), true),
         Some("locked") => (tr.t("fin-msg-finalized"), true),
         Some("blocked") => (tr.t("fin-msg-blocked"), false),
         Some("amending") => (tr.t("amend-msg-started"), true),
@@ -569,6 +576,18 @@ struct ExtraoralPage {
     s: Shell,
     /// (name, label id, value, error id)
     fields: Vec<(&'static str, &'static str, String, Option<&'static str>)>,
+}
+
+impl ExtraoralPage {
+    /// The "normal finding" text of a field, for the quick fill.
+    fn normal_id(&self, field: &str) -> &'static str {
+        match field {
+            "facial_asymmetry" => "exo-normal-facial-asymmetry",
+            "facial_swelling" => "exo-normal-facial-swelling",
+            "skin_colour" => "exo-normal-skin-colour",
+            _ => "exo-normal-lymph-node-swelling",
+        }
+    }
 }
 
 fn extraoral_fields(
@@ -963,11 +982,14 @@ struct ComponentData {
     codes: Vec<ComponentCode>,
     chart: Vec<ChartTooth>,
     labels: BTreeMap<&'static str, String>,
+    /// Complaint teeth of 3.1, marked on the chart (chart mode only).
+    complaint: Vec<i16>,
 }
 
 /// Every string the component shows; it contains no text of its own (ODO-05).
 pub const COMPONENT_LABELS: &[&str] = &[
     "odo-chart",
+    "odo-complaint",
     "odo-tooth",
     "odo-upper-right",
     "odo-upper-left",
@@ -1024,6 +1046,16 @@ pub(super) async fn component_data(
     let tr = ctx.tr();
     let codes = odo::codes(conn).await?;
     let chart = odo::chart(conn, head.patient_id, Some(head)).await?;
+    let complaint =
+        match mode {
+            Mode::Chart => sqlx::query_scalar!(
+                "SELECT tooth_fdi FROM anamnesis_tooth WHERE revision_id = $1 ORDER BY tooth_fdi",
+                head.revision_id
+            )
+            .fetch_all(&mut *conn)
+            .await?,
+            Mode::Pick { .. } => vec![],
+        };
     let data = ComponentData {
         mode: match mode {
             Mode::Chart => "chart",
@@ -1048,6 +1080,7 @@ pub(super) async fn component_data(
             .collect(),
         chart,
         labels: COMPONENT_LABELS.iter().map(|id| (*id, tr.t(id))).collect(),
+        complaint,
     };
     // Embedded in a <script type="application/json">: keep `</` out of it.
     Ok(serde_json::to_string(&data)?.replace("</", "<\\/"))
@@ -1221,6 +1254,94 @@ struct DiagnosesPage {
     note: String,
     error: Option<&'static str>,
     odo: String,
+    /// The teeth field was filled from the complaint teeth of 3.1.
+    teeth_from_complaint: bool,
+    /// Findings charted in this visit with an ICD-10 starting point: (text, link).
+    suggestions: Vec<(String, String)>,
+}
+
+/// Where to start the ICD-10 search for a charted finding (a code prefix to browse,
+/// not a diagnosis): caries K02, wear K03, pulp and periapical K04, eruption K00/K01,
+/// retained root K08.3, crown fracture S02.5.
+pub fn icd_start(condition: &str) -> Option<&'static str> {
+    Some(match condition {
+        "car" => "K02",
+        "att" => "K03.0",
+        "abr" => "K03.1",
+        "calculus" => "K03.6",
+        "nvt" => "K04",
+        "ano" => "K00",
+        "pre" => "K00.6",
+        "imv" | "une" => "K01",
+        "rrx" => "K08.3",
+        "cfr" => "S02.5",
+        _ => return None,
+    })
+}
+
+/// Charted findings of this revision grouped by ICD-10 starting point, in chart order.
+async fn dx_suggestions(
+    conn: &mut PgConnection,
+    tr: &Tr,
+    head: &VisitHead,
+) -> anyhow::Result<Vec<(String, String)>> {
+    let rows = sqlx::query!(
+        r#"SELECT e.tooth_fdi AS "tooth!", e.condition_code AS "code!",
+                  c.label_id AS "label_id!", c.label_en AS "label_en!"
+           FROM odontogram_entry e JOIN tooth_condition_code c ON c.code = e.condition_code
+           WHERE e.revision_id = $1
+           UNION
+           SELECT t.tooth_fdi, 'car', c.label_id, c.label_en
+           FROM odontogram_tooth t JOIN tooth_condition_code c ON c.code = 'car'
+           WHERE t.revision_id = $1 AND t.has_caries
+           UNION
+           SELECT t.tooth_fdi, 'calculus', '', ''
+           FROM odontogram_tooth t WHERE t.revision_id = $1 AND t.has_calculus
+           ORDER BY 1"#,
+        head.revision_id
+    )
+    .fetch_all(conn)
+    .await?;
+    // (start, label, teeth) in first-seen order.
+    let mut groups: Vec<(&'static str, String, Vec<i16>)> = vec![];
+    for r in rows {
+        let Some(start) = icd_start(&r.code) else {
+            continue;
+        };
+        let label = match (r.code.as_str(), tr.locale) {
+            ("calculus", _) => tr.t("ohis-calculus"),
+            (_, Locale::Id) => r.label_id,
+            (_, Locale::En) => r.label_en,
+        };
+        match groups.iter_mut().find(|g| g.0 == start) {
+            Some(g) => {
+                if !g.2.contains(&r.tooth) {
+                    g.2.push(r.tooth);
+                }
+            }
+            None => groups.push((start, label, vec![r.tooth])),
+        }
+    }
+    Ok(groups
+        .into_iter()
+        .map(|(start, label, teeth)| {
+            let list: Vec<String> = teeth.iter().map(i16::to_string).collect();
+            let text = tr.tn(
+                "dx-suggest",
+                &[
+                    ("finding", label.as_str()),
+                    ("teeth", list.join(", ").as_str()),
+                    ("code", start),
+                ],
+            );
+            let link = format!(
+                "/visits/{}/diagnoses?q={start}&teeth={}#dx-add",
+                head.id,
+                list.join("+")
+            );
+            (text, link)
+        })
+        .collect())
 }
 
 async fn diagnoses_render(
@@ -1229,6 +1350,7 @@ async fn diagnoses_render(
     id: i64,
     msg: Option<&str>,
     form: (String, String, String),
+    q: &str,
     error: Option<&'static str>,
 ) -> Result<Option<DiagnosesPage>> {
     let mut tx = state.db.begin().await?;
@@ -1247,32 +1369,69 @@ async fn diagnoses_render(
             is_primary: d.is_primary,
             note: d.note.unwrap_or_default(),
         })
-        .collect();
-    let found = icd::search(&mut tx, CodeSet::Icd10, "", true).await?;
+        .collect::<Vec<_>>();
+    let q = q.trim();
+    let found = icd::search(&mut tx, CodeSet::Icd10, q, q.is_empty()).await?;
     let odo = component_data(&mut tx, ctx, &head, Mode::Pick { surfaces: true }).await?;
+    let suggestions = dx_suggestions(&mut tx, &ctx.tr(), &head).await?;
+    // The first diagnosis usually concerns the complaint: start from its teeth.
+    let (code, mut teeth, note) = form;
+    let mut teeth_from_complaint = false;
+    if teeth.is_empty() && error.is_none() && rows.is_empty() {
+        let complaint: Vec<i16> = sqlx::query_scalar!(
+            "SELECT tooth_fdi FROM anamnesis_tooth WHERE revision_id = $1 ORDER BY tooth_fdi",
+            head.revision_id
+        )
+        .fetch_all(&mut *tx)
+        .await?;
+        if !complaint.is_empty() {
+            teeth = complaint
+                .iter()
+                .map(i16::to_string)
+                .collect::<Vec<_>>()
+                .join(" ");
+            teeth_from_complaint = true;
+        }
+    }
     tx.commit().await?;
-    let (code, teeth, note) = form;
     Ok(Some(DiagnosesPage {
         l: Layout::for_ctx(ctx),
         s,
         rows,
-        results: render_results(ctx, &found, "", Some(&code))?,
-        q: String::new(),
+        results: render_results(ctx, &found, q, Some(&code))?,
+        q: q.to_owned(),
         code,
         teeth,
         note,
         error,
         odo,
+        teeth_from_complaint,
+        suggestions,
     }))
+}
+
+#[derive(Deserialize)]
+pub struct DxQuery {
+    msg: Option<String>,
+    /// ICD-10 search to start with (from a charted finding).
+    q: Option<String>,
+    /// Teeth to fill in (from a charted finding).
+    teeth: Option<String>,
 }
 
 pub async fn diagnoses_page(
     State(state): State<AppState>,
     ctx: Ctx,
     Path(id): Path<i64>,
-    Query(q): Query<MsgQuery>,
+    Query(q): Query<DxQuery>,
 ) -> Result {
-    match diagnoses_render(&state, &ctx, id, q.msg.as_deref(), Default::default(), None).await? {
+    let form = (
+        String::new(),
+        q.teeth.unwrap_or_default().trim().to_owned(),
+        String::new(),
+    );
+    let search = q.q.unwrap_or_default();
+    match diagnoses_render(&state, &ctx, id, q.msg.as_deref(), form, &search, None).await? {
         Some(p) => render(&p),
         None => Ok(not_found(&ctx)),
     }
@@ -1319,7 +1478,7 @@ pub async fn diagnosis_add(
         diagnoses::Outcome::Invalid(e) => {
             tx.rollback().await?;
             let form = (f.code.trim().to_owned(), f.teeth, f.note);
-            match diagnoses_render(&state, &ctx, id, None, form, Some(e)).await? {
+            match diagnoses_render(&state, &ctx, id, None, form, "", Some(e)).await? {
                 Some(p) => Ok((StatusCode::UNPROCESSABLE_ENTITY, render(&p)?).into_response()),
                 None => Ok(not_found(&ctx)),
             }
@@ -1383,6 +1542,17 @@ struct ResultsPartial {
     l: Layout,
     rows: Vec<ResultRow>,
     q: String,
+    /// A code in the list is the current pick: the shortlist opens to show it.
+    has_checked: bool,
+}
+
+/// Labels come from several sources in mixed case; show them with a capital first letter.
+fn capitalized(s: &str) -> String {
+    let mut c = s.chars();
+    match c.next() {
+        Some(f) => f.to_uppercase().chain(c).collect(),
+        None => String::new(),
+    }
 }
 
 pub(super) fn render_results(
@@ -1396,14 +1566,15 @@ pub(super) fn render_results(
         .iter()
         .map(|c| ResultRow {
             code: c.code.clone(),
-            label: c.label(locale).to_owned(),
+            label: capitalized(c.label(locale)),
             selectable: c.is_billable,
             shortlist: c.is_dental_shortlist,
             checked: selected == Some(c.code.as_str()),
         })
-        .collect();
+        .collect::<Vec<ResultRow>>();
     Ok(ResultsPartial {
         l: Layout::for_ctx(ctx),
+        has_checked: rows.iter().any(|r| r.checked),
         rows,
         q: q.to_owned(),
     }

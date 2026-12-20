@@ -489,6 +489,17 @@ pub async fn save_extraoral(
         return Ok(SaveOutcome::Finalized);
     }
     let mut errors = vec![];
+    let temperature = match temperature_text(&new.temperature) {
+        Some(t) => t,
+        None => {
+            errors.push(("temperature", "exo-error-temperature"));
+            new.temperature.clone()
+        }
+    };
+    let new = &Extraoral {
+        temperature,
+        ..new.clone()
+    };
     too_long(&mut errors, "facial_asymmetry", &new.facial_asymmetry, 500);
     too_long(&mut errors, "facial_swelling", &new.facial_swelling, 500);
     too_long(&mut errors, "skin_colour", &new.skin_colour, 500);
@@ -540,6 +551,29 @@ pub async fn save_extraoral(
     .execute(&mut *conn)
     .await?;
     saved(conn, actor, client, head, "extraoral_exam", changed).await
+}
+
+/// A typed body temperature as stored: a bare number (`36,8`, `36.8`, `37 °C`) becomes
+/// `36,8 °C` and must lie within 30–45 °C; any other text (`afebris`) is kept as typed.
+/// `None` for a number outside the range.
+pub fn temperature_text(s: &str) -> Option<String> {
+    let t = s.trim();
+    let num = t
+        .trim_end_matches(['C', 'c'])
+        .trim_end()
+        .trim_end_matches('°')
+        .trim_end();
+    let looks_numeric = !num.is_empty()
+        && num
+            .chars()
+            .all(|c| c.is_ascii_digit() || c == ',' || c == '.')
+        && num.chars().filter(|c| *c == ',' || *c == '.').count() <= 1
+        && num.starts_with(|c: char| c.is_ascii_digit());
+    if !looks_numeric {
+        return Some(t.to_owned());
+    }
+    let value: f64 = num.replace(',', ".").parse().ok()?;
+    (30.0..=45.0).contains(&value).then(|| format!("{num} °C"))
 }
 
 // --- 3.2.2 Intra-oral examination and OHI-S --------------------------------------------
@@ -705,4 +739,22 @@ pub async fn list_for_patient(
     )
     .fetch_all(conn)
     .await?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::temperature_text;
+
+    #[test]
+    fn temperature_numbers_get_the_unit_and_a_range() {
+        assert_eq!(temperature_text("36,8").as_deref(), Some("36,8 °C"));
+        assert_eq!(temperature_text(" 36.8 ").as_deref(), Some("36.8 °C"));
+        assert_eq!(temperature_text("37 °C").as_deref(), Some("37 °C"));
+        assert_eq!(temperature_text("37C").as_deref(), Some("37 °C"));
+        assert_eq!(temperature_text("368"), None);
+        assert_eq!(temperature_text("20"), None);
+        assert_eq!(temperature_text("").as_deref(), Some(""));
+        assert_eq!(temperature_text("Afebris").as_deref(), Some("Afebris"));
+        assert_eq!(temperature_text("Normal").as_deref(), Some("Normal"));
+    }
 }

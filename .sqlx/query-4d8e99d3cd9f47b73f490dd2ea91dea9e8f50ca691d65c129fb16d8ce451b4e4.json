@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.tooth_fdi AS \"tooth!\", e.condition_code AS \"code!\",\n                  c.label_id AS \"label_id!\", c.label_en AS \"label_en!\"\n           FROM odontogram_entry e JOIN tooth_condition_code c ON c.code = e.condition_code\n           WHERE e.revision_id = $1\n           UNION\n           SELECT t.tooth_fdi, 'car', c.label_id, c.label_en\n           FROM odontogram_tooth t JOIN tooth_condition_code c ON c.code = 'car'\n           WHERE t.revision_id = $1 AND t.has_caries\n           UNION\n           SELECT t.tooth_fdi, 'calculus', '', ''\n           FROM odontogram_tooth t WHERE t.revision_id = $1 AND t.has_calculus\n           ORDER BY 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tooth!",
+        "type_info": "Int2",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "code!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "label_id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "label_en!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "4d8e99d3cd9f47b73f490dd2ea91dea9e8f50ca691d65c129fb16d8ce451b4e4"
+}

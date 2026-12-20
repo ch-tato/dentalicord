@@ -30,8 +30,14 @@
   {% endif %}
 </section>
 {% if s.editable %}
-<section class="card">
+<section class="card" id="dx-add">
   <h2>{{ l.t("dx-add") }}</h2>
+  {% if !suggestions.is_empty() %}
+  <div class="dx-suggestions">
+    <p class="muted">{{ l.t("dx-suggest-title") }}</p>
+    <ul>{% for (text, link) in suggestions %}<li><a href="{{ link }}">{{ text }}</a></li>{% endfor %}</ul>
+  </div>
+  {% endif %}
   {% if let Some(m) = error %}<p class="error" role="alert">{{ l.t(m) }}</p>{% endif %}
   <form method="post" action="/visits/{{ s.visit_id }}/diagnoses">
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
@@ -43,7 +49,7 @@
     {% if !code.is_empty() %}<p class="muted">{{ l.t1("dx-selected", "code", code) }}</p>{% endif %}
     <label for="dx_teeth">{{ l.t("dx-teeth") }}</label>
     <input id="dx_teeth" name="teeth" value="{{ teeth }}" autocomplete="off" aria-describedby="dx-teeth-help">
-    <p id="dx-teeth-help" class="muted">{{ l.t("dx-teeth-help") }}</p>
+    <p id="dx-teeth-help" class="muted">{% if teeth_from_complaint %}{{ l.t("dx-teeth-from-complaint") }} {% endif %}{{ l.t("dx-teeth-help") }}</p>
     <dc-odontogram for="dx_teeth" data-src="odo-data"></dc-odontogram>
     <label for="dx_note">{{ l.t("dx-note") }}</label>
     <input id="dx_note" name="note" maxlength="500" value="{{ note }}">

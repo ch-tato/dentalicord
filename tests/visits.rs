@@ -731,6 +731,111 @@ async fn save_and_next_filled_tabs_and_next_link() {
 }
 
 #[tokio::test]
+async fn extraoral_normal_fill_and_temperature_in_celsius() {
+    let mut s = setup().await;
+    let p0 = s.patients[0];
+    let visit = start_from_queue(&mut s, p0).await;
+    let page = s.admin.get(&format!("/visits/{visit}/extraoral")).await;
+    assert!(page.body.contains("data-fill-normal"));
+    assert!(page.body.contains(r#"data-normal="Simetris""#));
+    assert!(page.body.contains(r#"data-normal="Tidak teraba""#));
+    assert!(page.body.contains("°C"));
+    // A bare number gets the unit; text stays as typed; out of range is refused.
+    let r = s
+        .admin
+        .post(
+            &format!("/visits/{visit}/extraoral"),
+            &[("temperature", "36,8"), ("skin_colour", "Normal")],
+        )
+        .await;
+    assert!(r.location.unwrap().ends_with("msg=saved"));
+    let t: String = sqlx::query_scalar("SELECT temperature FROM extraoral_exam")
+        .fetch_one(&s.db.owner)
+        .await
+        .unwrap();
+    assert_eq!(t, "36,8 °C");
+    let r = s
+        .admin
+        .post(
+            &format!("/visits/{visit}/extraoral"),
+            &[("temperature", "60")],
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(r.body.contains("Suhu harus antara 30 dan 45 °C."));
+    let r = s
+        .admin
+        .post(
+            &format!("/visits/{visit}/extraoral"),
+            &[("temperature", "afebris")],
+        )
+        .await;
+    assert!(r.location.unwrap().ends_with("msg=saved"));
+    s.db.drop().await;
+}
+
+#[tokio::test]
+async fn complaint_teeth_and_charted_findings_lead_to_the_diagnosis() {
+    let mut s = setup().await;
+    let p0 = s.patients[0];
+    let visit = start_from_queue(&mut s, p0).await;
+    s.admin.get(&format!("/visits/{visit}/anamnesis")).await;
+    s.admin
+        .post(
+            &format!("/visits/{visit}/anamnesis"),
+            &[("complaint", "Ngilu"), ("teeth", "36")],
+        )
+        .await;
+    // The intra-oral chart marks the complaint tooth (the diagnosis picker does not).
+    let page = s.admin.get(&format!("/visits/{visit}/intraoral")).await;
+    assert_eq!(odo_data(&page.body)["complaint"], serde_json::json!([36]));
+    assert!(page.body.contains(r#""odo-complaint":"Gigi keluhan""#));
+    let r = json_post(
+        &mut s.admin,
+        &format!("/visits/{visit}/teeth/36"),
+        r#"{"has_calculus":true,"entries":[{"surfaces":"O","code":"car"}]}"#,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+
+    // The first diagnosis starts from the complaint teeth; findings link to a search.
+    let page = s.admin.get(&format!("/visits/{visit}/diagnoses")).await;
+    assert_eq!(odo_data(&page.body)["complaint"], serde_json::json!([]));
+    assert!(
+        page.body
+            .contains(r#"id="dx_teeth" name="teeth" value="36""#)
+    );
+    assert!(page.body.contains("Diisi dari gigi keluhan (3.1)"));
+    let caries = format!(r#"href="/visits/{visit}/diagnoses?q=K02&#38;teeth=36#dx-add""#);
+    assert!(page.body.contains(&caries), "{}", page.body);
+    assert!(page.body.contains("pada gigi 36: cari K02<"));
+    assert!(page.body.contains("Kalkulus pada gigi 36: cari K03.6"));
+    // The empty search folds the whole shortlist instead of an inner scroll box.
+    assert!(page.body.contains(r#"<details class="icd-shortlist">"#));
+
+    let page = s
+        .admin
+        .get(&format!("/visits/{visit}/diagnoses?q=K02&teeth=36"))
+        .await;
+    assert!(page.body.contains(r#"name="q" value="K02""#));
+    assert!(page.body.contains(r#"value="K02.1""#));
+    assert!(!page.body.contains("icd-shortlist"));
+    let r = s
+        .admin
+        .post(
+            &format!("/visits/{visit}/diagnoses"),
+            &[("code", "K02.1"), ("teeth", "36")],
+        )
+        .await;
+    assert!(r.location.unwrap().ends_with("msg=dx_added"));
+    // Later diagnoses start empty: they may concern the whole mouth.
+    let page = s.admin.get(&format!("/visits/{visit}/diagnoses")).await;
+    assert!(page.body.contains(r#"id="dx_teeth" name="teeth" value="""#));
+    assert!(!page.body.contains("Diisi dari gigi keluhan"));
+    s.db.drop().await;
+}
+
+#[tokio::test]
 async fn last_scaling_date_prefills_from_the_previous_finalized_visit() {
     let mut s = setup().await;
     let p = s.patients[0];

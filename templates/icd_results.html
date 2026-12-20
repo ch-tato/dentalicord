@@ -3,7 +3,9 @@
   {% if rows.is_empty() %}
   <p class="muted">{{ l.t("dx-no-results") }}</p>
   {% else %}
-  {% if q.is_empty() %}<p class="muted">{{ l.t("dx-shortlist") }}</p>{% endif %}
+  {# The empty query lists the whole dental shortlist: folded, so the page stays short
+     and there is no inner scroll box to trap the page scroll. #}
+  {% if q.is_empty() %}<details class="icd-shortlist"{% if has_checked %} open{% endif %}><summary>{{ l.t1("dx-shortlist-count", "n", rows.len().to_string().as_str()) }}</summary>{% endif %}
   <ul>
     {% for r in rows %}
     {% if r.selectable %}
@@ -13,5 +15,6 @@
     {% endif %}
     {% endfor %}
   </ul>
+  {% if q.is_empty() %}</details>{% endif %}
   {% endif %}
 </fieldset>

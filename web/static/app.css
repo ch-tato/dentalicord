@@ -148,7 +148,8 @@ tr.q-done td, tr.q-cancelled td { color: var(--muted); }
 table.ohis select { min-width: 4.5rem; }
 .ohis-result { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; }
 .allergy-confirm { margin-top: 1rem; }
-.icd-results ul { list-style: none; margin: .5rem 0; padding: 0; max-height: 22rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
+.icd-results ul { list-style: none; margin: .5rem 0; padding: 0; border: 1px solid var(--line); border-radius: 6px; }
+.icd-shortlist > summary { cursor: pointer; padding: .3rem 0; color: var(--accent); }
 .icd-results li { padding: .3rem .6rem; border-bottom: 1px solid var(--line); }
 .icd-results li.heading { background: var(--bg); color: var(--muted); }
 .icd-results li.shortlist { border-left: 3px solid var(--accent); }
@@ -164,6 +165,10 @@ dc-odontogram { display: block; margin: .75rem 0; }
 .odo-svg .tooth { cursor: pointer; outline: none; }
 .odo-svg .tooth:focus .box, .odo-svg .tooth.editing .box { stroke: var(--accent); stroke-width: 3; }
 .odo-svg .tooth:focus .hit { fill: rgba(15, 110, 122, .08); }
+.odo-svg .tooth.complaint .box { stroke: #b35c00; stroke-width: 2.5; stroke-dasharray: 5 3; }
+.odo-svg .tooth.complaint .num { fill: #b35c00; font-weight: 700; }
+.odo-complaint { margin: .25rem 0 .5rem; }
+.odo-complaint button { margin: 0 .25rem 0 0; padding: .2rem .6rem; }
 .odo-svg .surface.picked { fill: #8fd3dc; }
 .odo-svg .box.picked { fill: rgba(15, 110, 122, .25); }
 .odo-svg .tooth[aria-pressed="true"] .num { fill: var(--accent); font-weight: 700; }
@@ -218,3 +223,7 @@ fieldset { min-width: 0; }
 a.button.secondary { color: var(--accent); background: transparent; border: 1px solid var(--accent); }
 .next-step { margin: 1rem 0; text-align: right; }
 .visit-head [data-flash] { margin: .75rem 0 0; }
+
+/* An input followed by its unit (°C). */
+.with-unit { display: flex; align-items: center; gap: .4rem; max-width: 12rem; }
+.with-unit input { flex: 1; }

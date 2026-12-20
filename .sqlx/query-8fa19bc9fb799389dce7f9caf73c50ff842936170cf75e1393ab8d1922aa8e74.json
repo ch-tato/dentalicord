@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT tooth_fdi FROM anamnesis_tooth WHERE revision_id = $1 ORDER BY tooth_fdi",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tooth_fdi",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "anamnesis_tooth",
+            "name": "tooth_fdi"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8fa19bc9fb799389dce7f9caf73c50ff842936170cf75e1393ab8d1922aa8e74"
+}

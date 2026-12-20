@@ -98,6 +98,17 @@ impl Tr {
             .try_lookup_with_args(&self.locale.langid(), id, &args)
             .unwrap_or_else(|| id.to_owned())
     }
+
+    /// The message for `id` with several variables.
+    pub fn tn(&self, id: &str, vars: &[(&'static str, &str)]) -> String {
+        let args: HashMap<Cow<'static, str>, FluentValue> = vars
+            .iter()
+            .map(|(k, v)| (Cow::Borrowed(*k), FluentValue::from((*v).to_owned())))
+            .collect();
+        LOCALES
+            .try_lookup_with_args(&self.locale.langid(), id, &args)
+            .unwrap_or_else(|| id.to_owned())
+    }
 }
 
 #[cfg(test)]

@@ -8,6 +8,8 @@ use crate::i18n::Locale;
 use crate::refdata::CodeSet;
 
 pub const SEARCH_LIMIT: i64 = 80;
+/// Upper bound for listing the whole dental shortlist.
+pub const SHORTLIST_LIMIT: i64 = 400;
 pub const MAX_LABEL: usize = 300;
 
 #[derive(Debug, Clone)]
@@ -98,6 +100,12 @@ pub async fn search(
         Query::Words(w) => (None, w),
     };
     let shortlist_only = shortlist_only || (prefix.is_none() && words.is_empty());
+    // The whole shortlist fits (it is a curated list); a search stays capped.
+    let limit = if shortlist_only {
+        SHORTLIST_LIMIT
+    } else {
+        SEARCH_LIMIT
+    };
     let rows = match set {
         CodeSet::Icd10 => {
             sqlx::query_as!(
@@ -114,7 +122,7 @@ pub async fn search(
                 shortlist_only,
                 prefix,
                 &words,
-                SEARCH_LIMIT
+                limit
             )
             .fetch_all(conn)
             .await?
@@ -134,7 +142,7 @@ pub async fn search(
                 shortlist_only,
                 prefix,
                 &words,
-                SEARCH_LIMIT
+                limit
             )
             .fetch_all(conn)
             .await?

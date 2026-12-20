@@ -5,9 +5,16 @@
   <form method="post" action="/visits/{{ s.visit_id }}/extraoral">
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
     <fieldset{% if !s.editable %} disabled{% endif %}>
+      {# Shown by app.js; fills only the empty fields with the normal finding. #}
+      <p hidden data-fill-normal-box><button type="button" class="secondary" data-fill-normal>{{ l.t("exo-fill-normal") }}</button> <span class="muted">{{ l.t("exo-fill-normal-help") }}</span></p>
       {% for (name, label, value, err) in fields %}
       <label for="{{ name }}">{{ l.t(label) }}</label>
-      <input id="{{ name }}" name="{{ name }}" maxlength="500" value="{{ value }}">
+      {% if *name == "temperature" %}
+      <div class="with-unit"><input id="{{ name }}" name="{{ name }}" maxlength="500" value="{{ value }}" inputmode="decimal" aria-describedby="temperature-help"><span aria-hidden="true">{{ l.t("exo-temperature-unit") }}</span></div>
+      <p id="temperature-help" class="muted">{{ l.t("exo-temperature-help") }}</p>
+      {% else %}
+      <input id="{{ name }}" name="{{ name }}" maxlength="500" value="{{ value }}" data-normal="{{ l.t(self.normal_id(name)) }}">
+      {% endif %}
       {% if let Some(m) = err %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
       {% endfor %}
       <div class="row">

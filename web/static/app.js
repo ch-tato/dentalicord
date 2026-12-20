@@ -72,6 +72,35 @@ document.addEventListener('DOMContentLoaded', () => {
   if (tabs) tabs.scrollIntoView({ block: 'start' });
 });
 
+// Extra-oral "normal" quick fill: only empty fields get the normal finding.
+document.addEventListener('DOMContentLoaded', () => {
+  for (const box of document.querySelectorAll('[data-fill-normal-box]')) box.hidden = false;
+});
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest && e.target.closest('button[data-fill-normal]');
+  if (!btn) return;
+  for (const field of btn.form.querySelectorAll('input[data-normal]')) {
+    if (field.value.trim() === '') field.value = field.dataset.normal;
+  }
+});
+
+// Consent signer: fill in the patient, or clear the fields for a parent or guardian.
+document.addEventListener('DOMContentLoaded', () => {
+  for (const box of document.querySelectorAll('[data-signer-box]')) box.hidden = false;
+});
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest && e.target.closest('button[data-signer]');
+  if (!btn) return;
+  const box = btn.closest('[data-signer-box]');
+  const f = btn.form.elements;
+  const self = btn.dataset.signer === 'self';
+  f.signer_name.value = self ? box.dataset.name : '';
+  f.signer_age.value = self ? box.dataset.age : '';
+  f.signer_address.value = self ? box.dataset.address : '';
+  f.signer_relationship.value = self ? box.dataset.relationship : '';
+  if (!self) f.signer_name.focus();
+});
+
 // Error summary (D-091): lists the fields that have an error as links, marks them
 // invalid and moves focus to the summary so the first problem is not missed.
 document.addEventListener('DOMContentLoaded', () => {
