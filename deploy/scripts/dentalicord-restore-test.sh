@@ -50,10 +50,10 @@ snap=$(restic -r "$REPO" snapshots --json --host dentalicord latest | jq -r '.[0
 restic -r "$REPO" restore "$snap" --target "$RESTORE_DIR/data" --quiet || fail restic_restore
 unset RESTIC_REST_USERNAME RESTIC_REST_PASSWORD
 
-manifest=$(find "$RESTORE_DIR/data" -path '*/stage/manifest.json' -print -quit)
+manifest=$(find "$RESTORE_DIR/data" -path '*/stage/manifest.json' -print -quit) || true
 [ -n "$manifest" ] || fail manifest_missing
 stage=$(dirname "$manifest")
-files=$(find "$RESTORE_DIR/data" -type d -name _data -path '*dentalicord-files*' -print -quit)
+files=$(find "$RESTORE_DIR/data" -type d -name _data -path '*dentalicord-files*' -print -quit) || true
 [ -n "$files" ] || fail files_missing
 
 # Scratch database with throwaway passwords; the pod has no network beyond loopback.
