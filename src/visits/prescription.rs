@@ -141,15 +141,10 @@ pub async fn load(conn: &mut PgConnection, revision_id: i64) -> anyhow::Result<P
     Ok(Prescription { dispensing, lines })
 }
 
-/// True when the drug name and an allergen contain one another, ignoring case (SR-16,
-/// D-084): "Amoksisilin 500 mg" matches the allergen "amoksisilin".
+/// True when the drug name and an allergen match (SR-16, D-084, D-091): by spelling
+/// ("Amoxicillin" = "Amoksisilin"), by containment, or by drug group.
 pub fn matches_allergen(drug_name: &str, allergen: &str) -> bool {
-    let d = drug_name.trim().to_lowercase();
-    let a = allergen.trim().to_lowercase();
-    if d.is_empty() || a.is_empty() {
-        return false;
-    }
-    d.contains(&a) || a.contains(&d)
+    super::allergy_match::matches(drug_name, allergen)
 }
 
 /// The active allergens a drug name matches.
@@ -387,5 +382,9 @@ mod tests {
         assert!(matches_allergen("Asam mefenamat", "asam mefenamat tablet"));
         assert!(allergy_hits("Asam mefenamat", &allergens).is_empty());
         assert!(!matches_allergen("", "x"));
+        assert_eq!(
+            allergy_hits("Amoxicillin 500 mg", &allergens),
+            vec!["Amoksisilin"]
+        );
     }
 }

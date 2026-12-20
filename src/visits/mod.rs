@@ -5,6 +5,7 @@
 //! never changes (database triggers). Changes after finalizing are amendments: a new
 //! draft revision with a reason ([`lifecycle`]).
 
+pub mod allergy_match;
 pub mod consent;
 pub mod diagnoses;
 pub mod lifecycle;
