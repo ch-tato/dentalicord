@@ -74,6 +74,8 @@ export class DcOdontogram extends HTMLElement {
     for (const c of this.data.codes) this.codes.set(c.code, c);
     for (const t of this.data.chart) this.chart.set(t.tooth, t);
     this.cells = cells();
+    const first = this.complaint()[0];
+    if (first !== undefined) this.focusTooth = first;
     const forId = this.getAttribute("for");
     if (this.data.mode === "pick" && forId) {
       this.input = document.getElementById(forId) as HTMLInputElement | null;
@@ -85,6 +87,10 @@ export class DcOdontogram extends HTMLElement {
 
   private t(id: string): string {
     return this.data.labels[id] ?? id;
+  }
+
+  private complaint(): number[] {
+    return this.data.mode === "chart" ? (this.data.complaint ?? []) : [];
   }
 
   // --- Structure --------------------------------------------------------------------
@@ -103,6 +109,17 @@ export class DcOdontogram extends HTMLElement {
     this.status = h("p", { class: "odo-status", role: "status", "aria-live": "polite" });
     this.panel = h("div", { class: "odo-panel", hidden: "" });
     this.list = h("div", { class: "odo-list" });
+    const complaint = this.complaint();
+    if (complaint.length) {
+      // The complaint teeth as buttons that open the tooth panel.
+      const line = h("p", { class: "odo-complaint" }, `${this.t("odo-complaint")}: `);
+      for (const tooth of complaint) {
+        const b = h("button", { type: "button", class: "secondary" }, String(tooth));
+        b.addEventListener("click", () => this.open(tooth));
+        line.append(b, " ");
+      }
+      this.append(line);
+    }
     this.append(scroll, this.status, this.panel, this.list);
 
     this.svg.addEventListener("click", (ev) => this.onClick(ev));
@@ -133,6 +150,7 @@ export class DcOdontogram extends HTMLElement {
       );
       if (this.data.mode === "pick") g.setAttribute("aria-pressed", pick ? "true" : "false");
       if (this.editing?.tooth === cell.tooth) g.classList.add("editing");
+      if (this.complaint().includes(cell.tooth)) g.classList.add("complaint");
       drawTooth(g, cell, ct?.state ?? null, this.codes, this.uid, {
         picked: pick ? pick.surfaces : null,
         fromVisit: ct?.source === "visit",
@@ -146,7 +164,8 @@ export class DcOdontogram extends HTMLElement {
   private toothLabel(tooth: number, ct: ChartTooth | undefined): string {
     const parts = [`${this.t("odo-tooth")} ${tooth}`];
     if (ct?.notation) parts.push(ct.notation);
-    return parts.join(": ");
+    const label = parts.join(": ");
+    return this.complaint().includes(tooth) ? `${label} (${this.t("odo-complaint")})` : label;
   }
 
   /** The notation per charted tooth, in FDI order (ODO-02). */

@@ -44,6 +44,8 @@ export interface Data {
   codes: Code[];
   chart: ChartTooth[];
   labels: Record<string, string>;
+  /** Teeth named in the complaint (3.1), marked on the chart. */
+  complaint?: number[];
 }
 
 export function emptyState(): ToothState {
