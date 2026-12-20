@@ -21,7 +21,13 @@
   ),
 )
 #v(0.3em)
-#fields((t.address, pt.address))
+// Summaries stored before the allergy line have no `allergies`.
+#let allergies = c.at("allergies", default: none)
+#if allergies == none {
+  fields((t.address, pt.address))
+} else {
+  fields((t.address, pt.address), (t.summary_allergies, allergies))
+}
 #v(0.6em)
 
 #for s in c.sections {

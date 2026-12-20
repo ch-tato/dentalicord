@@ -74,7 +74,8 @@
 
 // Page setup and letterhead; every template starts with `#show: doc`.
 #let doc(body) = {
-  set document(title: if data.number != none { data.number } else { data.type })
+  let name = data.at("doc_name", default: data.type)
+  set document(title: if data.number != none [#name #data.number] else { name })
   set page(
     paper: "a4",
     margin: (x: 2cm, top: 2cm, bottom: 2cm),

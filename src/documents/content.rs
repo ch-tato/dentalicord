@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 use time::Date;
 
-use super::{Purpose, dmy, long_date};
+use super::{Purpose, dmy};
 use crate::billing::{self, Coverage, DiscountType, Invoice};
 use crate::i18n::{Locale, Tr};
 use crate::money;
@@ -87,6 +87,7 @@ pub const LABELS: &[&str] = &[
     "pdf-summary-revision",
     "pdf-summary-insurance",
     "pdf-summary-attachments",
+    "pdf-summary-allergies",
 ];
 
 /// Roman numerals for prescription quantities (SR-15): 15 → `XV`. 1–3999.
@@ -207,8 +208,19 @@ pub async fn resep(conn: &mut PgConnection, revision_id: i64) -> anyhow::Result<
     if rx.lines.is_empty() {
         return Ok(None);
     }
-    let lines: Vec<Value> = rx
-        .lines
+    let lines: Vec<Value> = rx_lines(&tr, &rx)
+        .into_iter()
+        .map(|(drug, qty, signa)| json!({ "drug": drug, "qty": qty, "signa": signa }))
+        .collect();
+    Ok(Some(json!({
+        "lines": lines,
+        "in_house": rx.dispensing == Some(prescription::Dispensing::InHouse),
+    })))
+}
+
+/// Each line as printed on the resep: (drug, quantity, signa).
+fn rx_lines(tr: &Tr, rx: &prescription::Prescription) -> Vec<(String, String, String)> {
+    rx.lines
         .iter()
         .map(|l| {
             let form = tr.t(form_abbreviation(l.dosage_form));
@@ -231,13 +243,9 @@ pub async fn resep(conn: &mut PgConnection, revision_id: i64) -> anyhow::Result<
             } else {
                 format!("S {signa}")
             };
-            json!({ "drug": drug, "qty": qty, "signa": signa })
+            (drug, qty, signa)
         })
-        .collect();
-    Ok(Some(json!({
-        "lines": lines,
-        "in_house": rx.dispensing == Some(prescription::Dispensing::InHouse),
-    })))
+        .collect()
 }
 
 /// The consent form (DOC-04; D-019, D-081); `None` without a consent.
@@ -313,29 +321,191 @@ pub async fn visit_summary(
     )
     .fetch_one(&mut *conn)
     .await?;
-    let fields = visits::lifecycle::snapshot(conn, revision_id, Locale::Id).await?;
-    let mut sections: Vec<(&'static str, Vec<Value>)> = vec![];
-    for f in fields {
-        if f.section == "visit-step-consent" {
-            continue;
+    let mut sections: Vec<Value> = vec![];
+    let mut push = |title: &str, rows: Vec<(String, String)>| {
+        let rows: Vec<Value> = rows
+            .into_iter()
+            .filter(|(_, v)| !v.trim().is_empty())
+            .map(|(label, value)| json!({ "label": label, "value": value }))
+            .collect();
+        if !rows.is_empty() {
+            sections.push(json!({ "title": title, "rows": rows }));
         }
-        let value = match f.value_msg {
-            Some(m) => tr.t(m),
-            None => f.value.clone(),
-        };
-        if value.trim().is_empty() {
-            continue;
-        }
-        let mut label = tr.t(f.label);
-        if !f.suffix.is_empty() {
-            label = format!("{label} {}", f.suffix);
-        }
-        let row = json!({ "label": label, "value": value });
-        match sections.iter_mut().find(|(s, _)| *s == f.section) {
-            Some((_, rows)) => rows.push(row),
-            None => sections.push((f.section, vec![row])),
+    };
+
+    let a = visits::anamnesis(conn, revision_id).await?;
+    push(
+        &tr.t("visit-step-anamnesis"),
+        vec![
+            (tr.t("ana-complaint"), a.complaint),
+            (tr.t("ana-since-when"), a.since_when),
+            (tr.t("ana-cause"), a.cause),
+            (tr.t("ana-frequency"), a.frequency),
+            (tr.t("ana-systemic"), a.systemic_disease_history),
+            (
+                tr.t("ana-complaint-status"),
+                a.complaint_status
+                    .map(|c| {
+                        tr.t(match c {
+                            visits::ComplaintStatus::New => "ana-status-new",
+                            visits::ComplaintStatus::Old => "ana-status-old",
+                        })
+                    })
+                    .unwrap_or_default(),
+            ),
+            (
+                tr.t("ana-teeth"),
+                a.teeth
+                    .iter()
+                    .map(i16::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            ),
+        ],
+    );
+
+    let e = visits::extraoral(conn, revision_id).await?;
+    push(
+        &tr.t("visit-step-extraoral"),
+        vec![
+            (tr.t("exo-facial-asymmetry"), e.facial_asymmetry),
+            (tr.t("exo-facial-swelling"), e.facial_swelling),
+            (tr.t("exo-skin-colour"), e.skin_colour),
+            (tr.t("exo-temperature"), e.temperature),
+            (tr.t("exo-lymph-node-swelling"), e.lymph_node_swelling),
+        ],
+    );
+
+    if let Some(i) = visits::intraoral(conn, revision_id).await? {
+        push(
+            &tr.t("visit-step-intraoral"),
+            vec![
+                (tr.t("ino-gingiva"), i.gingiva),
+                (tr.t("ino-tongue"), i.tongue),
+                (tr.t("ino-palate"), i.palate),
+                (tr.t("ino-pharynx"), i.pharynx),
+                (
+                    tr.t("ino-last-scaling"),
+                    i.last_scaling_date.map(dmy).unwrap_or_default(),
+                ),
+            ],
+        );
+    }
+
+    let scores = visits::ohis::load(conn, revision_id).await?;
+    let mut rows = vec![];
+    for (i, (_, label)) in visits::ohis::INDEX.iter().enumerate() {
+        if let (Some(d), Some(c)) = (scores.debris[i], scores.calculus[i]) {
+            rows.push(((*label).to_owned(), format!("D {d} · C {c}")));
         }
     }
+    if let Some(r) = scores.compute() {
+        let h = visits::ohis::hundredths_text;
+        rows.push((tr.t("ohis-di"), h(r.di)));
+        rows.push((tr.t("ohis-ci"), h(r.ci)));
+        rows.push((
+            tr.t("ohis-total"),
+            format!("{} ({})", h(r.ohis), tr.t(r.category.message_id())),
+        ));
+    }
+    push(&tr.t("ohis-title"), rows);
+
+    push(
+        &tr.t("odo-chart"),
+        tooth_findings(conn, &tr, revision_id).await?,
+    );
+
+    let rows = visits::diagnoses::list(conn, revision_id)
+        .await?
+        .into_iter()
+        .map(|d| {
+            let label = tr.t(if d.is_primary {
+                "pdf-summary-dx-primary"
+            } else {
+                "pdf-summary-dx-other"
+            });
+            let mut parts = vec![
+                format!(
+                    "{} {}",
+                    d.code.clone().unwrap_or_default(),
+                    d.label(Locale::Id)
+                )
+                .trim()
+                .to_owned(),
+            ];
+            let teeth = visits::teeth::picks_text(&d.teeth);
+            if !teeth.is_empty() {
+                parts.push(tr.t1("pdf-summary-teeth", "teeth", &teeth));
+            }
+            parts.extend(d.note.clone());
+            (label, parts.join(" · "))
+        })
+        .collect();
+    push(&tr.t("visit-step-diagnoses"), rows);
+
+    let mut rows = vec![];
+    for p in procedures::list(conn, revision_id).await? {
+        let mut parts = vec![
+            format!(
+                "{} {}",
+                p.code.clone().unwrap_or_default(),
+                p.code_label(Locale::Id)
+            )
+            .trim()
+            .to_owned(),
+        ];
+        parts.extend(p.item_name.clone());
+        let teeth = visits::teeth::picks_text(&p.teeth);
+        if !teeth.is_empty() {
+            parts.push(tr.t1("pdf-summary-teeth", "teeth", &teeth));
+        }
+        if p.quantity != 1 {
+            parts.push(format!("×{}", p.quantity));
+        }
+        parts.extend(p.note.clone());
+        rows.push((
+            format!("{} {}", tr.t("proc-code"), p.seq),
+            parts.join(" · "),
+        ));
+        rows.push((tr.t("proc-aftercare"), p.aftercare.unwrap_or_default()));
+    }
+    push(&tr.t("visit-step-procedures"), rows);
+
+    let rx = prescription::load(conn, revision_id).await?;
+    let mut rows: Vec<(String, String)> = rx_lines(&tr, &rx)
+        .into_iter()
+        .map(|l| {
+            (
+                "R/".to_owned(),
+                format!("{} · {} {} · {}", l.0, tr.t("pdf-rx-qty"), l.1, l.2),
+            )
+        })
+        .collect();
+    if let Some(d) = rx.dispensing
+        && !rows.is_empty()
+    {
+        rows.push((tr.t("rx-dispensing"), tr.t(d.message_id())));
+    }
+    push(&tr.t("visit-step-prescription"), rows);
+
+    let p = visits::lifecycle::plan(conn, revision_id).await?;
+    push(
+        &tr.t("plan-title"),
+        vec![
+            (tr.t("plan-text"), p.next_visit_plan),
+            (
+                tr.t("plan-date"),
+                p.next_visit_date.map(dmy).unwrap_or_default(),
+            ),
+        ],
+    );
+
+    let allergies = match crate::patients::allergies::alert(conn, v.patient_id).await? {
+        crate::patients::allergies::Alert::Allergies(list) => list.join(", "),
+        crate::patients::allergies::Alert::NoneKnown => tr.t("allergy-none-known"),
+        crate::patients::allergies::Alert::Unknown => tr.t("allergy-unknown"),
+        crate::patients::allergies::Alert::NotAsked => tr.t("allergy-not-asked"),
+    };
     let attachments: Vec<String> =
         crate::attachments::list(conn, v.patient_id, Some(visit_id), false)
             .await?
@@ -350,15 +520,76 @@ pub async fn visit_summary(
     let visit_date = v.visit_at.to_offset(crate::jobs::WIB).date();
     Ok(json!({
         "visit_no": v.visit_no,
-        "visit_date": long_date(&tr, visit_date),
+        "visit_date": dmy(visit_date),
         "revision_no": v.revision_no,
         "insurance": v.insurance.code(),
-        "sections": sections
-            .into_iter()
-            .map(|(s, rows)| json!({ "title": tr.t(s), "rows": rows }))
-            .collect::<Vec<_>>(),
+        "allergies": allergies,
+        "sections": sections,
         "attachments": attachments,
     }))
+}
+
+/// One row per charted tooth: the codes by name, with surfaces and notes, then the
+/// caries and calculus marks and the arrow.
+async fn tooth_findings(
+    conn: &mut PgConnection,
+    tr: &Tr,
+    revision_id: i64,
+) -> anyhow::Result<Vec<(String, String)>> {
+    let names: std::collections::HashMap<String, String> = visits::odontogram::codes(conn)
+        .await?
+        .into_iter()
+        .map(|c| (c.code, c.label_id))
+        .collect();
+    let mut teeth: Vec<_> = visits::odontogram::states(conn, &[revision_id])
+        .await?
+        .into_iter()
+        .map(|((_, t), st)| (t, st))
+        .collect();
+    teeth.sort_by_key(|(t, _)| *t);
+    let mut rows = vec![];
+    for (tooth, st) in teeth {
+        let mut parts: Vec<String> = st
+            .entries
+            .iter()
+            .map(|e| {
+                let mut s = match names.get(&e.code) {
+                    Some(n) => format!("{n} ({})", e.code),
+                    None => e.code.clone(),
+                };
+                if let Some(sf) = &e.surfaces {
+                    s.push_str(&format!(
+                        ", {}",
+                        tr.t1("pdf-summary-surfaces", "surfaces", sf)
+                    ));
+                }
+                if let Some(n) = &e.note {
+                    s.push_str(&format!(" \"{n}\""));
+                }
+                s
+            })
+            .collect();
+        for (label, flag) in [
+            ("odo-caries", st.has_caries),
+            ("odo-calculus", st.has_calculus),
+        ] {
+            if flag == Some(true) {
+                parts.push(tr.t(label));
+            }
+        }
+        if let Some(a) = st.arrow {
+            parts.push(tr.t(match a {
+                visits::odontogram::Arrow::Left => "odo-arrow-left",
+                visits::odontogram::Arrow::Right => "odo-arrow-right",
+                visits::odontogram::Arrow::RotateLeft => "odo-arrow-rotate-left",
+                visits::odontogram::Arrow::RotateRight => "odo-arrow-rotate-right",
+            }));
+        }
+        if !parts.is_empty() {
+            rows.push((format!("{} {tooth}", tr.t("odo-tooth")), parts.join("; ")));
+        }
+    }
+    Ok(rows)
 }
 
 #[cfg(test)]

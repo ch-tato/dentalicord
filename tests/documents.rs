@@ -107,6 +107,7 @@ fn id_after(loc: &str, prefix: &str) -> i64 {
 }
 
 async fn start(s: &mut Setup, patient: i64, insurance: &str) -> i64 {
+    common::allergies_asked(&s.db, patient).await;
     let r = s
         .admin
         .post(
@@ -800,6 +801,40 @@ async fn sick_leave_prints_start_end_and_days() {
     s.db.drop().await;
 }
 
+/// D-091: an incomplete letterhead is flagged on Home and on the visit, with a link to
+/// Settings; printing is not refused.
+#[tokio::test]
+async fn an_incomplete_letterhead_is_flagged_on_home_and_the_visit() {
+    let mut s = setup().await;
+    let p = patient(&s, 31, None).await;
+    let v = start(&mut s, p, "UMUM").await;
+    let warned = |body: &str| {
+        body.contains("Kop surat belum lengkap") || body.contains("letterhead is incomplete")
+    };
+    // The setup leaves the practice name empty.
+    let home = s.admin.get("/").await.body;
+    assert!(
+        warned(&home) && home.contains(r#"href="/settings""#),
+        "{home}"
+    );
+    assert!(warned(&s.admin.get(&format!("/visits/{v}/fee")).await.body));
+    // The Assistant's home has no Admin items.
+    assert!(!warned(&s.asst.get("/").await.body));
+
+    let mut conn = s.st.db.acquire().await.unwrap();
+    let mut f = dentalicord::settings::get(&mut conn).await.unwrap().form;
+    f.practice_name = "Praktik drg. Ayu".into();
+    dentalicord::settings::save(&mut conn, &s.admin_user, &ClientInfo::default(), &f)
+        .await
+        .unwrap();
+    drop(conn);
+    assert!(!warned(&s.admin.get("/").await.body));
+    assert!(!warned(
+        &s.admin.get(&format!("/visits/{v}/fee")).await.body
+    ));
+    s.db.drop().await;
+}
+
 // --- Consent, visit summary, access, immutability ------------------------------------------------
 
 #[tokio::test]
@@ -879,6 +914,35 @@ async fn consent_summary_and_admin_only() {
             &[("complaint", "Gigi belakang sakit")],
         )
         .await;
+    let r = s
+        .admin
+        .post(
+            &format!("/visits/{v}/prescription"),
+            &[
+                ("drug_name", "Parasetamol"),
+                ("strength", "500 mg"),
+                ("dosage_form", "tablet"),
+                ("quantity", "10"),
+                ("signa", "3 x 1"),
+                ("dispensing", "pharmacy"),
+            ],
+        )
+        .await;
+    assert!(r.location.unwrap().ends_with("msg=rx_added"));
+    let csrf = s.admin.csrf.clone().unwrap();
+    let r = s
+        .admin
+        .raw(
+            "POST",
+            &format!("/visits/{v}/teeth/16"),
+            &[
+                ("content-type", "application/json"),
+                ("x-csrf-token", &csrf),
+            ],
+            br#"{"has_calculus":true,"entries":[{"surfaces":"O","code":"cof"}]}"#.to_vec(),
+        )
+        .await;
+    assert!(r.status.is_success(), "{}", r.status);
     let r = s.admin.post(&format!("/visits/{v}/finalize"), &[]).await;
     assert!(r.location.unwrap().ends_with("msg=locked"), "finalize");
     let rev = head(&s, v).await.revision_id;
@@ -894,6 +958,30 @@ async fn consent_summary_and_admin_only() {
     assert!(
         text.contains("RINGKASAN KUNJUNGAN") && text.contains("Gigi belakang sakit"),
         "{text}"
+    );
+    // Readable (D-091): the allergy line, dates as on the other documents, the R/ line
+    // and the PDF titled by the document's name.
+    let today = today_wib();
+    let dmy = format!(
+        "{:02}-{:02}-{}",
+        today.day(),
+        u8::from(today.month()),
+        today.year()
+    );
+    assert!(text.contains("Tidak ada alergi yang diketahui"), "{text}");
+    assert!(text.contains(&dmy), "{text}");
+    assert!(
+        text.contains("R/") && text.contains("Parasetamol tab 500 mg"),
+        "{text}"
+    );
+    assert!(
+        !text.contains("visit-step") && !text.contains("pdf-summary"),
+        "{text}"
+    );
+    let bytes = pdf_bytes(&mut s, sid).await;
+    assert!(
+        bytes.windows(19).any(|w| w == b"Ringkasan kunjungan"),
+        "title"
     );
     assert_eq!(
         print(

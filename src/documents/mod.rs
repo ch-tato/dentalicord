@@ -497,6 +497,8 @@ async fn issue(
     let content_hash = hash_json(&new.content);
     let snapshot = json!({
         "type": new.ty.code(),
+        // The PDF's title (D-091): the document's name, not its code.
+        "doc_name": tr.t(new.ty.message_id()),
         "number": number.as_ref().map(|n| n.0.clone()),
         "date": dmy(today),
         "place_date": place,
@@ -1202,12 +1204,21 @@ mod tests {
         check(
             DocType::VisitSummary,
             json!({
-                "visit_no": 12001, "visit_date": "18 Desember 2026", "revision_no": 2, "insurance": "BPJS",
+                "visit_no": 12001, "visit_date": "18-12-2026", "revision_no": 2, "insurance": "BPJS",
+                "allergies": long("Amoksisilin", 6),
                 "sections": (1..=6).map(|i| json!({
                     "title": format!("Bagian {i}"),
                     "rows": (1..=6).map(|j| json!({ "label": format!("Label {j}"), "value": long("Nilai pemeriksaan", 12) })).collect::<Vec<_>>(),
                 })).collect::<Vec<_>>(),
                 "attachments": ["Foto rontgen periapikal 18-12-2026"],
+            }),
+        );
+        // A summary stored before the allergy line still lays out (void copy, reprint).
+        check(
+            DocType::VisitSummary,
+            json!({
+                "visit_no": 12001, "visit_date": "18 Desember 2026", "revision_no": 1, "insurance": "UMUM",
+                "sections": [], "attachments": [],
             }),
         );
     }
