@@ -295,6 +295,20 @@ pub async fn add_user(
     .unwrap()
 }
 
+/// Records "no known allergies" for a patient that has no allergy status yet: a visit
+/// cannot be finalized while the allergies were never asked.
+pub async fn allergies_asked(db: &TestDb, patient: i64) {
+    sqlx::query(
+        "INSERT INTO patient_allergy_status (patient_id, status)
+         SELECT $1, 'none_known'
+         WHERE NOT EXISTS (SELECT 1 FROM patient_allergy_status WHERE patient_id = $1)",
+    )
+    .bind(patient)
+    .execute(&db.owner)
+    .await
+    .unwrap();
+}
+
 /// A tiny synthetic region tree (codes under the unused province `99`).
 pub const VILLAGE: &str = "99.01.01.2001";
 

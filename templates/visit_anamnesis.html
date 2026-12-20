@@ -38,8 +38,8 @@
       <p id="teeth-help" class="muted">{{ l.t("ana-teeth-help") }}</p>
       {% if let Some(m) = self.error("teeth") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
       <dc-odontogram for="teeth" data-src="odo-data"></dc-odontogram>
-      <label class="check allergy-confirm"><input type="checkbox" name="allergy_confirmed"{% if f.allergy_confirmed %} checked{% endif %}> {{ l.t("ana-allergy-confirmed") }}</label>
-      <p class="muted">{{ l.t("ana-allergy-help") }}</p>
+      <label class="check allergy-confirm"><input type="checkbox" name="allergy_confirmed"{% if f.allergy_confirmed %} checked{% endif %}{% if s.alert.is_not_asked() %} disabled{% endif %}> {{ l.t("ana-allergy-confirmed") }}</label>
+      <p class="muted">{% if s.alert.is_not_asked() %}{{ l.t("ana-allergy-confirm-first") }}{% else %}{{ l.t("ana-allergy-help") }}{% endif %}</p>
       <button type="submit">{{ l.t("save") }}</button>
     </fieldset>
   </form>

@@ -33,12 +33,14 @@ struct HomePage {
     attention: Vec<AttentionRow>,
     unpaid: Vec<UnpaidRow>,
     backup: super::operations::BackupState,
+    letterhead_missing: bool,
 }
 
 /// Home: for Admin also the pending items (screens §5): drafts the automatic finalize
 /// left open (D-080) and unpaid invoices.
 pub async fn home(State(state): State<AppState>, ctx: Ctx) -> Result {
     let (mut attention, mut unpaid) = (vec![], vec![]);
+    let mut letterhead_missing = false;
     let mut backup = super::operations::BackupState {
         stale: false,
         last_offsite: String::new(),
@@ -52,6 +54,7 @@ pub async fn home(State(state): State<AppState>, ctx: Ctx) -> Result {
         let mut conn = state.db.acquire().await?;
         // Criterion M6-6: the off-site backup is overdue.
         backup = super::operations::BackupState::load(&mut conn).await?;
+        letterhead_missing = crate::settings::letterhead_missing(&mut conn).await?;
         attention = crate::visits::lifecycle::needs_attention(&mut conn, last_run, now)
             .await?
             .into_iter()
@@ -82,6 +85,7 @@ pub async fn home(State(state): State<AppState>, ctx: Ctx) -> Result {
         attention,
         unpaid,
         backup,
+        letterhead_missing,
     })
 }
 

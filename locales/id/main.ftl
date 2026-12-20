@@ -110,6 +110,7 @@ choose = — pilih —
 
 ## Field errors
 err-summary = Periksa kembali kolom yang ditandai.
+form-required-legend = Kolom bertanda bintang wajib diisi.
 err-required = Wajib diisi.
 err-too-long = Terlalu panjang.
 err-nik-format = NIK harus 16 angka.
@@ -273,6 +274,9 @@ allergy-end = Akhiri
 allergy-end-reason = Alasan diakhiri
 allergy-set-none-known = Catat: tidak ada alergi yang diketahui
 allergy-set-unknown = Catat: pasien tidak tahu
+allergy-record-now = Catat alergi sekarang
+allergy-record-now-help = Tanyakan alergi obat, makanan dan bahan (misalnya lateks) kepada pasien. Kunjungan tidak dapat difinalkan sebelum alergi dicatat.
+allergy-change = Ubah alergi
 
 ## Late corrections
 corr-title = Koreksi menunggu persetujuan
@@ -415,7 +419,8 @@ ana-status-old = Lama
 ana-teeth = Elemen gigi yang dikeluhkan
 ana-teeth-help = Nomor FDI dipisah spasi, atau pilih pada odontogram.
 ana-allergy-confirmed = Daftar alergi sudah dikonfirmasi dengan pasien pada kunjungan ini
-ana-allergy-help = Ubah daftar alergi di halaman pasien.
+ana-allergy-help = Ubah daftar alergi lewat "Ubah alergi" di bagian atas.
+ana-allergy-confirm-first = Catat alergi pasien dulu di bagian atas, lalu konfirmasi di sini.
 exo-facial-asymmetry = Asimetri wajah
 exo-facial-swelling = Pembengkakan pipi/wajah
 exo-skin-colour = Warna kulit
@@ -696,6 +701,7 @@ rx-dispensing = Obat diberikan
 rx-dispensing-in-house = Di praktik
 rx-dispensing-pharmacy = Di apotek
 rx-allergy-warning = Perhatian: pasien alergi { $allergens }.
+rx-allergy-not-asked = Alergi pasien belum ditanyakan. Tanyakan dan catat sebelum memberi obat.
 rx-msg-added = Obat ditambahkan.
 rx-msg-removed = Obat dihapus.
 rx-error-drug = Obat tidak ditemukan atau tidak aktif.
@@ -727,6 +733,7 @@ fin-block-consent = Tindakan ini perlu persetujuan tertulis yang disetujui dan d
 fin-block-refused = Pasien menolak tindakan. Hapus tindakan yang ditolak dari kunjungan.
 fin-block-self-pay = Pasien BPJS membayar sendiri: perlu persetujuan tertulis yang ditandatangani.
 fin-block-late = Koreksi terlambat perlu persetujuan kepala fasilitas.
+fin-block-allergy = Alergi pasien belum ditanyakan. Catat daftar alergi atau "tidak ada alergi yang diketahui" di bagian atas.
 fin-by-system = sistem (otomatis)
 fin-msg-finalized = Kunjungan difinalkan.
 fin-msg-blocked = Kunjungan belum dapat difinalkan. Lihat alasannya di bawah.
@@ -870,6 +877,8 @@ tpl-error-topic = Pilih topik.
 
 ## Documents and printing (M5)
 doc-section = Dokumen
+doc-letterhead-missing = Kop surat belum lengkap (nama dokter gigi, nomor SIP, nama atau alamat praktik). Dokumen akan tercetak tanpa data itu.
+doc-letterhead-open-settings = Buka Pengaturan
 doc-none = Belum ada dokumen.
 doc-col-type = Jenis
 doc-col-number = Nomor
@@ -1008,6 +1017,11 @@ pdf-summary-visit-no = No. kunjungan
 pdf-summary-revision = Revisi
 pdf-summary-insurance = Status pasien
 pdf-summary-attachments = Pemeriksaan penunjang
+pdf-summary-allergies = Alergi
+pdf-summary-dx-primary = Diagnosa utama
+pdf-summary-dx-other = Diagnosa tambahan
+pdf-summary-teeth = gigi { $teeth }
+pdf-summary-surfaces = permukaan { $surfaces }
 pdf-month-1 = Januari
 pdf-month-2 = Februari
 pdf-month-3 = Maret

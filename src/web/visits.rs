@@ -65,6 +65,8 @@ pub struct Shell {
     pub visit_time: String,
     /// The visit's printed documents (M5).
     pub docs: Vec<super::documents::DocRow>,
+    /// Letterhead fields empty in Settings: documents would print without them (D-091).
+    pub letterhead_missing: bool,
 }
 
 pub async fn patient_name(
@@ -165,6 +167,9 @@ fn message(tr: &Tr, code: Option<&str>) -> (String, bool) {
         Some("paid") => (tr.t("pay-msg-recorded"), true),
         Some("pay_void") => (tr.t("pay-msg-void"), true),
         Some("doc_void") => (tr.t("doc-msg-void"), true),
+        Some("allergy_saved") => (tr.t("pt-msg-allergy-saved"), true),
+        Some("allergy_invalid") => (tr.t("pt-msg-allergy-invalid"), false),
+        Some("allergy_active") => (tr.t("pt-msg-allergy-active"), false),
         _ => (String::new(), true),
     }
 }
@@ -214,6 +219,7 @@ pub(super) async fn shell(
         is_late_entry: extra.is_late_entry,
         visit_time: super::local_time_text(head.visit_at),
         docs: super::documents::for_visit(conn, &tr, head.id).await?,
+        letterhead_missing: crate::settings::letterhead_missing(conn).await?,
     };
     Ok(Some((head, shell)))
 }
@@ -402,7 +408,7 @@ pub async fn anamnesis_save(
     Form(f): Form<AnamnesisForm>,
 ) -> Result {
     let picks = teeth::parse_picks(&f.teeth, false);
-    let new = Anamnesis {
+    let mut new = Anamnesis {
         complaint: f.complaint.trim().to_owned(),
         since_when: f.since_when.trim().to_owned(),
         cause: f.cause.trim().to_owned(),
@@ -419,6 +425,13 @@ pub async fn anamnesis_save(
     let Some(head) = visits::head(&mut tx, id).await? else {
         return Ok(not_found(&ctx));
     };
+    // The list cannot be confirmed before the allergies were ever asked (D-091).
+    if allergies::alert(&mut tx, head.patient_id)
+        .await?
+        .is_not_asked()
+    {
+        new.allergy_confirmed = false;
+    }
     let out = if picks.is_err() {
         SaveOutcome::Invalid(vec![("teeth", "visit-error-teeth")])
     } else {

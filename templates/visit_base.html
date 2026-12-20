@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "doc_macros.html" as dm %}
+{% import "allergy_macros.html" as am %}
 {% block title %}{{ s.patient_no }} · {{ l.t("visit-title") }} {{ s.visit_no }}{% endblock %}
 {% block content %}
 <section class="card visit-head">
@@ -13,7 +14,13 @@
   <p class="{{ s.alert.css() }}" role="{% if s.alert.is_alert() %}alert{% else %}status{% endif %}">
     <strong>{{ s.alert_status }}</strong>{% if s.alert.is_alert() %}: {{ s.alert.allergens() }}{% endif %}
   </p>
+  <details class="allergy-edit"{% if s.alert.is_not_asked() %} open{% endif %}>
+    <summary>{% if s.alert.is_not_asked() %}{{ l.t("allergy-record-now") }}{% else %}{{ l.t("allergy-change") }}{% endif %}</summary>
+    {% if s.alert.is_not_asked() %}<p class="muted">{{ l.t("allergy-record-now-help") }}</p>{% endif %}
+    {% call am::allergy_forms(l, s.patient_id, s.alert.is_alert(), s.visit_id, s.step) %}{% endcall %}
+  </details>
   {% if !s.editable %}<p class="notice">{{ l.t("visit-read-only") }}</p>{% endif %}
+  {% if s.letterhead_missing %}<p class="notice">{{ l.t("doc-letterhead-missing") }} <a href="/settings">{{ l.t("doc-letterhead-open-settings") }}</a></p>{% endif %}
   {% if !s.msg.is_empty() %}<p class="{% if s.msg_ok %}ok{% else %}error{% endif %}" role="status">{{ s.msg }}</p>{% endif %}
   <nav class="steps" aria-label="{{ l.t("visit-steps") }}">
     {% for (code, label) in s.steps %}

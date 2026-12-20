@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "doc_macros.html" as dm %}
+{% import "allergy_macros.html" as am %}
 {% block title %}{{ patient_no }} · {{ name }}{% endblock %}
 {% block content %}
 <section class="card patient-head">
@@ -21,6 +22,32 @@
   <p class="notice">{{ l.t("pt-pending-correction") }}{% if is_admin %} <a href="/corrections/{{ c.id }}">{{ l.t("corr-review") }}</a>{% endif %}</p>
   {% endfor %}
 </section>
+
+{% if is_admin %}
+<section class="card" id="allergies">
+  <h2>{{ l.t("allergy-title") }}</h2>
+  {% if !allergies.is_empty() %}
+  <table>
+    <thead><tr><th>{{ l.t("allergy-allergen") }}</th><th>{{ l.t("allergy-reaction") }}</th><th>{{ l.t("allergy-notes") }}</th><th>{{ l.t("allergy-since") }}</th><th><span class="visually-hidden">{{ l.t("users-actions") }}</span></th></tr></thead>
+    <tbody>
+      {% for a in allergies %}
+      <tr>
+        <td>{{ a.allergen }}</td><td>{{ a.reaction }}</td><td>{{ a.notes }}</td><td>{{ a.since }}</td>
+        <td>
+          <form method="post" action="/patients/{{ id }}/allergies/{{ a.id }}/end" class="row">
+            <input type="hidden" name="csrf" value="{{ l.csrf }}">
+            <input name="reason" required maxlength="500" aria-label="{{ l.t("allergy-end-reason") }}" placeholder="{{ l.t("allergy-end-reason") }}">
+            <button type="submit" class="secondary">{{ l.t("allergy-end") }}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% call am::allergy_forms(l, id, !allergies.is_empty(), 0, "") %}{% endcall %}
+</section>
+{% endif %}
 
 <section class="card">
   <h2>{{ l.t("pt-section-identity") }}</h2>
@@ -115,44 +142,6 @@
 
 {% call dm::doc_table(l, docs, "patient") %}{% endcall %}
 
-<section class="card">
-  <h2>{{ l.t("allergy-title") }}</h2>
-  {% if !allergies.is_empty() %}
-  <table>
-    <thead><tr><th>{{ l.t("allergy-allergen") }}</th><th>{{ l.t("allergy-reaction") }}</th><th>{{ l.t("allergy-notes") }}</th><th>{{ l.t("allergy-since") }}</th><th><span class="visually-hidden">{{ l.t("users-actions") }}</span></th></tr></thead>
-    <tbody>
-      {% for a in allergies %}
-      <tr>
-        <td>{{ a.allergen }}</td><td>{{ a.reaction }}</td><td>{{ a.notes }}</td><td>{{ a.since }}</td>
-        <td>
-          <form method="post" action="/patients/{{ id }}/allergies/{{ a.id }}/end" class="row">
-            <input type="hidden" name="csrf" value="{{ l.csrf }}">
-            <input name="reason" required maxlength="500" aria-label="{{ l.t("allergy-end-reason") }}" placeholder="{{ l.t("allergy-end-reason") }}">
-            <button type="submit" class="secondary">{{ l.t("allergy-end") }}</button>
-          </form>
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-  <form method="post" action="/patients/{{ id }}/allergy-status" class="row">
-    <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <button type="submit" name="status" value="none_known" class="secondary">{{ l.t("allergy-set-none-known") }}</button>
-    <button type="submit" name="status" value="unknown" class="secondary">{{ l.t("allergy-set-unknown") }}</button>
-  </form>
-  {% endif %}
-  <form method="post" action="/patients/{{ id }}/allergies">
-    <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <h3>{{ l.t("allergy-add") }}</h3>
-    <div class="grid">
-      <div><label for="allergen">{{ l.t("allergy-allergen") }}</label><input id="allergen" name="allergen" required maxlength="200"></div>
-      <div><label for="reaction">{{ l.t("allergy-reaction") }}</label><input id="reaction" name="reaction" maxlength="500"></div>
-      <div class="wide"><label for="notes">{{ l.t("allergy-notes") }}</label><input id="notes" name="notes" maxlength="1000"></div>
-    </div>
-    <button type="submit">{{ l.t("allergy-add") }}</button>
-  </form>
-</section>
 
 <section class="card">
   <h2>{{ l.t("pt-admin-title") }}</h2>

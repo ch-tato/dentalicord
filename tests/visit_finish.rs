@@ -91,6 +91,7 @@ fn id_after(loc: &str, prefix: &str) -> i64 {
 
 /// "Start visit" on the patient page; returns the visit id.
 async fn start(s: &mut Setup, patient: i64, insurance: &str) -> i64 {
+    common::allergies_asked(&s.db, patient).await;
     let r = s
         .admin
         .post(
@@ -716,6 +717,123 @@ async fn a_drug_matching_an_active_allergen_shows_the_warning() {
     assert_eq!(warnings, 1, "{}", page.body);
     // The warning does not block saving: both lines are there.
     assert!(page.body.contains("Parasetamol 500 mg"));
+    s.db.drop().await;
+}
+
+/// D-091: an English spelling matches the Indonesian allergen, and a brand matches its
+/// group (the 2026-12-20 flow check gave no warning for Amoxicillin vs Amoksisilin).
+#[tokio::test]
+async fn other_spellings_and_brands_of_the_allergen_show_the_warning() {
+    let mut s = setup().await;
+    let p = s.patients[0];
+    s.admin
+        .post(
+            &format!("/patients/{p}/allergies"),
+            &[("allergen", "Amoksisilin")],
+        )
+        .await;
+    let v = start(&mut s, p, "UMUM").await;
+    for drug in ["Amoxicillin", "Augmentin", "Parasetamol"] {
+        s.admin
+            .post(
+                &format!("/visits/{v}/prescription"),
+                &[
+                    ("drug_name", drug),
+                    ("strength", "500 mg"),
+                    ("dosage_form", "tablet"),
+                    ("quantity", "10"),
+                    ("signa", "3 x 1"),
+                    ("dispensing", "pharmacy"),
+                ],
+            )
+            .await;
+    }
+    let page = s.admin.get(&format!("/visits/{v}/prescription")).await;
+    let warnings = page.body.matches("pasien alergi Amoksisilin.").count()
+        + page.body.matches("allergic to Amoksisilin.").count();
+    assert_eq!(warnings, 2, "{}", page.body);
+    s.db.drop().await;
+}
+
+/// D-091: allergies never asked block finalize, warn on the prescription step and cannot
+/// be confirmed in the anamnesis; recording them from the visit returns to the same step.
+#[tokio::test]
+async fn allergies_not_asked_block_finalize_until_recorded_from_the_visit() {
+    let mut s = setup().await;
+    let p = s.patients[2];
+    // Not through `start`, which records "no known allergies".
+    let r = s
+        .admin
+        .post(&format!("/patients/{p}/visits"), &[("insurance", "UMUM")])
+        .await;
+    let v = id_after(&r.location.unwrap(), "/visits/");
+    fill(&mut s, v).await;
+
+    let page = s.admin.get(&format!("/visits/{v}/prescription")).await;
+    assert!(
+        page.body.contains("Alergi pasien belum ditanyakan.")
+            || page.body.contains("allergies have not been asked"),
+        "{}",
+        page.body
+    );
+    let page = s.admin.get(&format!("/visits/{v}/anamnesis")).await;
+    assert!(page.body.contains(r#"name="allergy_confirmed" disabled"#));
+    // A crafted post cannot confirm the list either.
+    s.admin
+        .post(
+            &format!("/visits/{v}/anamnesis"),
+            &[("complaint", "Gigi berlubang"), ("allergy_confirmed", "on")],
+        )
+        .await;
+    let confirmed: bool = sqlx::query_scalar(
+        "SELECT a.allergy_confirmed FROM anamnesis a
+         JOIN visit_revision r ON r.id = a.revision_id WHERE r.visit_id = $1",
+    )
+    .bind(v)
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    assert!(!confirmed);
+
+    assert!(finalize(&mut s, v).await.ends_with("msg=blocked"));
+    let page = s.admin.get(&format!("/visits/{v}/finish")).await;
+    assert!(
+        page.body.contains("Alergi pasien belum ditanyakan. Catat")
+            || page.body.contains("allergies have not been asked. Record"),
+        "{}",
+        page.body
+    );
+
+    // From the visit header: back to the same step.
+    let r = s
+        .admin
+        .post(
+            &format!("/patients/{p}/allergy-status"),
+            &[
+                ("status", "none_known"),
+                ("visit", &v.to_string()),
+                ("step", "finish"),
+            ],
+        )
+        .await;
+    assert_eq!(
+        r.location.as_deref(),
+        Some(format!("/visits/{v}/finish?msg=allergy_saved").as_str())
+    );
+    // A step that is not a visit step falls back to the patient page.
+    let r = s
+        .admin
+        .post(
+            &format!("/patients/{p}/allergies"),
+            &[
+                ("allergen", "Lateks"),
+                ("visit", &v.to_string()),
+                ("step", "nowhere"),
+            ],
+        )
+        .await;
+    assert!(r.location.unwrap().starts_with(&format!("/patients/{p}?")));
+    assert!(finalize(&mut s, v).await.ends_with("msg=locked"));
     s.db.drop().await;
 }
 

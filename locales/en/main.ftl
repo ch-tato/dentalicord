@@ -110,6 +110,7 @@ choose = — choose —
 
 ## Field errors
 err-summary = Please check the marked fields.
+form-required-legend = Fields marked with a star are required.
 err-required = Required.
 err-too-long = Too long.
 err-nik-format = The NIK must be 16 digits.
@@ -273,6 +274,9 @@ allergy-end = End
 allergy-end-reason = Reason for ending
 allergy-set-none-known = Record: no known allergies
 allergy-set-unknown = Record: the patient does not know
+allergy-record-now = Record allergies now
+allergy-record-now-help = Ask the patient about drug, food and material allergies (for example latex). The visit cannot be finalized until allergies are recorded.
+allergy-change = Change allergies
 
 ## Late corrections
 corr-title = Corrections waiting for approval
@@ -415,7 +419,8 @@ ana-status-old = Old
 ana-teeth = Teeth concerned
 ana-teeth-help = FDI numbers separated by spaces, or pick them on the odontogram.
 ana-allergy-confirmed = Allergy list confirmed with the patient at this visit
-ana-allergy-help = Change the allergy list on the patient page.
+ana-allergy-help = Change the allergy list with "Change allergies" at the top.
+ana-allergy-confirm-first = Record the patient's allergies at the top first, then confirm here.
 exo-facial-asymmetry = Facial asymmetry
 exo-facial-swelling = Cheek or face swelling
 exo-skin-colour = Skin colour
@@ -696,6 +701,7 @@ rx-dispensing = Dispensing
 rx-dispensing-in-house = At the practice
 rx-dispensing-pharmacy = At a pharmacy
 rx-allergy-warning = Warning: the patient is allergic to { $allergens }.
+rx-allergy-not-asked = The patient's allergies have not been asked. Ask and record them before prescribing.
 rx-msg-added = Drug added.
 rx-msg-removed = Drug removed.
 rx-error-drug = Drug not found or inactive.
@@ -727,6 +733,7 @@ fin-block-consent = These procedures need an agreed and signed written consent
 fin-block-refused = The patient refused. Remove the refused procedures from the visit.
 fin-block-self-pay = BPJS patient pays part of the fee: a signed written consent is needed.
 fin-block-late = A late correction needs the facility head's approval.
+fin-block-allergy = The patient's allergies have not been asked. Record the allergy list or "no known allergies" at the top.
 fin-by-system = system (automatic)
 fin-msg-finalized = Visit finalized.
 fin-msg-blocked = The visit cannot be finalized yet. See why below.
@@ -870,6 +877,8 @@ tpl-error-topic = Choose the topic.
 
 ## Documents and printing (M5)
 doc-section = Documents
+doc-letterhead-missing = The letterhead is incomplete (dentist's name, SIP number, practice name or address). Documents will print without them.
+doc-letterhead-open-settings = Open Settings
 doc-none = No documents yet.
 doc-col-type = Type
 doc-col-number = Number
@@ -1008,6 +1017,11 @@ pdf-summary-visit-no = Visit no.
 pdf-summary-revision = Revision
 pdf-summary-insurance = Insurance
 pdf-summary-attachments = Supporting examinations
+pdf-summary-allergies = Allergies
+pdf-summary-dx-primary = Primary diagnosis
+pdf-summary-dx-other = Secondary diagnosis
+pdf-summary-teeth = tooth { $teeth }
+pdf-summary-surfaces = surfaces { $surfaces }
 pdf-month-1 = January
 pdf-month-2 = February
 pdf-month-3 = March

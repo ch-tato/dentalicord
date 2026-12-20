@@ -49,6 +49,11 @@ impl Alert {
         matches!(self, Alert::Allergies(_))
     }
 
+    /// Never asked: blocks finalizing a visit (D-091).
+    pub fn is_not_asked(&self) -> bool {
+        matches!(self, Alert::NotAsked)
+    }
+
     pub fn css(&self) -> &'static str {
         match self {
             Alert::Allergies(_) => "alert danger",

@@ -106,6 +106,8 @@ pub enum Blocker {
     Consent(Problem),
     /// A late amendment without the facility head's approval.
     LateApproval,
+    /// The patient's allergies were never asked (D-091).
+    AllergyNotAsked,
 }
 
 impl Blocker {
@@ -115,6 +117,7 @@ impl Blocker {
             Blocker::Consent(Problem::Refused) => "fin-block-refused",
             Blocker::Consent(Problem::SelfPayNotSigned) => "fin-block-self-pay",
             Blocker::LateApproval => "fin-block-late",
+            Blocker::AllergyNotAsked => "fin-block-allergy",
         }
     }
 
@@ -162,6 +165,11 @@ pub async fn blockers(
         .collect();
     if !approve_late && is_late(conn, head, now).await? {
         out.push(Blocker::LateApproval);
+    }
+    if crate::patients::allergies::alert(conn, head.patient_id).await?
+        == crate::patients::allergies::Alert::NotAsked
+    {
+        out.push(Blocker::AllergyNotAsked);
     }
     Ok(out)
 }

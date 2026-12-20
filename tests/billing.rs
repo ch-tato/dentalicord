@@ -73,6 +73,7 @@ fn id_after(loc: &str, prefix: &str) -> i64 {
 }
 
 async fn start(s: &mut Setup, patient: i64, insurance: &str) -> i64 {
+    common::allergies_asked(&s.db, patient).await;
     let r = s
         .admin
         .post(
@@ -568,6 +569,7 @@ async fn assistant_cannot_see_invoices_payments_or_discounts() {
 async fn finalizing_a_visit_from_the_queue_marks_the_entry_done() {
     let mut s = setup().await;
     let p = s.patients[0];
+    common::allergies_asked(&s.db, p).await;
     let admin = user(&s.db, s.admin_id).await;
     let cl = ClientInfo::default();
     let mut tx = s.st.db.begin().await.unwrap();

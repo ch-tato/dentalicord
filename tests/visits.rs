@@ -78,6 +78,7 @@ async fn setup() -> Setup {
 /// Queues the patient, calls them and presses "Start treatment" as Admin; returns the
 /// visit id from the redirect.
 async fn start_from_queue(s: &mut Setup, patient: i64) -> i64 {
+    common::allergies_asked(&s.db, patient).await;
     let admin = user(&s.db, s.admin_id).await;
     let cl = ClientInfo::default();
     let mut tx = s.st.db.begin().await.unwrap();

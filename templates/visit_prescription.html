@@ -3,6 +3,7 @@
 <section class="card">
   <h2>{{ l.t("visit-step-prescription") }}</h2>
   {% if let Some(m) = error %}<p class="error" role="alert">{{ m }}</p>{% endif %}
+  {% if s.alert.is_not_asked() %}<p class="alert danger" role="alert">{{ l.t("rx-allergy-not-asked") }}</p>{% endif %}
   {% if rows.is_empty() %}
   <p class="muted">{{ l.t("rx-empty") }}</p>
   {% else %}

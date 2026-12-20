@@ -1251,6 +1251,31 @@ pub struct AllergyForm {
     reaction: String,
     #[serde(default)]
     notes: String,
+    /// Sent from a visit step: return there (D-091).
+    #[serde(default)]
+    visit: Option<i64>,
+    #[serde(default)]
+    step: Option<String>,
+}
+
+/// Where an allergy action returns: the visit step it was sent from when that visit
+/// belongs to the patient and the step is known, else the patient page.
+async fn allergy_back(
+    conn: &mut sqlx::PgConnection,
+    patient_id: i64,
+    visit: Option<i64>,
+    step: Option<&str>,
+    code: &str,
+) -> anyhow::Result<String> {
+    if let (Some(v), Some(step)) = (visit, step)
+        && let Some((code_step, _)) = super::visits::STEPS.iter().find(|(c, _)| *c == step)
+        && crate::visits::head(conn, v)
+            .await?
+            .is_some_and(|h| h.patient_id == patient_id)
+    {
+        return Ok(format!("/visits/{v}/{code_step}?msg={code}"));
+    }
+    Ok(format!("/patients/{patient_id}?msg={code}"))
 }
 
 fn opt_text(s: &str, max: usize) -> Option<Option<String>> {
@@ -1269,15 +1294,15 @@ pub async fn allergy_add(
     Path(id): Path<i64>,
     Form(f): Form<AllergyForm>,
 ) -> Result {
-    let back = |code: &str| Ok(see_other(&headers, &format!("/patients/{id}?msg={code}")));
+    let mut tx = state.db.begin().await?;
     let (Some(Some(allergen)), Some(reaction), Some(notes)) = (
         opt_text(&f.allergen, 200),
         opt_text(&f.reaction, 500),
         opt_text(&f.notes, 1000),
     ) else {
-        return back("allergy_invalid");
+        let to = allergy_back(&mut tx, id, f.visit, f.step.as_deref(), "allergy_invalid").await?;
+        return Ok(see_other(&headers, &to));
     };
-    let mut tx = state.db.begin().await?;
     if pt::by_id(&mut tx, id).await?.is_none() {
         return Ok(error_page_tr(StatusCode::NOT_FOUND, ctx.tr()));
     }
@@ -1291,8 +1316,9 @@ pub async fn allergy_add(
         notes.as_deref(),
     )
     .await?;
+    let to = allergy_back(&mut tx, id, f.visit, f.step.as_deref(), "allergy_saved").await?;
     tx.commit().await?;
-    back("allergy_saved")
+    Ok(see_other(&headers, &to))
 }
 
 #[derive(Deserialize)]
@@ -1323,6 +1349,10 @@ pub async fn allergy_end(
 #[derive(Deserialize)]
 pub struct StatusForm {
     status: String,
+    #[serde(default)]
+    visit: Option<i64>,
+    #[serde(default)]
+    step: Option<String>,
 }
 
 pub async fn allergy_status(
@@ -1342,13 +1372,14 @@ pub async fn allergy_status(
         return Ok(error_page_tr(StatusCode::NOT_FOUND, ctx.tr()));
     }
     let ok = allergies::record_status(&mut tx, &ctx.user, &ctx.client, id, s).await?;
-    tx.commit().await?;
     let code = if ok {
         "allergy_saved"
     } else {
         "allergy_active"
     };
-    Ok(see_other(&headers, &format!("/patients/{id}?msg={code}")))
+    let to = allergy_back(&mut tx, id, f.visit, f.step.as_deref(), code).await?;
+    tx.commit().await?;
+    Ok(see_other(&headers, &to))
 }
 
 pub async fn archive(

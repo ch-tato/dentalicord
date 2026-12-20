@@ -69,6 +69,18 @@ pub async fn get(conn: &mut PgConnection) -> anyhow::Result<Settings> {
     })
 }
 
+/// True when a letterhead field every document needs is empty (D-091): the dentist's
+/// name, the SIP number, the practice name or the practice address.
+pub async fn letterhead_missing(conn: &mut PgConnection) -> anyhow::Result<bool> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT (btrim(dentist_name) = '' OR btrim(sip_number) = ''
+                   OR btrim(practice_name) = '' OR btrim(practice_address) = '') AS "m!"
+           FROM practice_settings WHERE id = 1"#
+    )
+    .fetch_one(conn)
+    .await?)
+}
+
 async fn highest_patient_no(conn: &mut PgConnection) -> anyhow::Result<i32> {
     Ok(sqlx::query_scalar!(
         r#"SELECT COALESCE(max(substr(patient_no, 3)::int), 0) AS "n!" FROM patient"#

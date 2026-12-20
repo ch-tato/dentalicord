@@ -1,0 +1,23 @@
+{# Allergy actions shared by the patient page and the visit header (D-091).
+   visit_id 0 = sent from the patient page; otherwise the visit and step to return to. #}
+{% macro allergy_forms(l, patient_id, has_active, visit_id, step) %}
+{% if !has_active %}
+<form method="post" action="/patients/{{ patient_id }}/allergy-status" class="row">
+  <input type="hidden" name="csrf" value="{{ l.csrf }}">
+  {% if visit_id > 0 %}<input type="hidden" name="visit" value="{{ visit_id }}"><input type="hidden" name="step" value="{{ step }}">{% endif %}
+  <button type="submit" name="status" value="none_known" class="secondary">{{ l.t("allergy-set-none-known") }}</button>
+  <button type="submit" name="status" value="unknown" class="secondary">{{ l.t("allergy-set-unknown") }}</button>
+</form>
+{% endif %}
+<form method="post" action="/patients/{{ patient_id }}/allergies">
+  <input type="hidden" name="csrf" value="{{ l.csrf }}">
+  {% if visit_id > 0 %}<input type="hidden" name="visit" value="{{ visit_id }}"><input type="hidden" name="step" value="{{ step }}">{% endif %}
+  <h3>{{ l.t("allergy-add") }}</h3>
+  <div class="grid">
+    <div><label for="allergen-{{ visit_id }}">{{ l.t("allergy-allergen") }}</label><input id="allergen-{{ visit_id }}" name="allergen" required maxlength="200"></div>
+    <div><label for="reaction-{{ visit_id }}">{{ l.t("allergy-reaction") }}</label><input id="reaction-{{ visit_id }}" name="reaction" maxlength="500"></div>
+    <div class="wide"><label for="notes-{{ visit_id }}">{{ l.t("allergy-notes") }}</label><input id="notes-{{ visit_id }}" name="notes" maxlength="1000"></div>
+  </div>
+  <button type="submit">{{ l.t("allergy-add") }}</button>
+</form>
+{% endmacro %}
