@@ -1,4 +1,77 @@
 // Small page helpers; no text of its own (all text comes from the page, i18n).
+// Every helper is optional: without JavaScript the forms still work, the server
+// fills or parses the same values.
+
+// Drug picker on the prescription step: copy the picked drug's defaults into the
+// fields so they are visible (and editable) before saving.
+document.addEventListener('change', (e) => {
+  const pick = e.target.closest && e.target.closest('select[data-drug-pick]');
+  if (!pick) return;
+  const opt = pick.selectedOptions[0];
+  if (!opt || !opt.value) return;
+  const form = pick.form;
+  for (const key of ['drug_name', 'strength', 'dosage_form', 'quantity', 'signa']) {
+    const field = form.elements[key];
+    if (field) field.value = opt.dataset[key] || '';
+  }
+});
+
+// Rupiah fields: group thousands as the page language does (450.000 / 450,000) once
+// the field is left. The server accepts both forms.
+document.addEventListener('focusout', (e) => {
+  const field = e.target;
+  if (!field.matches || !field.matches('input[data-money]')) return;
+  const digits = field.value.replace(/^\s*rp\s*/i, '').replace(/[.,\s\u00a0]/g, '');
+  if (!/^\d{1,12}$/.test(digits)) return;
+  const sep = document.documentElement.lang === 'en' ? ',' : '.';
+  field.value = digits.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+$)/g, sep);
+});
+
+// OHI-S on the intra-oral step: DI, CI, total and category while scoring, with the
+// same rules as the server (src/visits/ohis.rs): a tooth counts when both scores are
+// set; hundredths rounded half up; good <= 1.20, fair <= 3.00, poor above.
+function ohisUpdate(box) {
+  const form = box.closest('form');
+  const sel = (name) => form.querySelector(`select[name="${name}"]`);
+  let n = 0, sd = 0, sc = 0, pairError = false;
+  for (const d of form.querySelectorAll('select[name^="debris_"]')) {
+    const c = sel(`calculus_${d.name.slice('debris_'.length)}`);
+    if (!c) continue;
+    if ((d.value === '') !== (c.value === '')) { pairError = true; continue; }
+    if (d.value === '') continue;
+    n += 1;
+    sd += Number(d.value);
+    sc += Number(c.value);
+  }
+  const h = (num) => Math.floor((num * 200 + n) / (2 * n));
+  const text = (v) => `${Math.floor(v / 100)}.${String(v % 100).padStart(2, '0')}`;
+  const dl = box.querySelector('dl');
+  box.querySelector('[data-ohis-pair]').hidden = !pairError;
+  if (pairError || n === 0) { dl.hidden = true; return; }
+  const total = h(sd + sc);
+  const out = (k, v) => { dl.querySelector(`[data-out="${k}"]`).textContent = v; };
+  out('di', text(h(sd)));
+  out('ci', text(h(sc)));
+  out('total', text(total));
+  out('cat', total <= 120 ? box.dataset.good : total <= 300 ? box.dataset.fair : box.dataset.poor);
+  out('n', String(n));
+  dl.hidden = false;
+}
+document.addEventListener('change', (e) => {
+  if (!e.target.matches || !e.target.matches('select[name^="debris_"], select[name^="calculus_"]')) return;
+  const box = e.target.form && e.target.form.querySelector('[data-ohis]');
+  if (box) ohisUpdate(box);
+});
+
+// After a save on a visit step the page reloads with ?msg= or ?err=: bring the
+// step tabs and the message into view instead of leaving the reader at the top.
+document.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(location.search);
+  if (!params.has('msg') && !params.has('err')) return;
+  const tabs = document.querySelector('.visit-head nav.steps');
+  if (tabs) tabs.scrollIntoView({ block: 'start' });
+});
+
 // Error summary (D-091): lists the fields that have an error as links, marks them
 // invalid and moves focus to the summary so the first problem is not missed.
 document.addEventListener('DOMContentLoaded', () => {

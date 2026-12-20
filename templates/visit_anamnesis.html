@@ -40,7 +40,10 @@
       <dc-odontogram for="teeth" data-src="odo-data"></dc-odontogram>
       <label class="check allergy-confirm"><input type="checkbox" name="allergy_confirmed"{% if f.allergy_confirmed %} checked{% endif %}{% if s.alert.is_not_asked() %} disabled{% endif %}> {{ l.t("ana-allergy-confirmed") }}</label>
       <p class="muted">{% if s.alert.is_not_asked() %}{{ l.t("ana-allergy-confirm-first") }}{% else %}{{ l.t("ana-allergy-help") }}{% endif %}</p>
-      <button type="submit">{{ l.t("save") }}</button>
+      <div class="row">
+        <button type="submit">{{ l.t("save") }}</button>
+        {% if let Some((_, label)) = s.next %}<button type="submit" name="next" value="1" class="secondary">{{ l.t1("visit-save-next", "step", l.t(label).as_str()) }}</button>{% endif %}
+      </div>
     </fieldset>
   </form>
 </section>

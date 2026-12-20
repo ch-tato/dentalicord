@@ -54,16 +54,22 @@
       </table>
       </div>
       {% if let Some(m) = self.error("ohis") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
-      {% if let Some((di, ci, total, cat, n)) = result %}
-      <dl class="ohis-result">
-        <dt>{{ l.t("ohis-di") }}</dt><dd>{{ di }}</dd>
-        <dt>{{ l.t("ohis-ci") }}</dt><dd>{{ ci }}</dd>
-        <dt>{{ l.t("ohis-total") }}</dt><dd>{{ total }}</dd>
-        <dt>{{ l.t("ohis-category") }}</dt><dd>{{ l.t(cat) }}</dd>
-        <dt>{{ l.t("ohis-n") }}</dt><dd>{{ n }}</dd>
+      {# Filled again by app.js while scoring; the server value is shown until then. #}
+      {% let r = result.clone().unwrap_or_default() %}
+      <div data-ohis data-good="{{ l.t("ohis-good") }}" data-fair="{{ l.t("ohis-fair") }}" data-poor="{{ l.t("ohis-poor") }}" aria-live="polite">
+      <dl class="ohis-result"{% if result.is_none() %} hidden{% endif %}>
+        <dt>{{ l.t("ohis-di") }}</dt><dd data-out="di">{{ r.0 }}</dd>
+        <dt>{{ l.t("ohis-ci") }}</dt><dd data-out="ci">{{ r.1 }}</dd>
+        <dt>{{ l.t("ohis-total") }}</dt><dd data-out="total">{{ r.2 }}</dd>
+        <dt>{{ l.t("ohis-category") }}</dt><dd data-out="cat">{% if !r.3.is_empty() %}{{ l.t(r.3) }}{% endif %}</dd>
+        <dt>{{ l.t("ohis-n") }}</dt><dd data-out="n">{{ r.4 }}</dd>
       </dl>
-      {% endif %}
-      <button type="submit">{{ l.t("save") }}</button>
+      <p class="field-error" data-ohis-pair hidden>{{ l.t("ohis-error-pair") }}</p>
+      </div>
+      <div class="row">
+        <button type="submit">{{ l.t("save") }}</button>
+        {% if let Some((_, label)) = s.next %}<button type="submit" name="next" value="1" class="secondary">{{ l.t1("visit-save-next", "step", l.t(label).as_str()) }}</button>{% endif %}
+      </div>
     </fieldset>
   </form>
 </section>

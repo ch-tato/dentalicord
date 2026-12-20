@@ -1,0 +1,80 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n             EXISTS (SELECT 1 FROM anamnesis WHERE revision_id = $1) AS \"anamnesis!\",\n             EXISTS (SELECT 1 FROM extraoral_exam WHERE revision_id = $1) AS \"extraoral!\",\n             (EXISTS (SELECT 1 FROM intraoral_exam WHERE revision_id = $1)\n              OR EXISTS (SELECT 1 FROM odontogram_tooth WHERE revision_id = $1)\n              OR EXISTS (SELECT 1 FROM ohis_score WHERE revision_id = $1)) AS \"intraoral!\",\n             EXISTS (SELECT 1 FROM attachment WHERE visit_id = $2\n                     AND archived_at IS NULL) AS \"attachments!\",\n             EXISTS (SELECT 1 FROM visit_diagnosis WHERE revision_id = $1) AS \"diagnoses!\",\n             EXISTS (SELECT 1 FROM consent WHERE revision_id = $1) AS \"consent!\",\n             EXISTS (SELECT 1 FROM visit_procedure WHERE revision_id = $1) AS \"procedures!\",\n             EXISTS (SELECT 1 FROM prescription_item WHERE revision_id = $1) AS \"prescription!\",\n             EXISTS (SELECT 1 FROM invoice WHERE visit_id = $2\n                     AND status <> 'void') AS \"fee!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "anamnesis!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "extraoral!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "intraoral!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "attachments!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "diagnoses!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "consent!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "procedures!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "prescription!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "fee!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "208b84bb5dc415b42f4138fe53ae8517f22f9c5163b14a2377eedef0ad73af61"
+}

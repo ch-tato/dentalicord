@@ -21,13 +21,16 @@
   </details>
   {% if !s.editable %}<p class="notice">{{ l.t("visit-read-only") }}</p>{% endif %}
   {% if s.letterhead_missing %}<p class="notice">{{ l.t("doc-letterhead-missing") }} <a href="/settings">{{ l.t("doc-letterhead-open-settings") }}</a></p>{% endif %}
-  {% if !s.msg.is_empty() %}<p class="{% if s.msg_ok %}ok{% else %}error{% endif %}" role="status">{{ s.msg }}</p>{% endif %}
   <nav class="steps" aria-label="{{ l.t("visit-steps") }}">
     {% for (code, label) in s.steps %}
-    <a href="/visits/{{ s.visit_id }}/{{ code }}"{% if *code == s.step %} aria-current="step"{% endif %}>{{ l.t(label) }}</a>
+    <a href="/visits/{{ s.visit_id }}/{{ code }}"{% if *code == s.step %} aria-current="step"{% endif %}>{{ l.t(label) }}{% if s.filled.contains(code) %} <span class="step-filled" aria-hidden="true">✓</span><span class="visually-hidden"> ({{ l.t("visit-step-filled") }})</span>{% endif %}</a>
     {% endfor %}
   </nav>
+  {% if !s.msg.is_empty() %}<p class="{% if s.msg_ok %}ok{% else %}error{% endif %}" role="status" data-flash>{{ s.msg }}</p>{% endif %}
 </section>
 {% block step %}{% endblock %}
+{% if !s.has_save_form() %}{% if let Some((code, label)) = s.next %}
+<p class="next-step"><a class="button secondary" href="/visits/{{ s.visit_id }}/{{ code }}">{{ l.t1("visit-next-step", "step", l.t(label).as_str()) }}</a></p>
+{% endif %}{% endif %}
 {% call dm::doc_table(l, s.docs, "visit") %}{% endcall %}
 {% endblock %}

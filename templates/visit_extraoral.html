@@ -10,7 +10,10 @@
       <input id="{{ name }}" name="{{ name }}" maxlength="500" value="{{ value }}">
       {% if let Some(m) = err %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
       {% endfor %}
-      <button type="submit">{{ l.t("save") }}</button>
+      <div class="row">
+        <button type="submit">{{ l.t("save") }}</button>
+        {% if let Some((_, label)) = s.next %}<button type="submit" name="next" value="1" class="secondary">{{ l.t1("visit-save-next", "step", l.t(label).as_str()) }}</button>{% endif %}
+      </div>
     </fieldset>
   </form>
 </section>

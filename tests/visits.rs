@@ -573,10 +573,10 @@ async fn steps_save_and_ohis_computes() {
     let page = s.admin.get(&format!("/visits/{visit}/intraoral")).await;
     let result = &page.body[page.body.find("ohis-result").unwrap()..];
     for want in [
-        "<dd>1.00</dd>",
-        "<dd>0.00</dd>",
-        "<dd>Baik</dd>",
-        "<dd>6</dd>",
+        r#""di">1.00</dd>"#,
+        r#""ci">0.00</dd>"#,
+        r#""cat">Baik</dd>"#,
+        r#""n">6</dd>"#,
     ] {
         assert!(result.contains(want), "{want}");
     }
@@ -613,7 +613,7 @@ async fn steps_save_and_ohis_computes() {
         ("1.00".into(), "0.20".into(), "1.20".into(), "good".into())
     );
     let page = s.admin.get(&format!("/visits/{visit}/intraoral")).await;
-    assert!(page.body[page.body.find("ohis-result").unwrap()..].contains("<dd>5</dd>"));
+    assert!(page.body[page.body.find("ohis-result").unwrap()..].contains(r#""n">5</dd>"#));
     // A tooth with only one of the two scores is refused.
     let r = s
         .admin
@@ -632,6 +632,101 @@ async fn steps_save_and_ohis_computes() {
             .unwrap();
     assert!(fields[0].to_string().contains("complaint"));
     assert!(!fields[0].to_string().contains("Sakit"));
+    s.db.drop().await;
+}
+
+#[tokio::test]
+async fn save_and_next_filled_tabs_and_next_link() {
+    let mut s = setup().await;
+    let p0 = s.patients[0];
+    let visit = start_from_queue(&mut s, p0).await;
+
+    // Nothing recorded yet: no tab is marked; form steps offer "save and next", no link.
+    let page = s.admin.get(&format!("/visits/{visit}/anamnesis")).await;
+    assert!(!page.body.contains("step-filled"));
+    assert!(page.body.contains(r#"name="next" value="1""#));
+    assert!(page.body.contains("Simpan, lanjut ke 3.2.1 Ekstra-oral"));
+    assert!(!page.body.contains("next-step"));
+    // The OHI-S box is there for live scoring, hidden until a tooth is scored.
+    let page = s.admin.get(&format!("/visits/{visit}/intraoral")).await;
+    assert!(page.body.contains(r#"data-ohis data-good="Baik""#));
+    assert!(page.body.contains(r#"<dl class="ohis-result" hidden>"#));
+
+    // "Save and next" saves and moves on; a plain save stays on the step.
+    s.admin.get(&format!("/visits/{visit}/anamnesis")).await;
+    let r = s
+        .admin
+        .post(
+            &format!("/visits/{visit}/anamnesis"),
+            &[("complaint", "Gusi berdarah"), ("next", "1")],
+        )
+        .await;
+    assert_eq!(
+        r.location.as_deref(),
+        Some(format!("/visits/{visit}/extraoral?msg=saved").as_str())
+    );
+    let r = s
+        .admin
+        .post(
+            &format!("/visits/{visit}/extraoral"),
+            &[("temperature", "36,8"), ("next", "1")],
+        )
+        .await;
+    assert_eq!(
+        r.location.as_deref(),
+        Some(format!("/visits/{visit}/intraoral?msg=saved").as_str())
+    );
+    let r = s
+        .admin
+        .post(
+            &format!("/visits/{visit}/intraoral"),
+            &[("gingiva", "Merah")],
+        )
+        .await;
+    assert_eq!(
+        r.location.as_deref(),
+        Some(format!("/visits/{visit}/intraoral?msg=saved").as_str())
+    );
+    // An invalid save with "next" stays on the step with the error.
+    let r = s
+        .admin
+        .post(
+            &format!("/visits/{visit}/intraoral"),
+            &[("debris_16b", "2"), ("next", "1")],
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY);
+
+    // The three saved steps are marked, the others not; list steps link to the next.
+    let page = s.admin.get(&format!("/visits/{visit}/diagnoses")).await;
+    let tabs = &page.body[page.body.find(r#"class="steps""#).unwrap()..];
+    let tabs = &tabs[..tabs.find("</nav>").unwrap()];
+    assert_eq!(tabs.matches("step-filled").count(), 3, "{tabs}");
+    for step in ["anamnesis", "extraoral", "intraoral"] {
+        let a = &tabs[tabs.find(&format!("/{step}\"")).unwrap()..];
+        assert!(
+            a[..a.find("</a>").unwrap()].contains("sudah diisi"),
+            "{step}"
+        );
+    }
+    assert!(page.body.contains(&format!(
+        r#"href="/visits/{visit}/consent">Lanjut ke 3.5 Persetujuan tindakan"#
+    )));
+    assert!(!page.body.contains(r#"name="next" value="1""#));
+    let page = s.admin.get(&format!("/visits/{visit}/finish")).await;
+    assert!(!page.body.contains("next-step"));
+    // The flash message sits under the tabs, where app.js scrolls to.
+    let page = s
+        .admin
+        .get(&format!("/visits/{visit}/intraoral?msg=saved"))
+        .await;
+    let nav = page.body.find("</nav>").unwrap();
+    let flash = page.body.find("data-flash").unwrap();
+    assert!(flash > nav);
+    // Dates on screen read as on paper: dd-mm-yyyy.
+    let d = today_wib();
+    let dmy = format!("{:02}-{:02}-{}", d.day(), u8::from(d.month()), d.year());
+    assert!(page.body.contains(&dmy), "{dmy}");
     s.db.drop().await;
 }
 

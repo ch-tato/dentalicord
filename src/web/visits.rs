@@ -67,6 +67,69 @@ pub struct Shell {
     pub docs: Vec<super::documents::DocRow>,
     /// Letterhead fields empty in Settings: documents would print without them (D-091).
     pub letterhead_missing: bool,
+    /// Codes of the steps that hold something in this revision (marked on the tabs).
+    pub filled: Vec<&'static str>,
+    /// The step after this one, as (code, label id); none on the last step.
+    pub next: Option<(&'static str, &'static str)>,
+}
+
+/// Steps with their own "save" form, where "save and next" replaces a plain link.
+const FORM_STEPS: [&str; 3] = ["anamnesis", "extraoral", "intraoral"];
+
+impl Shell {
+    pub fn has_save_form(&self) -> bool {
+        FORM_STEPS.contains(&self.step)
+    }
+}
+
+/// The step after `step` in [`STEPS`].
+pub fn next_step(step: &str) -> Option<(&'static str, &'static str)> {
+    let i = STEPS.iter().position(|(code, _)| *code == step)?;
+    STEPS.get(i + 1).copied()
+}
+
+/// The steps of a revision that hold any record: a saved form, a chart entry or score,
+/// a list line, an attachment or a non-void invoice.
+async fn filled_steps(
+    conn: &mut PgConnection,
+    head: &VisitHead,
+) -> anyhow::Result<Vec<&'static str>> {
+    let r = sqlx::query!(
+        r#"SELECT
+             EXISTS (SELECT 1 FROM anamnesis WHERE revision_id = $1) AS "anamnesis!",
+             EXISTS (SELECT 1 FROM extraoral_exam WHERE revision_id = $1) AS "extraoral!",
+             (EXISTS (SELECT 1 FROM intraoral_exam WHERE revision_id = $1)
+              OR EXISTS (SELECT 1 FROM odontogram_tooth WHERE revision_id = $1)
+              OR EXISTS (SELECT 1 FROM ohis_score WHERE revision_id = $1)) AS "intraoral!",
+             EXISTS (SELECT 1 FROM attachment WHERE visit_id = $2
+                     AND archived_at IS NULL) AS "attachments!",
+             EXISTS (SELECT 1 FROM visit_diagnosis WHERE revision_id = $1) AS "diagnoses!",
+             EXISTS (SELECT 1 FROM consent WHERE revision_id = $1) AS "consent!",
+             EXISTS (SELECT 1 FROM visit_procedure WHERE revision_id = $1) AS "procedures!",
+             EXISTS (SELECT 1 FROM prescription_item WHERE revision_id = $1) AS "prescription!",
+             EXISTS (SELECT 1 FROM invoice WHERE visit_id = $2
+                     AND status <> 'void') AS "fee!""#,
+        head.revision_id,
+        head.id
+    )
+    .fetch_one(conn)
+    .await?;
+    let flags = [
+        ("anamnesis", r.anamnesis),
+        ("extraoral", r.extraoral),
+        ("intraoral", r.intraoral),
+        ("attachments", r.attachments),
+        ("diagnoses", r.diagnoses),
+        ("consent", r.consent),
+        ("procedures", r.procedures),
+        ("prescription", r.prescription),
+        ("fee", r.fee),
+    ];
+    Ok(flags
+        .into_iter()
+        .filter(|(_, on)| *on)
+        .map(|(code, _)| code)
+        .collect())
 }
 
 pub async fn patient_name(
@@ -220,6 +283,8 @@ pub(super) async fn shell(
         visit_time: super::local_time_text(head.visit_at),
         docs: super::documents::for_visit(conn, &tr, head.id).await?,
         letterhead_missing: crate::settings::letterhead_missing(conn).await?,
+        filled: filled_steps(conn, &head).await?,
+        next: next_step(step),
     };
     Ok(Some((head, shell)))
 }
@@ -236,6 +301,15 @@ pub(super) fn not_found(ctx: &Ctx) -> Response {
 
 pub(super) fn step_url(id: i64, step: &str, msg: &str) -> String {
     format!("/visits/{id}/{step}?msg={msg}")
+}
+
+/// Where a step's save goes: the same step, or with "save and next" the next step.
+/// A finalized visit always stays on the step.
+pub(super) fn saved_url(id: i64, step: &str, code: &str, next: bool) -> String {
+    match next_step(step) {
+        Some((to, _)) if next && code != "finalized" => step_url(id, to, code),
+        _ => step_url(id, step, code),
+    }
 }
 
 pub(super) fn err_url(id: i64, step: &str, err: &str) -> String {
@@ -382,6 +456,9 @@ pub async fn anamnesis_page(
 
 #[derive(Deserialize)]
 pub struct AnamnesisForm {
+    /// "Save and next" was pressed.
+    #[serde(default)]
+    next: Option<String>,
     #[serde(default)]
     complaint: String,
     #[serde(default)]
@@ -460,7 +537,7 @@ pub async fn anamnesis_save(
             tx.commit().await?;
             Ok(see_other(
                 &headers,
-                &step_url(id, "anamnesis", outcome_code(&other)),
+                &saved_url(id, "anamnesis", outcome_code(&other), f.next.is_some()),
             ))
         }
     }
@@ -536,6 +613,9 @@ pub async fn extraoral_page(
 
 #[derive(Deserialize)]
 pub struct ExtraoralForm {
+    /// "Save and next" was pressed.
+    #[serde(default)]
+    next: Option<String>,
     #[serde(default)]
     facial_asymmetry: String,
     #[serde(default)]
@@ -585,7 +665,7 @@ pub async fn extraoral_save(
             tx.commit().await?;
             Ok(see_other(
                 &headers,
-                &step_url(id, "extraoral", outcome_code(&other)),
+                &saved_url(id, "extraoral", outcome_code(&other), f.next.is_some()),
             ))
         }
     }
@@ -740,6 +820,9 @@ pub async fn intraoral_get(
 
 #[derive(Deserialize)]
 pub struct IntraoralForm {
+    /// "Save and next" was pressed.
+    #[serde(default)]
+    next: Option<String>,
     #[serde(default)]
     gingiva: String,
     #[serde(default)]
@@ -847,7 +930,7 @@ pub async fn intraoral_save(
             tx.commit().await?;
             Ok(see_other(
                 &headers,
-                &step_url(id, "intraoral", outcome_code(&other)),
+                &saved_url(id, "intraoral", outcome_code(&other), f.next.is_some()),
             ))
         }
     }

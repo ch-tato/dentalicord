@@ -211,3 +211,10 @@ details.allergy-edit > summary { cursor: pointer; font-weight: 600; }
 /* A fieldset is as wide as its widest child by default; let the odontogram scroll inside it
    on narrow screens instead of widening the page. */
 fieldset { min-width: 0; }
+
+/* Visit steps: filled mark on the tabs, plain "next" link, ghost secondary link. */
+.steps .step-filled { color: var(--ok, #1a7f37); font-weight: 700; }
+.steps a[aria-current="step"] .step-filled { color: inherit; }
+a.button.secondary { color: var(--accent); background: transparent; border: 1px solid var(--accent); }
+.next-step { margin: 1rem 0; text-align: right; }
+.visit-head [data-flash] { margin: .75rem 0 0; }
