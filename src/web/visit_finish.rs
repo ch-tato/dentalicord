@@ -354,6 +354,8 @@ struct ProceduresPage {
     results: String,
     error: Option<String>,
     odo: String,
+    /// Picker value to start from: the diagnoses' teeth while no procedure is recorded.
+    teeth: String,
 }
 
 pub async fn procedures_page(
@@ -367,7 +369,7 @@ pub async fn procedures_page(
         return Ok(not_found(&ctx));
     };
     let locale = ctx.user.locale;
-    let rows = procedures::list(&mut tx, head.revision_id)
+    let rows: Vec<ProcRow> = procedures::list(&mut tx, head.revision_id)
         .await?
         .into_iter()
         .map(|p| ProcRow {
@@ -411,10 +413,23 @@ pub async fn procedures_page(
             title: t.title,
         })
         .collect();
+    // The first procedure usually treats what was diagnosed: start from those teeth.
+    let mut start: Vec<teeth::Pick> = vec![];
+    if rows.is_empty() {
+        for d in crate::visits::diagnoses::list(&mut tx, head.revision_id).await? {
+            for p in d.teeth {
+                if !start.iter().any(|s| s.tooth == p.tooth) {
+                    start.push(p);
+                }
+            }
+        }
+        start.sort_by_key(|p| p.tooth);
+    }
     let found = icd::search(&mut tx, CodeSet::Icd9cm, "", true).await?;
     let odo = component_data(&mut tx, &ctx, &head, Mode::Pick { surfaces: true }).await?;
     tx.commit().await?;
     render(&ProceduresPage {
+        teeth: teeth::picks_value(&start),
         l: Layout::for_ctx(&ctx),
         s,
         rows,
@@ -1064,11 +1079,13 @@ pub async fn revisions_page(
     State(state): State<AppState>,
     ctx: Ctx,
     Path(id): Path<i64>,
+    Query(q): Query<MsgQuery>,
 ) -> Result {
     let mut tx = state.db.begin().await?;
-    let Some((head, s)) = shell(&mut tx, &ctx, id, "finish", None).await? else {
+    let Some((head, mut s)) = shell(&mut tx, &ctx, id, "finish", q.msg.as_deref()).await? else {
         return Ok(not_found(&ctx));
     };
+    s.back = "revisions";
     let list = lifecycle::revisions(&mut tx, head.id).await?;
     tx.commit().await?;
     let tr = ctx.tr();
@@ -1148,9 +1165,10 @@ pub async fn revision_page(
     Path((id, no)): Path<(i64, i32)>,
 ) -> Result {
     let mut tx = state.db.begin().await?;
-    let Some((head, s)) = shell(&mut tx, &ctx, id, "finish", None).await? else {
+    let Some((head, mut s)) = shell(&mut tx, &ctx, id, "finish", None).await? else {
         return Ok(not_found(&ctx));
     };
+    s.back = "revisions";
     let list = lifecycle::revisions(&mut tx, head.id).await?;
     let Some(rev) = list.iter().find(|r| r.revision_no == no) else {
         return Ok(not_found(&ctx));

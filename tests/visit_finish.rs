@@ -1112,3 +1112,43 @@ async fn consent_prefill_signer_and_scan_on_the_consent_step() {
     assert!(r.location.unwrap().ends_with("msg=finalized"));
     s.db.drop().await;
 }
+
+/// The first procedure starts from the diagnosed teeth; once one is recorded the field
+/// starts empty again.
+#[tokio::test]
+async fn the_procedure_teeth_start_from_the_diagnoses() {
+    let mut s = setup().await;
+    let p = s.patients[0];
+    let v = start(&mut s, p, "UMUM").await;
+    let page = s.admin.get(&format!("/visits/{v}/procedures")).await;
+    assert!(
+        page.body
+            .contains(r#"<input id="proc_teeth" name="teeth" value="""#)
+    );
+    for (code, teeth) in [("K02.1", "36:O 46"), ("K02.9", "36:D 11")] {
+        let r = s
+            .admin
+            .post(
+                &format!("/visits/{v}/diagnoses"),
+                &[("code", code), ("teeth", teeth)],
+            )
+            .await;
+        assert!(r.location.unwrap().ends_with("msg=dx_added"), "{code}");
+    }
+    let page = s.admin.get(&format!("/visits/{v}/procedures")).await;
+    assert!(
+        page.body
+            .contains(r#"<input id="proc_teeth" name="teeth" value="11 36:O 46""#),
+        "{}",
+        &page.body[page.body.find("proc_teeth").unwrap()..][..200]
+    );
+    assert!(page.body.contains("Diisi dari diagnosa (3.4)"));
+    add_procedure(&mut s, v, None, "23.20").await;
+    let page = s.admin.get(&format!("/visits/{v}/procedures")).await;
+    assert!(
+        page.body
+            .contains(r#"<input id="proc_teeth" name="teeth" value="""#)
+    );
+    assert!(!page.body.contains("Diisi dari diagnosa (3.4)"));
+    s.db.drop().await;
+}

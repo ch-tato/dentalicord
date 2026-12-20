@@ -536,6 +536,7 @@ dx-teeth-help = Kosongkan untuk seluruh mulut. Nomor FDI dengan permukaan opsion
 dx-suggest-title = Dari odontogram kunjungan ini (membuka pencarian ICD-10, kode tetap dipilih sendiri):
 dx-suggest = { $finding } pada gigi { $teeth }: cari { $code }
 dx-teeth-from-complaint = Diisi dari gigi keluhan (3.1); ubah bila perlu.
+proc-teeth-from-dx = Diisi dari diagnosa (3.4); ubah bila perlu.
 dx-msg-added = Diagnosa ditambahkan.
 dx-msg-removed = Diagnosa dihapus.
 dx-error-code = Pilih kode ICD-10 dari hasil pencarian.

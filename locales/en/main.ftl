@@ -536,6 +536,7 @@ dx-teeth-help = Leave empty for the whole mouth. FDI numbers with optional surfa
 dx-suggest-title = From this visit's odontogram (opens the ICD-10 search; you still pick the code):
 dx-suggest = { $finding } on tooth { $teeth }: search { $code }
 dx-teeth-from-complaint = Filled from the complaint teeth (3.1); change if needed.
+proc-teeth-from-dx = Filled from the diagnoses (3.4); change if needed.
 dx-msg-added = Diagnosis added.
 dx-msg-removed = Diagnosis removed.
 dx-error-code = Choose an ICD-10 code from the search results.

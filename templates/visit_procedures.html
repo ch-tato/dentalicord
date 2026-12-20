@@ -65,8 +65,8 @@
       </div>
       <div class="wide">
         <label for="proc_teeth">{{ l.t("dx-teeth") }}</label>
-        <input id="proc_teeth" name="teeth" autocomplete="off" aria-describedby="proc-teeth-help">
-        <p id="proc-teeth-help" class="muted">{{ l.t("dx-teeth-help") }}</p>
+        <input id="proc_teeth" name="teeth" value="{{ teeth }}" autocomplete="off" aria-describedby="proc-teeth-help">
+        <p id="proc-teeth-help" class="muted">{% if !teeth.is_empty() %}{{ l.t("proc-teeth-from-dx") }} {% endif %}{{ l.t("dx-teeth-help") }}</p>
       </div>
     </div>
     <dc-odontogram for="proc_teeth" data-src="odo-data"></dc-odontogram>
