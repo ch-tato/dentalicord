@@ -275,7 +275,7 @@ pub async fn void_pdf(State(state): State<AppState>, ctx: Ctx, Path(id): Path<i6
 pub struct VoidForm {
     #[serde(default)]
     reason: String,
-    /// `visit` or `patient`: the page to return to.
+    /// `patient`, or the visit page to return to: a step or `revisions`.
     #[serde(default)]
     back: String,
 }
@@ -301,8 +301,10 @@ pub async fn void(
         Outcome::Invalid(e) => ("err", e),
         Outcome::NotFound => return Ok(error_page_tr(StatusCode::NOT_FOUND, ctx.tr())),
     };
+    let visit_page =
+        |b: &str| b == "revisions" || super::visits::STEPS.iter().any(|(step, _)| *step == b);
     let to = match (f.back.as_str(), d.visit_id) {
-        ("visit", Some(v)) => format!("/visits/{v}/finish?{key}={val}"),
+        (b, Some(v)) if visit_page(b) => format!("/visits/{v}/{b}?{key}={val}#documents"),
         _ => format!("/patients/{}?{key}={val}#documents", d.patient_id),
     };
     Ok(see_other(&headers, &to))

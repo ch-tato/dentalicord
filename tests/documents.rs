@@ -691,13 +691,14 @@ async fn resep_continues_on_page_two_and_changes_void_the_printed_copy() {
         .admin
         .post(
             &format!("/documents/{new}/void"),
-            &[("reason", "Dicetak ganda"), ("back", "visit")],
+            &[("reason", "Dicetak ganda"), ("back", "revisions")],
         )
         .await;
-    assert_eq!(
-        r.location.as_deref(),
-        Some(format!("/visits/{v}/finish?msg=doc_void").as_str())
-    );
+    // Back to the page the void was made from, with its message.
+    let to = format!("/visits/{v}/revisions?msg=doc_void#documents");
+    assert_eq!(r.location.as_deref(), Some(to.as_str()));
+    let page = s.admin.get(to.trim_end_matches("#documents")).await;
+    assert!(page.body.contains("Dokumen dibatalkan."));
     assert!(doc(&s, new).await.is_void());
     assert!(pdf_bytes(&mut s, new).await.starts_with(b"%PDF"));
     s.db.drop().await;

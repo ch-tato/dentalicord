@@ -32,5 +32,5 @@
 {% if !s.has_save_form() %}{% if let Some((code, label)) = s.next %}
 <p class="next-step"><a class="button secondary" href="/visits/{{ s.visit_id }}/{{ code }}">{{ l.t1("visit-next-step", "step", l.t(label).as_str()) }}</a></p>
 {% endif %}{% endif %}
-{% call dm::doc_table(l, s.docs, "visit") %}{% endcall %}
+{% call dm::doc_table(l, s.docs, s.back) %}{% endcall %}
 {% endblock %}
