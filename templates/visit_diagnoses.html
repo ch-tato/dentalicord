@@ -19,7 +19,7 @@
           <form method="post" action="/visits/{{ s.visit_id }}/diagnoses/{{ d.id }}" class="inline">
             <input type="hidden" name="csrf" value="{{ l.csrf }}">
             {% if !d.is_primary %}<button type="submit" name="action" value="primary" class="secondary">{{ l.t("dx-make-primary") }}</button>{% endif %}
-            <button type="submit" name="action" value="remove" class="secondary">{{ l.t("dx-remove") }}</button>
+            <button type="submit" name="action" value="remove" class="danger">{{ l.t("dx-remove") }}</button>
           </form>
           {% endif %}
         </td>

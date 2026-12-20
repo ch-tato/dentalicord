@@ -31,7 +31,7 @@
             <input type="hidden" name="csrf" value="{{ l.csrf }}">
             {% if u.is_active %}
             <input type="hidden" name="active" value="false">
-            <button type="submit" class="secondary">{{ l.t("users-deactivate") }}</button>
+            <button type="submit" class="danger">{{ l.t("users-deactivate") }}</button>
             {% else %}
             <input type="hidden" name="active" value="true">
             <button type="submit" class="secondary">{{ l.t("users-reactivate") }}</button>

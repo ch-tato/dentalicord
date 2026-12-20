@@ -25,13 +25,13 @@
           {% if d.is_void %} · <a href="/documents/{{ d.id }}/void.pdf" target="_blank" rel="noopener">{{ l.t("doc-open-void") }}</a>{% endif %}
           {% if d.can_void %}
           <details>
-            <summary>{{ l.t("doc-void") }}</summary>
+            <summary class="danger">{{ l.t("doc-void") }}</summary>
             <form method="post" action="/documents/{{ d.id }}/void">
               <input type="hidden" name="csrf" value="{{ l.csrf }}">
               <input type="hidden" name="back" value="{{ back }}">
               <label for="void-reason-{{ d.id }}">{{ l.t("doc-void-reason") }}</label>
               <input id="void-reason-{{ d.id }}" name="reason" maxlength="500" required>
-              <button type="submit" class="secondary">{{ l.t("doc-void") }}</button>
+              <button type="submit" class="danger">{{ l.t("doc-void") }}</button>
             </form>
           </details>
           {% endif %}

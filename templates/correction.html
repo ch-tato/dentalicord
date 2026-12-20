@@ -20,7 +20,7 @@
   <form method="post" action="/corrections/{{ id }}" class="row">
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
     {% if !stale %}<button type="submit" name="decision" value="approve">{{ l.t("corr-approve") }}</button>{% endif %}
-    <button type="submit" name="decision" value="reject" class="secondary">{{ l.t("corr-reject") }}</button>
+    <button type="submit" name="decision" value="reject" class="danger">{{ l.t("corr-reject") }}</button>
   </form>
 </section>
 {% endblock %}

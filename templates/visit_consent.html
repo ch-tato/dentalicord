@@ -14,7 +14,7 @@
   {% if s.editable %}
   <form method="post" action="/visits/{{ s.visit_id }}/consent/signed" class="inline">
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <button type="submit" name="action" value="unsign" class="secondary">{{ l.t("consent-unsign") }}</button>
+    <button type="submit" name="action" value="unsign" class="danger">{{ l.t("consent-unsign") }}</button>
   </form>
   <p class="muted">{{ l.t("consent-unsign-help") }}</p>
   {% endif %}

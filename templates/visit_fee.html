@@ -29,7 +29,7 @@
             <input type="hidden" name="csrf" value="{{ l.csrf }}">
             <input type="hidden" name="line_id" value="{{ line.id }}">
             <button type="submit" name="action" value="update_line" class="secondary">{{ l.t("save") }}</button>
-            <button type="submit" name="action" value="remove_line" class="secondary">{{ l.t("dx-remove") }}</button>
+            <button type="submit" name="action" value="remove_line" class="danger">{{ l.t("dx-remove") }}</button>
           </form>
         </td>
       </tr>
@@ -143,7 +143,7 @@
             <input type="hidden" name="csrf" value="{{ l.csrf }}">
             <label class="visually-hidden" for="ar{{ a.id }}">{{ l.t("bill-void-reason") }}</label>
             <input id="ar{{ a.id }}" name="reason" maxlength="500" placeholder="{{ l.t("bill-void-reason") }}">
-            <button type="submit" class="secondary">{{ l.t("pay-void-allocation") }}</button>
+            <button type="submit" class="danger">{{ l.t("pay-void-allocation") }}</button>
           </form>
           {% endif %}
         </td>
@@ -174,7 +174,7 @@
       <label for="void_reason">{{ l.t("bill-void-reason") }}</label>
       <input id="void_reason" name="reason" maxlength="500">
     </div>
-    <button type="submit" name="action" value="void" class="secondary">{{ l.t("inv-void") }}</button>
+    <button type="submit" name="action" value="void" class="danger">{{ l.t("inv-void") }}</button>
   </form>
   <p class="muted">{{ l.t("inv-void-help") }}</p>
   {% else %}

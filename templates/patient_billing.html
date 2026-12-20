@@ -54,7 +54,7 @@
             <input type="hidden" name="csrf" value="{{ l.csrf }}">
             <label class="visually-hidden" for="pr{{ p.id }}">{{ l.t("bill-void-reason") }}</label>
             <input id="pr{{ p.id }}" name="reason" maxlength="500" placeholder="{{ l.t("bill-void-reason") }}">
-            <button type="submit" class="secondary">{{ l.t("pay-void") }}</button>
+            <button type="submit" class="danger">{{ l.t("pay-void") }}</button>
           </form>
           {% endif %}
         </td>

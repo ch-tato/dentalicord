@@ -371,7 +371,7 @@ export class DcOdontogram extends HTMLElement {
       save.addEventListener("click", () => void this.save(err));
       actions.append(save);
       if (ct?.source === "visit") {
-        const reset = h("button", { type: "button", class: "secondary" }, this.t("odo-reset"));
+        const reset = h("button", { type: "button", class: "danger" }, this.t("odo-reset"));
         reset.addEventListener("click", () => void this.reset(err));
         actions.append(reset);
       }
@@ -458,7 +458,7 @@ export class DcOdontogram extends HTMLElement {
 
     li.append(sel, fs, note);
     if (editable) {
-      const rm = h("button", { type: "button", class: "secondary" }, this.t("odo-remove"));
+      const rm = h("button", { type: "button", class: "danger" }, this.t("odo-remove"));
       rm.addEventListener("click", () => {
         this.editing?.state.entries.splice(i, 1);
         this.renderPanel();

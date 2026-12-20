@@ -32,7 +32,7 @@
         </div>
       </div>
       <button type="submit" name="action" value="update" class="secondary">{{ l.t("save") }}</button>
-      <button type="submit" name="action" value="remove" class="secondary">{{ l.t("dx-remove") }}</button>
+      <button type="submit" name="action" value="remove" class="danger">{{ l.t("dx-remove") }}</button>
     </form>
     {% else %}
     {% if !p.note.is_empty() %}<p>{{ p.note }}</p>{% endif %}

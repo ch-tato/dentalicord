@@ -21,7 +21,7 @@
           {% if s.editable %}
           <form method="post" action="/visits/{{ s.visit_id }}/prescription/{{ r.id }}" class="inline">
             <input type="hidden" name="csrf" value="{{ l.csrf }}">
-            <button type="submit" name="action" value="remove" class="secondary">{{ l.t("dx-remove") }}</button>
+            <button type="submit" name="action" value="remove" class="danger">{{ l.t("dx-remove") }}</button>
           </form>
           {% endif %}
         </td>

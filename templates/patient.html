@@ -37,7 +37,7 @@
           <form method="post" action="/patients/{{ id }}/allergies/{{ a.id }}/end" class="row">
             <input type="hidden" name="csrf" value="{{ l.csrf }}">
             <input name="reason" required maxlength="500" aria-label="{{ l.t("allergy-end-reason") }}" placeholder="{{ l.t("allergy-end-reason") }}">
-            <button type="submit" class="secondary">{{ l.t("allergy-end") }}</button>
+            <button type="submit" class="danger">{{ l.t("allergy-end") }}</button>
           </form>
         </td>
       </tr>
@@ -159,7 +159,7 @@
     <p class="muted">{{ l.t("pt-archive-help") }}</p>
     <label for="archive_reason">{{ l.t("pt-reason") }}</label>
     <input id="archive_reason" name="reason" required maxlength="500">
-    <button type="submit" class="secondary">{{ l.t("pt-archive") }}</button>
+    <button type="submit" class="danger">{{ l.t("pt-archive") }}</button>
   </form>
   <form method="post" action="/patients/{{ id }}/merge">
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
@@ -169,7 +169,7 @@
     <input id="keep_patient_no" name="keep_patient_no" required maxlength="20" autocomplete="off">
     <label for="merge_reason">{{ l.t("pt-reason") }}</label>
     <input id="merge_reason" name="reason" required maxlength="500">
-    <button type="submit" class="secondary">{{ l.t("pt-merge") }}</button>
+    <button type="submit" class="danger">{{ l.t("pt-merge") }}</button>
   </form>
   {% endif %}
 </section>
