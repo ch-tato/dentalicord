@@ -30,7 +30,7 @@ The database container is managed with `scripts/dev-db.sh up | down | reset | ps
 | Odontogram type check / build | `npm ci && npm run check && npm run build` in `web/odontogram` (writes `web/static/dc-odontogram.js`, which is committed and embedded in the binary; commit it with the source) |
 | Create an Admin account (asks for the password) | `cargo run -- ops create-admin --username drg.demo --display-name "drg. Demo"` |
 | Turn off 2FA for a user who lost their phone and recovery codes | `cargo run -- ops reset-2fa drg.demo` |
-| Synthetic test data | `cargo run -- dev synth` (writes `data/synthetic.json`) |
+| Synthetic test data | `cargo run -- dev synth` (writes `data/synthetic.json`); `cargo run -- dev seed` loads 10,000 patients and 30,000 finalized visits with invoices into the database (refuses a database with an applied register import) |
 | Load reference data (see below) | `cargo run -- ops load-ref <icd10\|icd9cm\|regions\|odontogram\|icd-labels> --file data/ref/… [--version …]` |
 | Check the old patient register without importing | `cargo run -- import workbook --dry-run <file.xlsm>` (report in `data/import/`) |
 | Import the old patient register (after a dry run; again later imports only new rows) | `cargo run -- import workbook --apply <file.xlsm>` (needs `DATABASE_OWNER_URL` and `DENTALICORD_KEY_FILE`) |
@@ -38,6 +38,24 @@ The database container is managed with `scripts/dev-db.sh up | down | reset | ps
 | Full export (ZIP with every table, PDF and attachment; identifiers decrypted) | `cargo run -- ops export --out export.zip` |
 | Backup manifest / record a backup / check a restored copy | `ops backup-manifest`, `ops record-backup …`, `ops verify-restore …` (used by `deploy/scripts`, see [operations](operations/README.md)) |
 | Container image | `podman build -t dentalicord -f Containerfile .` |
+
+## Staging on this machine
+
+`scripts/staging.sh` runs the production setup rootless under your user's systemd: the release image (built from the working tree, pushed to a local registry), PostgreSQL, the Quadlet units from `deploy/quadlet` and the backup, restore-test and update timers from `deploy/systemd`. A local append-only restic rest-server stands in for the off-site backup server. The app listens on `127.0.0.1:18080`; keys, passwords and backup repositories stay in `~/.local/share/dentalicord-staging`. Use synthetic data only.
+
+| Task | Command |
+| --- | --- |
+| Install (once; loads reference data from `data/ref`) | `scripts/staging.sh install` |
+| Create an Admin | `scripts/staging.sh ops ops create-admin --username U --display-name N` |
+| Load the synthetic dataset | `scripts/staging.sh seed` |
+| New release from the working tree | `scripts/staging.sh release`, then `scripts/staging.sh update` (or wait for 01:00) |
+| Backup / restore test now | `systemctl --user start dentalicord-backup` / `dentalicord-restore-test` |
+| Status | `scripts/staging.sh status` |
+| Remove | `scripts/staging.sh uninstall` |
+
+The units start when you log in. To start them at boot without a login, run `loginctl enable-linger`.
+
+If the database unit fails with `netavark: create veth pair: … Operation not supported`, the kernel was updated but the machine not restarted (the running kernel's modules are gone): reboot, then run `scripts/staging.sh install` again (it skips what is already done).
 
 ## Files
 
