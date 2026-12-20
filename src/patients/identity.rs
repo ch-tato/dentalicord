@@ -116,6 +116,14 @@ impl Insurance {
             Insurance::Umum => "UMUM",
         }
     }
+
+    /// Message id of the label shown on screen.
+    pub fn message_id(self) -> &'static str {
+        match self {
+            Insurance::Bpjs => "insurance-bpjs",
+            Insurance::Umum => "insurance-umum",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]

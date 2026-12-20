@@ -614,3 +614,58 @@ async fn finalizing_a_visit_from_the_queue_marks_the_entry_done() {
     assert_eq!(status, "done");
     s.db.drop().await;
 }
+
+/// The insurance status is shown as its label in both languages, never as the stored code.
+#[tokio::test]
+async fn insurance_status_is_shown_translated() {
+    let mut s = setup().await;
+    let p: i64 = sqlx::query_scalar(
+        "SELECT patient_id FROM patient_version WHERE patient_id = ANY($1) \
+         AND insurance_status = 'UMUM' ORDER BY patient_id LIMIT 1",
+    )
+    .bind(&s.patients)
+    .fetch_one(&s.db.owner)
+    .await
+    .unwrap();
+    let no: String = sqlx::query_scalar("SELECT patient_no FROM patient WHERE id = $1")
+        .bind(p)
+        .fetch_one(&s.db.owner)
+        .await
+        .unwrap();
+    let q = s
+        .asst
+        .post(
+            "/queue",
+            &[
+                ("patient_id", p.to_string().as_str()),
+                ("channel", "offline"),
+                ("insurance", "UMUM"),
+            ],
+        )
+        .await;
+    assert!(q.location.is_some());
+    let v = start(&mut s, p, "UMUM").await;
+    for (locale, label) in [("id", "Umum"), ("en", "General (self-pay)")] {
+        for c in [&mut s.admin, &mut s.asst] {
+            c.get("/account").await;
+            c.post("/account/locale", &[("locale", locale)]).await;
+        }
+        let pages = [
+            s.admin.get(&format!("/patients/{p}")).await.body,
+            s.admin
+                .post("/patients/search", &[("q", no.as_str())])
+                .await
+                .body,
+            s.asst.get("/queue").await.body,
+            s.admin.get(&format!("/visits/{v}/anamnesis")).await.body,
+        ];
+        for (i, body) in pages.iter().enumerate() {
+            assert!(body.contains(label), "{locale} page {i}");
+            assert!(
+                !body.contains(">UMUM<") && !body.contains("· UMUM"),
+                "{locale} page {i}"
+            );
+        }
+    }
+    s.db.drop().await;
+}

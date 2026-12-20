@@ -22,7 +22,7 @@ pub struct Row {
     pub channel_id: &'static str,
     pub status_id: &'static str,
     pub status_css: &'static str,
-    pub insurance: &'static str,
+    pub insurance_id: &'static str,
     pub actions: Vec<(&'static str, &'static str)>,
     /// Admin: the visit opened from this entry.
     pub visit_id: Option<i64>,
@@ -77,7 +77,7 @@ async fn rows(state: &AppState, ctx: &Ctx) -> anyhow::Result<Vec<Row>> {
             channel_id: e.channel.message_id(),
             status_id: e.status.message_id(),
             status_css: e.status.css(),
-            insurance: e.visit_insurance.code(),
+            insurance_id: e.visit_insurance.message_id(),
             actions: Action::available(e.status, is_admin)
                 .into_iter()
                 .map(|a| (a.code(), a.message_id()))

@@ -199,7 +199,7 @@ pub struct HitRow {
     pub age: String,
     pub estimated: bool,
     pub sex_id: &'static str,
-    pub insurance: &'static str,
+    pub insurance_id: &'static str,
     pub needs_completion: bool,
     pub archived: bool,
 }
@@ -218,7 +218,7 @@ fn hit_rows(tr: &Tr, hits: Vec<search::Hit>) -> Vec<HitRow> {
             age: h.dob.map(|d| age_text(tr, d, today)).unwrap_or_default(),
             estimated: h.dob_is_estimated,
             sex_id: h.sex.map_or("", Sex::message_id),
-            insurance: h.insurance.map_or("", Insurance::code),
+            insurance_id: h.insurance.map_or("", Insurance::message_id),
             needs_completion: h.needs_completion,
             archived: h.archived,
         })
@@ -513,7 +513,12 @@ fn identity_rows(tr: &Tr, f: &IdentityForm, region: &[String]) -> Vec<(&'static 
             .map(|s| tr.t(s.message_id()))
             .unwrap_or_default(),
     ));
-    rows.push(("pt-insurance", f.insurance.clone()));
+    rows.push((
+        "pt-insurance",
+        Insurance::parse(&f.insurance)
+            .map(|i| tr.t(i.message_id()))
+            .unwrap_or_default(),
+    ));
     let dob = parse_iso_date(&f.dob).map(|d| {
         let est = if f.dob_is_estimated.is_some() {
             "≈ "

@@ -18,7 +18,7 @@
       <td class="qno">{{ r.queue_no }}</td>
       <td><a href="/patients/{{ r.patient_id }}">{{ r.name }}</a> <span class="muted">{{ r.patient_no }}</span></td>
       <td>{{ l.t(r.channel_id) }}</td>
-      <td>{{ r.insurance }}</td>
+      <td>{{ l.t(r.insurance_id) }}</td>
       <td><span class="badge status-{{ r.status_css }}">{{ l.t(r.status_id) }}</span></td>
       <td class="actions">
         {% if let Some(vid) = r.visit_id %}<a class="button" href="/visits/{{ vid }}">{{ l.t("visit-open") }}</a>{% endif %}

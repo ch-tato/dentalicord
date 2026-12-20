@@ -23,7 +23,7 @@
       </td>
       <td>{% if h.estimated %}≈ {% endif %}{{ h.dob }} <span class="muted">{{ h.age }}</span></td>
       <td>{% if !h.sex_id.is_empty() %}{{ l.t(h.sex_id) }}{% endif %}</td>
-      <td>{{ h.insurance }}</td>
+      <td>{% if !h.insurance_id.is_empty() %}{{ l.t(h.insurance_id) }}{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>

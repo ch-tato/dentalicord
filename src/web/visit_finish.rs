@@ -19,7 +19,7 @@ use crate::catalogue::{self, TemplateKind};
 use crate::i18n::Locale;
 use crate::icd;
 use crate::patients::allergies;
-use crate::patients::identity::{parse_iso_date, today_wib};
+use crate::patients::identity::{Insurance, parse_iso_date, today_wib};
 use crate::refdata::CodeSet;
 use crate::visits::consent::{self, ConsentForm, Decision, InfoItem};
 use crate::visits::diagnoses::Outcome;
@@ -160,7 +160,7 @@ async fn consent_render(
         required: req.required(),
         reason_id: req.reason().message_id(),
         flagged: req.flagged.iter().map(|(_, n)| n.clone()).collect(),
-        is_bpjs: s.insurance == "BPJS",
+        is_bpjs: s.insurance == Insurance::Bpjs,
         decision: f.decision.map_or("", Decision::code),
         signed_at: saved
             .as_ref()
