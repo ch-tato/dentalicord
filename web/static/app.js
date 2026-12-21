@@ -282,3 +282,60 @@ document.addEventListener('DOMContentLoaded', () => {
   summary.scrollIntoView({ block: 'start' });
   summary.focus();
 });
+
+// Global search box in the sidebar (D-099). Ctrl+K (Cmd+K) or "/" puts the cursor in
+// it; on phones, where the sidebar is a drawer, they open the search page instead.
+// Escape or a click outside closes the suggestions; arrow keys move through them.
+function searchInput() {
+  return document.getElementById('gs-q');
+}
+function clearSuggest() {
+  const box = document.getElementById('gs-suggest');
+  if (box && box.firstChild) box.replaceChildren();
+}
+function editing(el) {
+  return el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+}
+document.addEventListener('keydown', (e) => {
+  const k = e.key && e.key.toLowerCase();
+  const combo = k === 'k' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+  const slash = e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !editing(document.activeElement);
+  if (!combo && !slash) return;
+  const input = searchInput();
+  if (!input) return;
+  e.preventDefault();
+  if (!wide.matches) {
+    location.href = '/search';
+    return;
+  }
+  const side = document.getElementById('sidebar');
+  if (side && document.documentElement.classList.contains('sidebar-folded')) {
+    peek.suppressed = false;
+    side.classList.add('peek');
+  }
+  input.focus();
+  input.select();
+});
+document.addEventListener('keydown', (e) => {
+  const form = e.target.closest && e.target.closest('[data-gs]');
+  if (!form) return;
+  const items = [...form.querySelectorAll('.gs-suggest .gs-item')];
+  if (e.key === 'Escape') {
+    if (items.length) {
+      clearSuggest();
+      searchInput().focus();
+    }
+    return;
+  }
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  if (!items.length) return;
+  e.preventDefault();
+  const at = items.indexOf(document.activeElement);
+  let next;
+  if (e.key === 'ArrowDown') next = at < 0 ? items[0] : items[Math.min(at + 1, items.length - 1)];
+  else next = at <= 0 ? searchInput() : items[at - 1];
+  next.focus();
+});
+document.addEventListener('click', (e) => {
+  if (!(e.target.closest && e.target.closest('[data-gs]'))) clearSuggest();
+});
