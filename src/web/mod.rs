@@ -11,6 +11,7 @@ mod operations;
 pub mod patients;
 pub mod proxy;
 mod queue;
+mod search;
 mod settings;
 mod users;
 mod visit_finish;
@@ -252,6 +253,10 @@ pub fn routes() -> Vec<RouteDef> {
             get(patients::region_options),
         ),
         r(M::GET, "/privacy", User, get(patients::privacy)),
+        // Global search (M5c, D-099): groups are filtered by role inside.
+        r(M::GET, "/search", User, get(search::search_page)),
+        r(M::POST, "/search", User, post(search::results)),
+        r(M::POST, "/search/suggest", User, post(search::suggest)),
         r(M::GET, "/queue", User, get(queue::page)),
         r(M::GET, "/queue/table", User, get(queue::table)),
         r(M::POST, "/queue", User, post(queue::add)),
@@ -840,6 +845,7 @@ impl Nav {
             "/settings" => prefix("/settings") || prefix("/privacy"),
             "/users" => prefix("/users"),
             "/operations" => prefix("/operations") || prefix("/audit"),
+            "/search" => prefix("/search"),
             "/account" => prefix("/account"),
             _ => p == href,
         }

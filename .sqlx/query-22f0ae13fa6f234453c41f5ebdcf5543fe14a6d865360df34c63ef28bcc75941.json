@@ -1,0 +1,78 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, title, body_id, body_en, is_active\n           FROM text_template\n           WHERE title ILIKE $1 OR body_id ILIKE $1 OR body_en ILIKE $1\n           ORDER BY is_active DESC, title, id\n           LIMIT $2 OFFSET $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "text_template",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "text_template",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "body_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "text_template",
+            "name": "body_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "body_en",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "text_template",
+            "name": "body_en"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "is_active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "text_template",
+            "name": "is_active"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "22f0ae13fa6f234453c41f5ebdcf5543fe14a6d865360df34c63ef28bcc75941"
+}

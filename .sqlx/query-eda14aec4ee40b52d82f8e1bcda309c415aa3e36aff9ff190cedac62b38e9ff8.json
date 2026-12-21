@@ -1,0 +1,166 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, i.number AS \"number!\", i.status AS \"status: InvoiceStatus\", i.total,\n                  i.issued_at, i.visit_id, i.patient_id, p.patient_no, pv.full_name,\n                  pv.pronoun AS \"pronoun: Pronoun\"\n           FROM invoice i\n           JOIN patient p ON p.id = i.patient_id\n           JOIN patient_version pv ON pv.id = p.current_version_id\n           WHERE i.number IS NOT NULL AND (i.number = $1 OR i.number ILIKE $2)\n           ORDER BY (i.number = $1) DESC, i.issued_at DESC NULLS LAST, i.id DESC\n           LIMIT $3 OFFSET $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "number!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "status: InvoiceStatus",
+        "type_info": {
+          "Custom": {
+            "name": "invoice_status",
+            "kind": {
+              "Enum": [
+                "draft",
+                "issued",
+                "partially_paid",
+                "paid",
+                "void"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "total",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "total"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "issued_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "issued_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "visit_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "visit_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "patient_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "invoice",
+            "name": "patient_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "patient_no",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient",
+            "name": "patient_no"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "full_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "pronoun: Pronoun",
+        "type_info": {
+          "Custom": {
+            "name": "pronoun",
+            "kind": {
+              "Enum": [
+                "Tn.",
+                "Ny.",
+                "Sdr.",
+                "Nn.",
+                "An.",
+                "By."
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "patient_version",
+            "name": "pronoun"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "eda14aec4ee40b52d82f8e1bcda309c415aa3e36aff9ff190cedac62b38e9ff8"
+}

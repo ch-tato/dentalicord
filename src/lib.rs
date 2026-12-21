@@ -24,6 +24,7 @@ pub mod patients;
 pub mod pdf;
 pub mod queue;
 pub mod refdata;
+pub mod search;
 pub mod settings;
 pub mod visits;
 pub mod web;

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ l.t("gs-title") }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>{{ l.t("gs-title") }}</h1>
+</header>
+<section class="card">
+  <form method="post" action="/search" role="search">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <label for="gs-page-q">{{ l.t("gs-label") }}</label>
+    <div class="row">
+      <input id="gs-page-q" name="q" type="search" value="{{ q }}" autocomplete="off" autofocus
+             maxlength="100" aria-describedby="gs-page-help">
+      <button type="submit">{{ l.t("gs-button") }}</button>
+    </div>
+    <p id="gs-page-help" class="muted">{{ l.t("gs-help") }}</p>
+  </form>
+</section>
+{% if !too_short %}
+<nav class="gs-chips" aria-label="{{ l.t("gs-filter") }}">
+  {% for c in chips %}
+  <form method="post" action="/search" class="inline">
+    <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    <input type="hidden" name="q" value="{{ q }}">
+    <button type="submit" name="scope" value="{{ c.code }}" class="chip"{% if c.current %} aria-current="true"{% endif %}>{{ l.t(c.label_id) }}</button>
+  </form>
+  {% endfor %}
+</nav>
+{% endif %}
+<section class="card" aria-live="polite">
+  {% if too_short %}
+  <p class="muted">{% if q.is_empty() %}{{ l.t("gs-empty") }}{% else %}{{ l.t("gs-too-short") }}{% endif %}</p>
+  {% else if nothing() %}
+  <p class="muted">{{ l.t("gs-none") }}</p>
+  {% else %}
+  {% for g in groups %}
+  <section class="gs-group">
+    <div class="card-head">
+      <h2>{{ l.t(g.label_id) }}</h2>
+      {% if scope.is_none() && g.more %}
+      <form method="post" action="/search" class="inline">
+        <input type="hidden" name="csrf" value="{{ l.csrf }}">
+        <input type="hidden" name="q" value="{{ q }}">
+        <button type="submit" name="scope" value="{{ g.code }}" class="secondary small">{{ l.t("gs-see-all") }}</button>
+      </form>
+      {% endif %}
+    </div>
+    {% include "search_items.html" %}
+  </section>
+  {% endfor %}
+  {% if let Some(s) = scope %}{% if prev || next %}
+  <nav class="row gs-pages" aria-label="{{ l.t("gs-pages") }}">
+    {% if prev %}
+    <form method="post" action="/search" class="inline">
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
+      <input type="hidden" name="q" value="{{ q }}">
+      <input type="hidden" name="scope" value="{{ s }}">
+      <button type="submit" name="page" value="{{ page - 1 }}" class="secondary small">{{ l.t("gs-prev") }}</button>
+    </form>
+    {% endif %}
+    <span class="muted">{{ l.t1("gs-page", "n", page.to_string().as_str()) }}</span>
+    {% if next %}
+    <form method="post" action="/search" class="inline">
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
+      <input type="hidden" name="q" value="{{ q }}">
+      <input type="hidden" name="scope" value="{{ s }}">
+      <button type="submit" name="page" value="{{ page + 1 }}" class="secondary small">{{ l.t("gs-next") }}</button>
+    </form>
+    {% endif %}
+  </nav>
+  {% endif %}{% endif %}
+  {% endif %}
+</section>
+{% endblock %}

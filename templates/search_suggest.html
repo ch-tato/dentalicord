@@ -1,0 +1,11 @@
+{% if groups.is_empty() %}
+<p class="gs-empty">{{ l.t("gs-none") }}</p>
+{% else %}
+{% for g in groups %}
+<section class="gs-suggest-group">
+  <h2 class="gs-group-label">{{ l.t(g.label_id) }}</h2>
+  {% include "search_items.html" %}
+</section>
+{% endfor %}
+{% endif %}
+<button type="submit" class="secondary small gs-all-button">{{ l.t("gs-show-all") }}</button>

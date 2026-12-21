@@ -29,6 +29,19 @@
       </a>
       <button type="button" class="icon-button side-fold" data-sidebar-fold aria-pressed="true" aria-controls="sidebar" aria-label="{{ l.t("nav-sidebar") }}" title="{{ l.t("nav-sidebar") }}">{% call ic::icon("sidebar") %}{% endcall %}</button>
     </div>
+    <form class="side-search" method="post" action="/search" role="search" data-gs>
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
+      <a class="side-link side-search-link" href="/search" title="{{ l.t("gs-title") }}"{% if nav.is_active("/search") %} aria-current="page"{% endif %}>{% call ic::icon("search") %}{% endcall %}<span class="side-text">{{ l.t("gs-title") }}</span></a>
+      <div class="side-search-box">
+        <span class="side-search-icon">{% call ic::icon("search") %}{% endcall %}</span>
+        <input id="gs-q" name="q" type="search" autocomplete="off" maxlength="100"
+               placeholder="{{ l.t("gs-placeholder") }}" aria-label="{{ l.t("gs-label") }}"
+               aria-controls="gs-suggest" aria-keyshortcuts="Control+K /"
+               hx-post="/search/suggest" hx-trigger="input changed delay:250ms, search" hx-target="#gs-suggest" hx-include="closest form" hx-sync="this:replace">
+        <kbd class="side-search-key" aria-hidden="true">{{ l.t("gs-shortcut") }}</kbd>
+      </div>
+      <div id="gs-suggest" class="gs-suggest" aria-live="polite"></div>
+    </form>
     <nav class="side-nav" aria-label="{{ l.t("nav-menu") }}">
       <a class="side-link" href="/"{% if nav.is_active("/") %} aria-current="page"{% endif %}>{% call ic::icon("home") %}{% endcall %}<span class="side-text">{{ l.t("nav-home") }}</span></a>
       <a class="side-link" href="/queue"{% if nav.is_active("/queue") %} aria-current="page"{% endif %}>{% call ic::icon("queue") %}{% endcall %}<span class="side-text">{{ l.t("nav-queue") }}</span></a>
@@ -82,6 +95,7 @@
         <img class="brand-icon" src="/static/icon.svg?v={{ crate::web::asset_version() }}" alt="" width="28" height="28">
         <span class="brand-name">{{ l.t("app-name") }}</span>
       </a>
+      <a class="icon-button mobile-search" href="/search" aria-label="{{ l.t("gs-title") }}">{% call ic::icon("search") %}{% endcall %}</a>
     </header>
 {% else %}
 <header class="top">

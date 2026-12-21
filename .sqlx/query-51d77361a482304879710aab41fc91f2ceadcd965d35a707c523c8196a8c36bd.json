@@ -46,7 +46,8 @@
                 "import",
                 "backup",
                 "restore_test",
-                "key_rotate"
+                "key_rotate",
+                "search"
               ]
             }
           }
