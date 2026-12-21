@@ -1,7 +1,7 @@
 /*
  * Dentalicord design system.
- * Reference: claude.com (ivory canvas, near-black primary actions, light serif
- * headlines, white cards with hairline borders, clay orange kept for the brand mark).
+ * Look: ivory canvas, near-black primary actions, light serif headlines, white cards
+ * with hairline borders, clay orange kept for the brand mark.
  * Self-contained: no external URLs, no inline styles, no CSS framework.
  *
  * Fonts (self-hosted, SIL Open Font License 1.1, licences in web/static/fonts/):
@@ -379,7 +379,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: var(--sp-6) 0; }
   white-space: nowrap;
 }
 
-/* Account card at the foot of the sidebar, opening upwards like claude.ai */
+/* Account card at the foot of the sidebar; its menu opens upwards */
 .side-foot { position: relative; padding-top: var(--sp-2); border-top: 1px solid var(--line); }
 .account-menu { margin: 0; }
 .account-trigger {
