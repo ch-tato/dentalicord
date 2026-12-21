@@ -49,7 +49,7 @@ Release tags: tables without a tag are R1 (built). Tables tagged **R2** or **M16
 | --- | --- | --- |
 | at | timestamp | |
 | user_id | → app_user null | null for public self-registration |
-| action | enum(create, view, update, correct, approve_correction, finalize, amend, archive, restore, print, void, export, release_copy, data_request, login, login_failed, logout, approve, reject, import, backup, restore_test, key_rotate) | `data_request` = a patient's access/correction/deletion request and its decision (D-040) |
+| action | enum(create, view, update, correct, approve_correction, finalize, amend, archive, restore, print, void, export, release_copy, data_request, login, login_failed, logout, approve, reject, import, backup, restore_test, key_rotate, search) | `data_request` = a patient's access/correction/deletion request and its decision (D-040); `search` = a global search (field names of the query kind only, never the query text) or a patient shown in its results (D-099) |
 | entity_type / entity_id | text / int | e.g. `visit_revision`, 812 |
 | patient_id | → patient null | Enables "who saw this patient" |
 | changed_fields | json null | Field **names** only, never values |
