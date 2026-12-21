@@ -145,6 +145,20 @@ pub async fn search(
     q: &str,
     include_archived: bool,
 ) -> anyhow::Result<Vec<Hit>> {
+    let limit = if q.trim().is_empty() { 20 } else { LIMIT };
+    search_page(conn, keys, q, include_archived, limit, 0).await
+}
+
+/// One page of [`search`]'s results, in the same order: `limit` rows after skipping
+/// `offset` (global search pages through them, D-099).
+pub async fn search_page(
+    conn: &mut PgConnection,
+    keys: &Keyring,
+    q: &str,
+    include_archived: bool,
+    limit: i64,
+    offset: i64,
+) -> anyhow::Result<Vec<Hit>> {
     let p = plan(q);
     let empty = q.trim().is_empty();
     let nik = p.nik.then(|| keys.blind_index(NIK_DOMAIN, &p.digits));
@@ -191,7 +205,7 @@ pub async fn search(
                     CASE WHEN $11::text IS NULL THEN 0
                          ELSE word_similarity($11, lower(v.full_name)) END DESC,
                     p.id DESC
-           LIMIT $12"#,
+           LIMIT $12 OFFSET $13"#,
         include_archived,
         empty,
         p.patient_no_exact,
@@ -203,7 +217,8 @@ pub async fn search(
         p.dob_to,
         name_like,
         p.name,
-        if empty { 20 } else { LIMIT },
+        limit,
+        offset,
     )
     .fetch_all(&mut *tx)
     .await?;

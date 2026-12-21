@@ -37,7 +37,36 @@ pub enum AuditAction {
     Backup,
     RestoreTest,
     KeyRotate,
+    Search,
 }
+
+/// Every audit action with its label, in the order of the filter list.
+pub const ACTIONS: &[(&str, &str)] = &[
+    ("create", "audit-action-create"),
+    ("view", "audit-action-view"),
+    ("update", "audit-action-update"),
+    ("correct", "audit-action-correct"),
+    ("approve_correction", "audit-action-approve-correction"),
+    ("finalize", "audit-action-finalize"),
+    ("amend", "audit-action-amend"),
+    ("archive", "audit-action-archive"),
+    ("restore", "audit-action-restore"),
+    ("print", "audit-action-print"),
+    ("void", "audit-action-void"),
+    ("export", "audit-action-export"),
+    ("release_copy", "audit-action-release-copy"),
+    ("data_request", "audit-action-data-request"),
+    ("login", "audit-action-login"),
+    ("login_failed", "audit-action-login-failed"),
+    ("logout", "audit-action-logout"),
+    ("approve", "audit-action-approve"),
+    ("reject", "audit-action-reject"),
+    ("import", "audit-action-import"),
+    ("backup", "audit-action-backup"),
+    ("restore_test", "audit-action-restore-test"),
+    ("key_rotate", "audit-action-key-rotate"),
+    ("search", "audit-action-search"),
+];
 
 /// One audit event. Never put patient data in `reason`; name fields, not values.
 #[derive(Debug, Clone)]

@@ -11,6 +11,7 @@ use time::{Date, OffsetDateTime};
 
 use super::guard::Ctx;
 use super::{AppState, Layout, Result, error_page_tr, local_time_text, render};
+use crate::audit::ACTIONS;
 use crate::backup::{self, Kind, Target};
 use crate::documents::operational::{self, OpDoc};
 
@@ -172,33 +173,6 @@ pub async fn print(State(state): State<AppState>, ctx: Ctx, Path(doc): Path<Stri
 }
 
 // --- Audit log viewer (OPS-01) ------------------------------------------------------------
-
-/// Every audit action with its label, in the order of the filter list.
-const ACTIONS: &[(&str, &str)] = &[
-    ("create", "audit-action-create"),
-    ("view", "audit-action-view"),
-    ("update", "audit-action-update"),
-    ("correct", "audit-action-correct"),
-    ("approve_correction", "audit-action-approve-correction"),
-    ("finalize", "audit-action-finalize"),
-    ("amend", "audit-action-amend"),
-    ("archive", "audit-action-archive"),
-    ("restore", "audit-action-restore"),
-    ("print", "audit-action-print"),
-    ("void", "audit-action-void"),
-    ("export", "audit-action-export"),
-    ("release_copy", "audit-action-release-copy"),
-    ("data_request", "audit-action-data-request"),
-    ("login", "audit-action-login"),
-    ("login_failed", "audit-action-login-failed"),
-    ("logout", "audit-action-logout"),
-    ("approve", "audit-action-approve"),
-    ("reject", "audit-action-reject"),
-    ("import", "audit-action-import"),
-    ("backup", "audit-action-backup"),
-    ("restore_test", "audit-action-restore-test"),
-    ("key_rotate", "audit-action-key-rotate"),
-];
 
 /// Rows per page.
 const PAGE: i64 = 100;
@@ -388,7 +362,7 @@ mod tests {
     #[test]
     fn every_audit_action_has_a_label() {
         // Mirrors the `audit_action` enum: a new action needs a label here.
-        assert_eq!(ACTIONS.len(), 23);
+        assert_eq!(ACTIONS.len(), 24);
     }
 
     #[test]
