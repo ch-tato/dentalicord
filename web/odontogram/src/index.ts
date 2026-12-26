@@ -28,6 +28,14 @@ import {
 
 let counter = 0;
 
+/** An entry whose code is still to be chosen; never sent to the server. */
+function blankEntry(): Entry {
+  return { surfaces: null, code: "", note: null };
+}
+function chosen(entries: Entry[]): Entry[] {
+  return entries.filter((e) => e.code !== "");
+}
+
 function h<K extends keyof HTMLElementTagNameMap>(
   name: K,
   attrs: Record<string, string> = {},
@@ -63,6 +71,8 @@ export class DcOdontogram extends HTMLElement {
   private list!: HTMLElement;
   private panel!: HTMLElement;
   private status!: HTMLElement;
+  /** Edits in the open tooth panel that are not saved yet (read by app.js). */
+  unsaved = false;
   private input: HTMLInputElement | null = null;
   private editing: { tooth: number; state: ToothState } | null = null;
 
@@ -83,6 +93,19 @@ export class DcOdontogram extends HTMLElement {
     }
     this.build();
     this.render();
+    if (first !== undefined) this.reveal(first);
+  }
+
+  /** On a phone the chart scrolls sideways: bring a tooth into its view. */
+  private reveal(tooth: number): void {
+    const box = this.svg.parentElement;
+    const g = this.svg.querySelector(`g.tooth[data-tooth="${tooth}"]`);
+    if (!box || !g || box.scrollWidth <= box.clientWidth) return;
+    const t = g.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    // Only as far as needed, so the rest of the chart stays in view.
+    const over = t.right + 24 - b.right;
+    if (over > 0) box.scrollLeft += over;
   }
 
   private t(id: string): string {
@@ -120,7 +143,10 @@ export class DcOdontogram extends HTMLElement {
       }
       this.append(line);
     }
-    this.append(scroll, this.status, this.panel, this.list);
+    // The editor and the list sit beside the chart, so recording a tooth needs no scrolling.
+    const side = h("div", { class: "odo-side" }, this.status, this.panel, this.list);
+    this.classList.toggle("odo-with-side", this.data.mode === "chart");
+    this.append(scroll, side);
 
     this.svg.addEventListener("click", (ev) => this.onClick(ev));
     this.svg.addEventListener("keydown", (ev) => this.onKey(ev));
@@ -180,18 +206,32 @@ export class DcOdontogram extends HTMLElement {
     }
     const rows = [...this.chart.values()].filter((c) => c.notation || c.state.has_caries !== null || c.state.has_calculus !== null || c.state.arrow);
     if (!rows.length) return;
-    const dl = h("dl", { class: "odo-notation" });
-    for (const c of rows.sort((a, b) => a.tooth - b.tooth)) {
-      const dd = h("dd", {}, c.notation || "—");
-      const extra: string[] = [];
-      if (c.state.has_caries !== null) extra.push(`${this.t("odo-caries")}: ${this.t(c.state.has_caries ? "odo-yes" : "odo-no")}`);
-      if (c.state.has_calculus !== null) extra.push(`${this.t("odo-calculus")}: ${this.t(c.state.has_calculus ? "odo-yes" : "odo-no")}`);
-      if (c.state.arrow) extra.push(this.t(`odo-arrow-${c.state.arrow.replace("_", "-")}`));
-      if (extra.length) dd.append(h("span", { class: "muted" }, ` · ${extra.join(" · ")}`));
-      dd.append(h("span", { class: "muted" }, ` · ${c.source === "visit" ? this.t("odo-this-visit") : `${this.t("odo-from-earlier")} ${c.date ?? ""}`}`));
-      dl.append(h("dt", {}, String(c.tooth)), dd);
+    rows.sort((a, b) => a.tooth - b.tooth);
+    for (const source of ["visit", "earlier"] as const) {
+      const part = rows.filter((c) => c.source === source);
+      if (!part.length) continue;
+      this.list.append(h("h3", {}, this.t(source === "visit" ? "odo-this-visit" : "odo-from-earlier")));
+      const ul = h("ul", { class: "odo-notation" });
+      for (const c of part) ul.append(h("li", {}, this.listRow(c)));
+      this.list.append(ul);
     }
-    this.list.append(dl);
+  }
+
+  /** One charted tooth; pressing it opens the tooth, like the chart does. */
+  private listRow(c: ChartTooth): HTMLButtonElement {
+      const extra: string[] = [];
+      if (c.state.has_caries !== null) extra.push(c.state.has_caries ? this.t("odo-caries") : `${this.t("odo-caries")}: ${this.t("odo-no")}`);
+      if (c.state.has_calculus !== null) extra.push(c.state.has_calculus ? this.t("odo-calculus") : `${this.t("odo-calculus")}: ${this.t("odo-no")}`);
+      if (c.state.arrow) extra.push(this.t(`odo-arrow-${c.state.arrow.replace("_", "-")}`));
+      const row = h(
+        "button",
+        { type: "button", class: "odo-row" },
+        h("b", {}, String(c.tooth)),
+        h("span", {}, [c.notation, ...extra].filter(Boolean).join(" · ")),
+        h("small", {}, c.source === "earlier" ? (c.date ?? "") : ""),
+      );
+      row.addEventListener("click", () => this.open(c.tooth));
+      return row;
   }
 
   // --- Pick mode ----------------------------------------------------------------------
@@ -305,21 +345,42 @@ export class DcOdontogram extends HTMLElement {
 
   // --- Chart mode: the tooth panel ------------------------------------------------------
 
+  /** Called by app.js when the page is left or saved with an edited tooth still open. */
+  warnUnsaved(): void {
+    const err = this.panel.querySelector<HTMLElement>(".error");
+    if (err) {
+      err.textContent = this.t("odo-unsaved");
+      err.hidden = false;
+    }
+    this.panel.scrollIntoView({ block: "center" });
+    this.panel.querySelector<HTMLElement>("[data-save]")?.focus();
+  }
+
   private open(tooth: number): void {
+    if (this.unsaved && this.editing) {
+      if (this.editing.tooth !== tooth) this.warnUnsaved();
+      return;
+    }
     const ct = this.chart.get(tooth);
     const state: ToothState = structuredClone(ct?.state ?? emptyState());
+    // A tooth without codes starts with an empty choice, so the first code is one step away.
+    if (this.data.editable && !state.entries.length) state.entries.push(blankEntry());
     this.editing = { tooth, state };
     this.status.textContent = "";
     this.render();
     this.renderPanel();
     this.panel.hidden = false;
-    (this.panel.querySelector("h3") as HTMLElement | null)?.focus();
+    this.list.hidden = true;
+    (this.panel.querySelector<HTMLElement>(".odo-entry select:enabled") ?? this.panel.querySelector<HTMLElement>("h3"))?.focus({ preventScroll: true });
+    this.panel.scrollIntoView({ block: "nearest" });
   }
 
   private close(): void {
     const tooth = this.editing?.tooth;
     this.editing = null;
+    this.unsaved = false;
     this.panel.hidden = true;
+    this.list.hidden = false;
     this.panel.replaceChildren();
     this.render();
     if (tooth) this.focusOn(tooth);
@@ -333,21 +394,25 @@ export class DcOdontogram extends HTMLElement {
     const editable = this.data.editable;
     const p = this.panel;
     p.replaceChildren();
+    p.setAttribute("role", "group");
+    p.setAttribute("aria-label", `${this.t("odo-tooth")} ${tooth}`);
     const title = h("h3", { tabindex: "-1" }, `${this.t("odo-tooth")} ${tooth}`);
-    const source = ct ? h("p", { class: "muted" }, ct.source === "visit" ? this.t("odo-this-visit") : `${this.t("odo-from-earlier")} ${ct.date ?? ""}`) : "";
-    const preview = h("p", { class: "odo-preview" }, notation(state.entries) || "—");
+    // What is on record, never changed by editing; the edit gets a line of its own.
+    const when = ct?.source === "visit" ? this.t("odo-this-visit") : `${this.t("odo-from-earlier")} ${ct?.date ?? ""}`;
+    const source = ct ? h("p", { class: "muted" }, ct.notation ? `${when}: ${ct.notation}` : when) : "";
+    const preview = h("p", { class: "odo-preview" });
     p.append(title, source, preview);
 
     // Entries.
-    p.append(h("h4", {}, this.t("odo-entries")));
     if (!state.entries.length) p.append(h("p", { class: "muted" }, this.t("odo-no-entries")));
     const list = h("ol", { class: "odo-entries" });
     state.entries.forEach((e, i) => list.append(this.entryRow(e, i, editable)));
     p.append(list);
     if (editable) {
-      const add = h("button", { type: "button", class: "secondary" }, this.t("odo-add"));
+      const add = h("button", { type: "button", class: "secondary small odo-add" }, this.t("odo-add"));
+      add.disabled = state.entries.some((e) => !e.code);
       add.addEventListener("click", () => {
-        state.entries.push({ surfaces: null, code: "sou", note: null });
+        state.entries.push(blankEntry());
         this.renderPanel();
         (this.panel.querySelector("ol.odo-entries li:last-child select") as HTMLElement | null)?.focus();
       });
@@ -355,45 +420,69 @@ export class DcOdontogram extends HTMLElement {
     }
 
     // Flags and arrow.
-    const flags = h("div", { class: "grid odo-flags" });
+    const flags = h("div", { class: "odo-flags" });
     flags.append(
-      this.triSelect("odo-caries", state.has_caries, (v) => (state.has_caries = v), editable),
-      this.triSelect("odo-calculus", state.has_calculus, (v) => (state.has_calculus = v), editable),
+      this.triChoice("odo-caries", state.has_caries, (v) => (state.has_caries = v), editable),
+      this.triChoice("odo-calculus", state.has_calculus, (v) => (state.has_calculus = v), editable),
       this.arrowSelect(state, editable),
     );
     p.append(flags);
 
     // Actions.
     const err = h("p", { class: "error", role: "alert", hidden: "" });
-    const actions = h("div", { class: "row" });
+    const actions = h("div", { class: "odo-actions" });
     if (editable) {
-      const save = h("button", { type: "button" }, this.t("odo-save"));
+      const save = h("button", { type: "button", "data-save": "" }, this.t("odo-save"));
       save.addEventListener("click", () => void this.save(err));
       actions.append(save);
       if (ct?.source === "visit") {
         const reset = h("button", { type: "button", class: "danger" }, this.t("odo-reset"));
-        reset.addEventListener("click", () => void this.reset(err));
+        // It drops what this visit recorded for the tooth: asked twice.
+        reset.addEventListener("click", () => {
+          if (reset.dataset["sure"]) return void this.reset(err);
+          reset.dataset["sure"] = "1";
+          reset.textContent = this.t("odo-reset-confirm");
+        });
+        reset.addEventListener("blur", () => {
+          delete reset.dataset["sure"];
+          reset.textContent = this.t("odo-reset");
+        });
         actions.append(reset);
       }
     }
-    const hist = h("button", { type: "button", class: "secondary" }, this.t("odo-history"));
+    const hist = h("button", { type: "button", class: "secondary small odo-history-button" }, this.t("odo-history"));
     const histBox = h("div", { class: "odo-history" });
     hist.addEventListener("click", () => void this.history(histBox));
     const close = h("button", { type: "button", class: "secondary" }, editable ? this.t("odo-cancel") : this.t("odo-close"));
     close.addEventListener("click", () => this.close());
-    actions.append(hist, close);
+    actions.append(close);
+    title.after(hist);
     p.append(err, actions, histBox);
+    this.refreshPreview();
+    p.oninput = p.onchange = () => {
+      this.unsaved = true;
+    };
     p.onkeydown = (ev) => {
+      if (ev.key === "Enter" && editable && ev.target instanceof HTMLInputElement) {
+        ev.preventDefault();
+        void this.save(err);
+        return;
+      }
       if (ev.key === "Escape") {
         ev.preventDefault();
-        this.close();
+        if (this.unsaved) this.warnUnsaved();
+        else this.close();
       }
     };
   }
 
   private refreshPreview(): void {
-    const prev = this.panel.querySelector(".odo-preview");
-    if (prev && this.editing) prev.textContent = notation(this.editing.state.entries) || "—";
+    const prev = this.panel.querySelector<HTMLElement>(".odo-preview");
+    if (!prev || !this.editing) return;
+    const next = notation(chosen(this.editing.state.entries));
+    const saved = this.chart.get(this.editing.tooth)?.notation ?? "";
+    prev.hidden = next === saved;
+    prev.textContent = `${this.t("odo-will-save")}: ${next || "—"}`;
   }
 
   private entryRow(e: Entry, i: number, editable: boolean): HTMLLIElement {
@@ -401,6 +490,7 @@ export class DcOdontogram extends HTMLElement {
     const id = `${this.uid}-e${i}`;
     // Code, grouped as in the book.
     const sel = h("select", { id: `${id}-code`, "aria-label": this.t("odo-code") });
+    if (!e.code) sel.append(h("option", { value: "" }, this.t("odo-choose-code")));
     const groups = new Map<string, HTMLOptGroupElement>();
     for (const c of this.data.codes) {
       let og = groups.get(c.group);
@@ -432,6 +522,14 @@ export class DcOdontogram extends HTMLElement {
         this.refreshPreview();
       });
     }
+    // Note.
+    const note = h("input", { type: "text", maxlength: "200", "aria-label": this.t("odo-note"), placeholder: this.t("odo-note") });
+    note.value = e.note ?? "";
+    note.addEventListener("input", () => {
+      e.note = note.value.trim() || null;
+      this.refreshPreview();
+    });
+
     const syncSurfaces = (): void => {
       const takes = code()?.takes_surfaces ?? false;
       fs.disabled = !editable || !takes;
@@ -439,6 +537,9 @@ export class DcOdontogram extends HTMLElement {
         e.surfaces = null;
         boxes.forEach((b) => (b.checked = false));
       }
+      note.disabled = !editable || !e.code;
+      const add = this.panel.querySelector<HTMLButtonElement>(".odo-add");
+      if (add) add.disabled = !e.code;
     };
     sel.addEventListener("change", () => {
       e.code = sel.value;
@@ -447,19 +548,11 @@ export class DcOdontogram extends HTMLElement {
     });
     syncSurfaces();
 
-    // Note.
-    const note = h("input", { type: "text", maxlength: "200", "aria-label": this.t("odo-note"), placeholder: this.t("odo-note") });
-    note.value = e.note ?? "";
-    note.disabled = !editable;
-    note.addEventListener("input", () => {
-      e.note = note.value.trim() || null;
-      this.refreshPreview();
-    });
-
     li.append(sel, fs, note);
-    if (editable) {
-      const rm = h("button", { type: "button", class: "danger" }, this.t("odo-remove"));
+    if (editable && (e.code || this.editing?.state.entries.length !== 1)) {
+      const rm = h("button", { type: "button", class: "danger small" }, this.t("odo-remove"));
       rm.addEventListener("click", () => {
+        this.unsaved = true;
         this.editing?.state.entries.splice(i, 1);
         this.renderPanel();
       });
@@ -468,17 +561,18 @@ export class DcOdontogram extends HTMLElement {
     return li;
   }
 
-  private triSelect(labelId: string, v: boolean | null, set: (v: boolean | null) => void, editable: boolean): HTMLElement {
-    const id = `${this.uid}-${labelId}`;
-    const sel = h("select", { id });
-    for (const [val, lab] of [["", "odo-unset"], ["yes", "odo-yes"], ["no", "odo-no"]] as const) {
-      const o = h("option", { value: val }, this.t(lab));
-      o.selected = (v === null && val === "") || (v === true && val === "yes") || (v === false && val === "no");
-      sel.append(o);
+  /** Not recorded / yes / no, one tap each. */
+  private triChoice(labelId: string, v: boolean | null, set: (v: boolean | null) => void, editable: boolean): HTMLElement {
+    const box = h("fieldset", { class: "seg" }, h("legend", {}, this.t(labelId)));
+    box.disabled = !editable;
+    for (const [val, lab] of [[null, "odo-unset"], [true, "odo-yes"], [false, "odo-no"]] as const) {
+      const radio = h("input", { type: "radio", name: `${this.uid}-${labelId}`, value: val === null ? "" : val ? "yes" : "no" });
+      radio.checked = v === val;
+      radio.addEventListener("change", () => set(val));
+      const text = val === null ? [h("span", { "aria-hidden": "true" }, "–"), h("span", { class: "visually-hidden" }, this.t(lab))] : [h("span", {}, this.t(lab))];
+      box.append(h("label", {}, radio, ...text));
     }
-    sel.disabled = !editable;
-    sel.addEventListener("change", () => set(sel.value === "" ? null : sel.value === "yes"));
-    return h("div", {}, h("label", { for: id }, this.t(labelId)), sel);
+    return box;
   }
 
   private arrowSelect(state: ToothState, editable: boolean): HTMLElement {
@@ -510,6 +604,7 @@ export class DcOdontogram extends HTMLElement {
       headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken() },
       body: body === undefined ? null : JSON.stringify(body),
     });
+    document.dispatchEvent(new Event("dc:request"));
     let json: { tooth?: ChartTooth | null; error?: string | null } = {};
     try {
       json = (await res.json()) as typeof json;
@@ -528,7 +623,7 @@ export class DcOdontogram extends HTMLElement {
     const ed = this.editing;
     if (!ed) return;
     try {
-      const r = await this.post(`${this.data.base}/${ed.tooth}`, ed.state);
+      const r = await this.post(`${this.data.base}/${ed.tooth}`, { ...ed.state, entries: chosen(ed.state.entries) });
       if (!r.ok || !r.json.tooth) return this.showError(err, r.json.error);
       this.chart.set(ed.tooth, r.json.tooth);
       this.close();
@@ -559,6 +654,7 @@ export class DcOdontogram extends HTMLElement {
     box.replaceChildren(h("h4", {}, this.t("odo-history")));
     try {
       const res = await fetch(`${this.data.base}/${ed.tooth}/history`, { credentials: "same-origin" });
+    document.dispatchEvent(new Event("dc:request"));
       const list = res.ok ? ((await res.json()) as ChartTooth[]) : [];
       if (!list.length) {
         box.append(h("p", { class: "muted" }, this.t("odo-history-empty")));
