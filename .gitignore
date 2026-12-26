@@ -2,6 +2,9 @@ tmp/
 .claude/
 CLAUDE.md
 GEMINI.md
+PRODUCT.md
+DESIGN.md
+.impeccable/
 
 # Legacy workbooks may contain patient data
 *.xlsm
