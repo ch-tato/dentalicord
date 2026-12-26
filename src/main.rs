@@ -261,6 +261,16 @@ enum DevCommand {
         #[arg(long, env = "DENTALICORD_FILES_DIR", default_value = "data/files")]
         files_dir: PathBuf,
     },
+    /// Print a user's current 2FA code, to sign in without an authenticator app.
+    /// Debug builds only.
+    #[cfg(debug_assertions)]
+    Totp {
+        username: String,
+        #[arg(long, env = "DATABASE_URL", hide_env_values = true)]
+        database_url: String,
+        #[arg(long, env = "DENTALICORD_KEY_FILE")]
+        key_file: PathBuf,
+    },
 }
 
 fn init_logging() {
@@ -635,6 +645,24 @@ async fn run(command: Command) -> anyhow::Result<()> {
             println!("  consents               {}", r.consents);
             println!("  documents printed      {}", r.documents);
             println!("  queued today           {}", r.queued);
+            Ok(())
+        }
+        #[cfg(debug_assertions)]
+        Command::Dev(DevCommand::Totp {
+            username,
+            database_url,
+            key_file,
+        }) => {
+            let keys = dentalicord::crypto::Keyring::load(&key_file)?;
+            let pool = sqlx::postgres::PgPoolOptions::new()
+                .max_connections(1)
+                .connect(&database_url)
+                .await?;
+            println!(
+                "{}",
+                dentalicord::dev::totp::code(&pool, &keys, &username).await?
+            );
+            pool.close().await;
             Ok(())
         }
         Command::Healthcheck { .. } => unreachable!("handled before logging is initialised"),

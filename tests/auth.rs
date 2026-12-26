@@ -568,6 +568,39 @@ async fn ops_create_admin_and_reset_2fa() {
     db.drop().await;
 }
 
+/// `dev totp` prints codes that work for enrolment and for a login right after it.
+#[cfg(debug_assertions)]
+#[tokio::test]
+async fn dev_totp_code_signs_in() {
+    use dentalicord::dev::totp::code as dev_code;
+    let db = TestDb::migrated().await;
+    let st = state(&db);
+    add_user(&db, "drg.ayu", Role::Admin, PW, false).await;
+    assert!(dev_code(&st.db, &st.keys, "nobody").await.is_err());
+    // No secret before the setup page was opened.
+    assert!(dev_code(&st.db, &st.keys, "drg.ayu").await.is_err());
+
+    let mut c = Client::new(st.clone());
+    c.login("drg.ayu", PW).await;
+    c.get("/account/2fa").await;
+    let first = dev_code(&st.db, &st.keys, "DRG.ayu").await.unwrap();
+    c.post("/account/2fa", &[("code", &first)]).await;
+    assert_eq!(c.get("/").await.status, StatusCode::OK);
+
+    // The first code is used up; the command gives another that works at once.
+    let mut c = Client::new(st.clone());
+    assert!(c.login("drg.ayu", PW).await.redirects_to("/login/2fa"));
+    let second = dev_code(&st.db, &st.keys, "drg.ayu").await.unwrap();
+    assert_ne!(first, second);
+    assert!(
+        c.post("/login/2fa", &[("code", &second)])
+            .await
+            .redirects_to("/")
+    );
+    assert_eq!(c.get("/").await.status, StatusCode::OK);
+    db.drop().await;
+}
+
 fn shown_codes(body: &str) -> Vec<String> {
     body.match_indices("<li><code>")
         .map(|(i, _)| body[i + 10..i + 21].to_owned())
