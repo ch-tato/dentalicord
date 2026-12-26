@@ -1,8 +1,9 @@
 {% if hits.is_empty() %}
-<p class="muted">{% if q.is_empty() %}{{ l.t("pt-search-empty") }}{% else %}{{ l.t("pt-search-none") }}{% endif %}</p>
+<p class="empty">{% if q.is_empty() %}{{ l.t("pt-search-empty") }}{% else %}{{ l.t("pt-search-none") }}{% endif %}</p>
+{% if !q.is_empty() %}<p><a class="button secondary" href="/patients/new">{{ l.t("pt-new-title") }}</a></p>{% endif %}
 {% else %}
 {% if q.is_empty() %}<h2>{{ l.t("pt-search-recent") }}</h2>{% endif %}
-<table>
+<table class="links people">
   <thead>
     <tr>
       <th>{{ l.t("pt-no") }}</th>
@@ -15,9 +16,9 @@
   <tbody>
     {% for h in hits %}
     <tr{% if h.archived %} class="inactive"{% endif %}>
-      <td><a href="/patients/{{ h.id }}">{{ h.patient_no }}</a></td>
+      <td>{{ h.patient_no }}</td>
       <td>
-        <a href="/patients/{{ h.id }}">{{ h.name }}</a>
+        <a class="row-link" href="/patients/{{ h.id }}">{{ h.name }}</a>
         {% if h.needs_completion %}<span class="badge warn">{{ l.t("pt-needs-completion") }}</span>{% endif %}
         {% if h.archived %}<span class="badge">{{ l.t("pt-archived") }}</span>{% endif %}
       </td>

@@ -1,14 +1,16 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t(title_id) }}{% endblock %}
+{% block main_class %}{{ "app" }}{% endblock %}{% block main_id %}{% endblock %}
 {% block content %}
-<header class="page-head">
-  <h1>{{ l.t(title_id) }}{% if editing %} · {{ patient_no }}{% endif %}</h1>
+<header class="bar">
+  <div class="who"><h1>{{ l.t(title_id) }}{% if editing %} · {{ patient_no }}{% endif %}</h1></div>
 </header>
-<section class="card">
+<div class="work form">
+<div class="content" id="content" tabindex="-1">
   {% if !outcome.is_empty() %}<p class="notice" role="alert">{{ outcome }}</p>{% endif %}
   {% if errors.any() %}<div class="error" role="alert" data-error-summary><p>{{ l.t("err-summary") }}</p></div>{% endif %}
   <p class="muted required-legend">{{ l.t("form-required-legend") }}</p>
-  <form method="post" action="{{ action }}" novalidate>
+  <form method="post" action="{{ action }}" id="step-form" data-guard novalidate>
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
 
     {% if !duplicates.is_empty() %}
@@ -28,7 +30,7 @@
     </section>
     {% endif %}
 
-    <fieldset>
+    <fieldset class="card">
       <legend>{{ l.t("pt-section-identity") }}</legend>
       <div class="grid">
         <div>
@@ -48,21 +50,19 @@
           {% let m = self.e("full_name") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
         </div>
         <div>
-          <label for="sex">{{ l.t("pt-sex") }}</label>
-          <select id="sex" name="sex" required>
-            <option value="">{{ l.t("choose") }}</option>
-            <option value="L"{% if f.sex == "L" %} selected{% endif %}>{{ l.t("sex-l") }}</option>
-            <option value="P"{% if f.sex == "P" %} selected{% endif %}>{{ l.t("sex-p") }}</option>
-          </select>
+          <fieldset class="seg wide">
+            <legend>{{ l.t("pt-sex") }}</legend>
+            <label><input type="radio" id="sex" name="sex" value="L" required{% if f.sex == "L" %} checked{% endif %}><span>{{ l.t("sex-l") }}</span></label>
+            <label><input type="radio" name="sex" value="P" required{% if f.sex == "P" %} checked{% endif %}><span>{{ l.t("sex-p") }}</span></label>
+          </fieldset>
           {% let m = self.e("sex") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
         </div>
         <div>
-          <label for="insurance">{{ l.t("pt-insurance") }}</label>
-          <select id="insurance" name="insurance" required>
-            <option value="">{{ l.t("choose") }}</option>
-            <option value="BPJS"{% if f.insurance == "BPJS" %} selected{% endif %}>{{ l.t("insurance-bpjs") }}</option>
-            <option value="UMUM"{% if f.insurance == "UMUM" %} selected{% endif %}>{{ l.t("insurance-umum") }}</option>
-          </select>
+          <fieldset class="seg wide">
+            <legend>{{ l.t("pt-insurance") }}</legend>
+            <label><input type="radio" id="insurance" name="insurance" value="UMUM" required{% if f.insurance == "UMUM" %} checked{% endif %}><span>{{ l.t("insurance-umum") }}</span></label>
+            <label><input type="radio" name="insurance" value="BPJS" required{% if f.insurance == "BPJS" %} checked{% endif %}><span>{{ l.t("insurance-bpjs") }}</span></label>
+          </fieldset>
           {% let m = self.e("insurance") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
         </div>
         <div>
@@ -87,7 +87,7 @@
       </div>
     </fieldset>
 
-    <fieldset>
+    <fieldset class="card">
       <legend>{{ l.t("pt-section-ids") }}</legend>
       <div class="grid">
         <div>
@@ -126,7 +126,7 @@
       </div>
     </fieldset>
 
-    <fieldset>
+    <fieldset class="card">
       <legend>{{ l.t("pt-section-address") }}</legend>
       <div class="grid">
         <div class="wide">
@@ -185,7 +185,7 @@
       </div>
     </fieldset>
 
-    <fieldset>
+    <fieldset class="card">
       <legend>{{ l.t("pt-section-family") }}</legend>
       <div class="grid">
         <div>
@@ -224,7 +224,7 @@
     </fieldset>
 
     {% if editing %}
-    <fieldset>
+    <fieldset class="card">
       <legend>{{ l.t("pt-section-change") }}</legend>
       <label class="check"><input type="radio" name="kind" value="update"{% if kind != "correction" %} checked{% endif %}> {{ l.t("change-update") }}</label>
       <p class="muted">{{ l.t("pt-change-update-help") }}</p>
@@ -241,7 +241,7 @@
       <input type="hidden" name="base_version_id" value="{{ base_version_id }}">
     </fieldset>
     {% else %}
-    <fieldset>
+    <fieldset class="card">
       <legend>{{ l.t("pt-section-privacy") }}</legend>
       <details>
         <summary>{{ l.t("privacy-show") }}</summary>
@@ -252,7 +252,13 @@
     </fieldset>
     {% endif %}
 
-    <button type="submit">{{ l.t("save") }}</button>
   </form>
-</section>
+</div>
+</div>
+<footer class="savebar">
+  <button type="submit" form="step-form" data-save-plain aria-keyshortcuts="Control+S" title="{{ l.t("key-save") }}">{% if editing %}{{ l.t("save") }}{% else %}{{ l.t("pt-new-save") }}{% endif %}</button>
+  <a class="button secondary" href="{{ self.back() }}">{{ l.t("cancel") }}</a>
+  <p class="save-state" role="status"><span class="unsaved" data-unsaved-state hidden>{{ l.t("unsaved-state") }}</span></p>
+</footer>
+{% include "unsaved_dialog.html" %}
 {% endblock %}

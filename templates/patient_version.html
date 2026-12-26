@@ -1,10 +1,13 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("pt-version-no") }} {{ version_no }} · {{ patient_no }}{% endblock %}
+{% block main_class %}{{ "app" }}{% endblock %}{% block main_id %}{% endblock %}
 {% block content %}
-<header class="page-head">
-  <h1><a href="/patients/{{ id }}/versions">{{ patient_no }}</a> · {{ l.t("pt-version-no") }} {{ version_no }}</h1>
-  <p class="muted">{{ l.t(kind_id) }} · {{ at }}</p>
+<header class="bar">
+  <div class="who"><h1><a href="/patients/{{ id }}/versions">{{ patient_no }}</a> · {{ l.t("pt-version-no") }} {{ version_no }}</h1></div>
 </header>
+<div class="work solo">
+<div class="content" id="content" tabindex="-1">
+<p class="lead">{{ l.t(kind_id) }} · {{ at }}</p>
 <section class="card">
   <dl>
     <dt>{{ l.t("pt-full-name") }}</dt><dd>{{ name }}</dd>
@@ -13,4 +16,6 @@
     {% endfor %}
   </dl>
 </section>
+</div>
+</div>
 {% endblock %}

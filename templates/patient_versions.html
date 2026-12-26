@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("pt-versions-title") }} · {{ patient_no }}{% endblock %}
+{% block main_class %}{{ "app" }}{% endblock %}{% block main_id %}{% endblock %}
 {% block content %}
-<header class="page-head">
-  <h1>{{ l.t("pt-versions-title") }} · <a href="/patients/{{ id }}">{{ patient_no }}</a></h1>
+<header class="bar">
+  <div class="who"><h1>{{ l.t("pt-versions-title") }} · <a href="/patients/{{ id }}">{{ patient_no }}</a></h1></div>
 </header>
+<div class="work">
+<div class="content" id="content" tabindex="-1">
 <section class="card">
-  <table>
+  <table class="links">
     <thead>
       <tr>
         <th>{{ l.t("pt-version-no") }}</th>
@@ -19,7 +22,7 @@
     <tbody>
       {% for v in versions %}
       <tr>
-        <td><a href="/patients/{{ id }}/versions/{{ v.id }}">{{ v.version_no }}</a></td>
+        <td><a class="row-link" href="/patients/{{ id }}/versions/{{ v.id }}">{{ v.version_no }}</a></td>
         <td>{{ l.t(v.kind_id) }}{% if v.late %} <span class="badge warn">{{ l.t("pt-late-correction") }}</span>{% endif %}</td>
         <td>{{ v.at }}</td>
         <td>{{ v.by }}</td>
@@ -30,4 +33,6 @@
     </tbody>
   </table>
 </section>
+</div>
+</div>
 {% endblock %}

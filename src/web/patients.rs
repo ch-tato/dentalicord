@@ -20,6 +20,7 @@ use crate::patients::identity::{
 use crate::patients::search;
 use crate::patients::{self as pt, ArchiveOutcome, Edit, EditKind, EditOutcome, ReviewOutcome};
 use crate::settings;
+use crate::visits::VisitStatus;
 
 /// A date on screen, `20-12-2026`: the same form as the printed documents.
 pub fn date_text(d: Date) -> String {
@@ -327,6 +328,11 @@ struct FormPage {
 }
 
 impl FormPage {
+    /// Where "cancel" leads: the patient, or the search when registering.
+    fn back(&self) -> &str {
+        self.action.strip_suffix("/edit").unwrap_or("/patients")
+    }
+
     fn e(&self, field: &str) -> String {
         self.errors.get(field)
     }
@@ -577,6 +583,8 @@ struct PatientPage {
     id: i64,
     patient_no: String,
     name: String,
+    /// Sex, age and insurance, for the patient bar.
+    summary: Vec<String>,
     alert: Alert,
     alert_status: String,
     rows: Vec<(&'static str, String)>,
@@ -602,12 +610,27 @@ struct PatientPage {
     docs: Vec<super::documents::DocRow>,
 }
 
+impl PatientPage {
+    /// The newest visit still open: continuing it is the page's main action.
+    fn draft(&self) -> Option<&VisitLine> {
+        self.visits.iter().find(|v| v.is_draft())
+    }
+}
+
 pub struct VisitLine {
     pub id: i64,
     pub visit_no: i64,
     pub date: String,
     pub status_id: &'static str,
+    /// Primary diagnosis: ICD-10 code and label, both empty without one.
+    pub code: String,
     pub diagnosis: String,
+}
+
+impl VisitLine {
+    pub fn is_draft(&self) -> bool {
+        self.status_id == VisitStatus::Draft.message_id()
+    }
 }
 
 #[derive(Deserialize)]
@@ -675,18 +698,12 @@ pub async fn overview(
                 visit_no: v.visit_no,
                 date: date_text(super::local_date(v.visit_at)),
                 status_id: v.status.message_id(),
-                diagnosis: match (&v.primary_code, ctx.user.locale) {
-                    (None, _) => String::new(),
-                    (Some(c), crate::i18n::Locale::Id) => format!(
-                        "{c} {}",
-                        v.primary_label_id
-                            .or(v.primary_title_en)
-                            .unwrap_or_default()
-                    ),
-                    (Some(c), crate::i18n::Locale::En) => {
-                        format!("{c} {}", v.primary_title_en.unwrap_or_default())
-                    }
-                },
+                diagnosis: match ctx.user.locale {
+                    crate::i18n::Locale::Id => v.primary_label_id.or(v.primary_title_en),
+                    crate::i18n::Locale::En => v.primary_title_en,
+                }
+                .unwrap_or_default(),
+                code: v.primary_code.unwrap_or_default(),
             })
             .collect();
         let list = super::attachments::AttachmentList::load(&mut tx, &ctx, id, None, None).await?;
@@ -727,8 +744,17 @@ pub async fn overview(
         ),
         _ => tr.t("pt-consent-missing"),
     };
+    let summary = [
+        Sex::parse(&v.form.sex).map(|s| tr.t(s.message_id())),
+        parse_iso_date(&v.form.dob).map(|d| age_text(&tr, d, today_wib())),
+        Insurance::parse(&v.form.insurance).map(|i| tr.t(i.message_id())),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
     render(&PatientPage {
         id,
+        summary,
         alert_status: tr.t(alert.message_id()),
         rows: identity_rows(&tr, &v.form, &region),
         l: Layout::for_ctx(&ctx),

@@ -1,82 +1,93 @@
 {% extends "base.html" %}
 {% block title %}{{ patient_no }} · {{ l.t("bill-title") }}{% endblock %}
+{% block main_class %}{{ "app" }}{% endblock %}{% block main_id %}{% endblock %}
 {% block content %}
-<header class="page-head">
-  <h1><a href="/patients/{{ id }}">{{ name }}</a> <span class="muted">{{ patient_no }}</span></h1>
+<header class="bar">
+  <div class="who">
+    <h1>{{ l.t("bill-title") }}</h1>
+    <p><a href="/patients/{{ id }}">{{ name }}</a> · {{ patient_no }}</p>
+  </div>
+  <div class="acts">
+    <a class="button secondary" href="/patients/{{ id }}">{{ l.t("bill-to-patient") }}</a>
+    <details class="pop" data-pop>
+      <summary class="button">{{ l.t("bill-deposit-add") }}</summary>
+      <form method="post" action="/patients/{{ id }}/deposits" class="pop-panel">
+        <input type="hidden" name="csrf" value="{{ l.csrf }}">
+        <p class="muted">{{ l.t("bill-deposit-help") }}</p>
+        <label for="amount">{{ l.t("pay-amount") }}</label><input id="amount" data-money name="amount" inputmode="numeric" required>
+        <fieldset class="seg wide">
+          <legend>{{ l.t("pay-method") }}</legend>
+          {% for (code, label) in methods %}<label><input type="radio" name="method" value="{{ code }}" required><span>{{ l.t(label) }}</span></label>{% endfor %}
+        </fieldset>
+        <label for="paid_on">{{ l.t("pay-date") }}</label><input id="paid_on" name="paid_on" type="date">
+        <label for="reference">{{ l.t("pay-reference") }}</label><input id="reference" name="reference" maxlength="100">
+        <button type="submit">{{ l.t("bill-deposit-add") }}</button>
+      </form>
+    </details>
+  </div>
 </header>
-<section class="card">
-  <h2>{{ l.t("bill-title") }}</h2>
-  {% if !msg.is_empty() %}<p class="ok" role="status">{{ msg }}</p>{% endif %}
-  {% if let Some(m) = error %}<p class="error" role="alert">{{ m }}</p>{% endif %}
-  <dl class="totals">
-    <dt>{{ l.t("inv-deposit-balance") }}</dt><dd><strong>{{ deposit }}</strong></dd>
-    <dt>{{ l.t("bill-outstanding") }}</dt><dd><strong>{{ outstanding }}</strong></dd>
-  </dl>
-</section>
-<section class="card">
-  <h2>{{ l.t("bill-invoices") }}</h2>
-  {% if invoices.is_empty() %}
-  <p class="muted">{{ l.t("inv-none") }}</p>
-  {% else %}
-  <table>
-    <thead><tr><th>{{ l.t("inv-number") }}</th><th>{{ l.t("visit-status") }}</th><th>{{ l.t("inv-total") }}</th><th>{{ l.t("inv-due") }}</th></tr></thead>
-    <tbody>
-      {% for i in invoices %}
-      <tr>
-        <td>{% if let Some(v) = i.visit_id %}<a href="/visits/{{ v }}/fee">{% if i.number.is_empty() %}{{ l.t("inv-status-draft") }}{% else %}{{ i.number }}{% endif %}</a>{% else %}{{ i.number }}{% endif %}</td>
-        <td><span class="badge">{{ l.t(i.status_id) }}</span></td>
-        <td class="money">{{ i.total }}</td>
-        <td class="money">{{ i.due }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% endif %}
-</section>
-<section class="card">
-  <h2>{{ l.t("pay-title") }}</h2>
-  {% if payments.is_empty() %}
-  <p class="muted">{{ l.t("pay-none") }}</p>
-  {% else %}
-  <table>
-    <thead><tr><th>{{ l.t("pay-date") }}</th><th>{{ l.t("pay-method") }}</th><th>{{ l.t("pay-amount") }}</th><th>{{ l.t("bill-unallocated") }}</th><th>{{ l.t("pay-reference") }}</th><th><span class="visually-hidden">{{ l.t("users-actions") }}</span></th></tr></thead>
-    <tbody>
-      {% for p in payments %}
-      <tr{% if p.void %} class="inactive"{% endif %}>
-        <td>{{ p.date }}</td>
-        <td>{{ l.t(p.method_id) }}{% if p.is_deposit %} · {{ l.t("bill-deposit") }}{% endif %} · {{ p.received_by }}</td>
-        <td class="money">{{ p.amount }}</td>
-        <td class="money">{{ p.unallocated }}</td>
-        <td>{{ p.reference }}{% if p.void %} · {{ l.t("inv-status-void") }}: {{ p.void_reason }}{% endif %}</td>
-        <td class="actions void-cell">
-          {% if !p.void %}
-          <form method="post" action="/payments/{{ p.id }}/void" class="row">
-            <input type="hidden" name="csrf" value="{{ l.csrf }}">
-            <label class="visually-hidden" for="pr{{ p.id }}">{{ l.t("bill-void-reason") }}</label>
-            <input id="pr{{ p.id }}" name="reason" maxlength="500" placeholder="{{ l.t("bill-void-reason") }}">
-            <button type="submit" class="danger">{{ l.t("pay-void") }}</button>
-          </form>
-          {% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% endif %}
-</section>
-<section class="card">
-  <h2>{{ l.t("bill-deposit-add") }}</h2>
-  <p class="muted">{{ l.t("bill-deposit-help") }}</p>
-  <form method="post" action="/patients/{{ id }}/deposits">
-    <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <div class="grid">
-      <div><label for="amount">{{ l.t("pay-amount") }}</label><input id="amount" data-money name="amount" inputmode="numeric"></div>
-      <div><label for="method">{{ l.t("pay-method") }}</label>
-        <select id="method" name="method">{% for (code, label) in methods %}<option value="{{ code }}">{{ l.t(label) }}</option>{% endfor %}</select></div>
-      <div><label for="paid_on">{{ l.t("pay-date") }}</label><input id="paid_on" name="paid_on" type="date"></div>
-      <div><label for="reference">{{ l.t("pay-reference") }}</label><input id="reference" name="reference" maxlength="100"></div>
-    </div>
-    <button type="submit">{{ l.t("bill-deposit-add") }}</button>
-  </form>
-</section>
+<div class="work">
+  <div class="content" id="content" tabindex="-1">
+    {% if !msg.is_empty() %}<p class="ok" role="status">{{ msg }}</p>{% endif %}
+    {% if let Some(m) = error %}<p class="error" role="alert">{{ m }}</p>{% endif %}
+    <dl class="figures">
+      <div><dt>{{ l.t("bill-outstanding") }}</dt><dd>{{ outstanding }}</dd></div>
+      <div><dt>{{ l.t("inv-deposit-balance") }}</dt><dd>{{ deposit }}</dd></div>
+    </dl>
+    <section class="card">
+      <h2>{{ l.t("bill-invoices") }}</h2>
+      {% if invoices.is_empty() %}
+      <p class="muted">{{ l.t("inv-none") }}</p>
+      {% else %}
+      <table class="links">
+        <thead><tr><th>{{ l.t("inv-number") }}</th><th>{{ l.t("visit-status") }}</th><th class="num">{{ l.t("inv-total") }}</th><th class="num">{{ l.t("inv-due") }}</th></tr></thead>
+        <tbody>
+          {% for i in invoices %}
+          <tr>
+            <td>{% if let Some(v) = i.visit_id %}<a class="row-link" href="/visits/{{ v }}/fee">{% if i.number.is_empty() %}{{ l.t("inv-status-draft") }}{% else %}{{ i.number }}{% endif %}</a>{% else %}{{ i.number }}{% endif %}</td>
+            <td><span class="badge {{ i.status_id }}">{{ l.t(i.status_id) }}</span></td>
+            <td class="money num" data-label="{{ l.t("inv-total") }}">{{ i.total }}</td>
+            <td class="money num" data-label="{{ l.t("inv-due") }}">{{ i.due }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </section>
+    <section class="card">
+      <h2>{{ l.t("pay-title") }}</h2>
+      {% if payments.is_empty() %}
+      <p class="muted">{{ l.t("pay-none") }}</p>
+      {% else %}
+      <table>
+        <thead><tr><th>{{ l.t("pay-date") }}</th><th>{{ l.t("pay-method") }}</th><th>{{ l.t("pay-reference") }}</th><th class="num">{{ l.t("pay-amount") }}</th><th class="num">{{ l.t("bill-unallocated") }}</th><th><span class="visually-hidden">{{ l.t("users-actions") }}</span></th></tr></thead>
+        <tbody>
+          {% for p in payments %}
+          <tr{% if p.void %} class="inactive"{% endif %}>
+            <td>{{ p.date }}</td>
+            <td>{{ l.t(p.method_id) }}{% if p.is_deposit %} · {{ l.t("bill-deposit") }}{% endif %} · {{ p.received_by }}</td>
+            <td>{{ p.reference }}{% if p.void %} · {{ l.t("inv-status-void") }}: {{ p.void_reason }}{% endif %}</td>
+            <td class="money num" data-label="{{ l.t("pay-amount") }}">{{ p.amount }}</td>
+            <td class="money num" data-label="{{ l.t("bill-unallocated") }}">{{ p.unallocated }}</td>
+            <td class="actions">
+              {% if !p.void %}
+              <details>
+                <summary class="danger">{{ l.t("pay-void-allocation") }}</summary>
+                <form method="post" action="/payments/{{ p.id }}/void">
+                  <input type="hidden" name="csrf" value="{{ l.csrf }}">
+                  <label for="pr{{ p.id }}">{{ l.t("bill-void-reason") }}</label>
+                  <input id="pr{{ p.id }}" name="reason" maxlength="500" required>
+                  <button type="submit" class="danger">{{ l.t("pay-void") }}</button>
+                </form>
+              </details>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </section>
+  </div>
+</div>
 {% endblock %}
