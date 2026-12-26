@@ -147,6 +147,13 @@ async fn queue_numbers_restart_daily_and_skipped_can_return() {
     let page = c.get("/queue").await.body;
     assert!(page.contains(&people[2].full_name));
     assert!(page.contains("Datang langsung"));
+    assert_eq!(page.matches(r#" class="main""#).count(), 1);
+    assert!(page.contains(r#"value="call" class="main""#));
+    // Home shows the queue without a timer, which would keep the login alive for ever;
+    // every page knows the idle limit for the warning.
+    let home = c.get("/").await.body;
+    assert!(home.contains(r#"hx-get="/queue/table" hx-trigger="load, focus from:window""#));
+    assert!(home.contains(r#"data-idle="900""#) && home.contains(r#"id="idle""#));
     let id: i64 = sqlx::query_scalar("SELECT id FROM queue_entry WHERE queue_date = $1")
         .bind(today_wib())
         .fetch_one(&db.owner)
@@ -157,7 +164,11 @@ async fn queue_numbers_restart_daily_and_skipped_can_return() {
             .await
             .redirects_to("/queue")
     );
-    assert!(c.get("/queue/table").await.body.contains("Dipanggil"));
+    // One main button in the whole list, on the patient who is next (D-100); cancelling
+    // sits behind "more". For the Assistant a called patient has no main button.
+    let table = c.get("/queue/table").await.body;
+    assert!(table.contains("Dipanggil") && !table.contains(r#" class="main""#));
+    assert!(table.contains(r#"value="cancel" class="menu-item danger""#));
     assert_eq!(
         c.post(&format!("/queue/{id}"), &[("action", "start")])
             .await

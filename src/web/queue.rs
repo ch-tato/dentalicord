@@ -26,6 +26,20 @@ pub struct Row {
     pub actions: Vec<(&'static str, &'static str)>,
     /// Admin: the visit opened from this entry.
     pub visit_id: Option<i64>,
+    /// The one row whose main button is solid: the next thing to do in the queue.
+    pub next: bool,
+}
+
+/// Which entry comes next: a called patient to start (Admin), then the visit in progress
+/// (Admin), then the next patient to call.
+fn next_entry(entries: &[queue::Entry], is_admin: bool) -> Option<i64> {
+    let first = |s: queue::Status| entries.iter().find(|e| e.status == s).map(|e| e.id);
+    let treated = if is_admin {
+        first(queue::Status::Called).or_else(|| first(queue::Status::InTreatment))
+    } else {
+        None
+    };
+    treated.or_else(|| first(queue::Status::Waiting))
 }
 
 #[derive(Template)]
@@ -63,10 +77,12 @@ async fn rows(state: &AppState, ctx: &Ctx) -> anyhow::Result<Vec<Row>> {
     } else {
         vec![]
     };
+    let next = next_entry(&entries, is_admin);
     Ok(entries
         .into_iter()
         .map(|e| Row {
             id: e.id,
+            next: next == Some(e.id),
             queue_no: e.queue_no,
             patient_id: e.patient_id,
             patient_no: e.patient_no,
@@ -198,5 +214,28 @@ pub async fn act(
         ActOutcome::WrongStatus => Ok(see_other(&headers, "/queue?msg=status")),
         ActOutcome::Forbidden => Ok(error_page_tr(StatusCode::FORBIDDEN, ctx.tr())),
         ActOutcome::NotFound => Ok(error_page_tr(StatusCode::NOT_FOUND, ctx.tr())),
+    }
+}
+
+impl Row {
+    /// The action shown as a button: open the visit in progress, else the first action
+    /// that moves the entry on.
+    pub fn main_action(&self) -> Option<&(&'static str, &'static str)> {
+        if self.visit_id.is_some() && self.status_css == "in-treatment" {
+            return None;
+        }
+        self.actions
+            .iter()
+            .find(|(code, _)| matches!(*code, "call" | "start"))
+    }
+
+    /// The rest, behind the "more" button.
+    pub fn other_actions(&self) -> Vec<(&'static str, &'static str)> {
+        let main = self.main_action().map(|a| a.0);
+        self.actions
+            .iter()
+            .filter(|a| Some(a.0) != main)
+            .copied()
+            .collect()
     }
 }

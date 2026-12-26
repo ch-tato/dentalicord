@@ -1,7 +1,8 @@
+{% import "icons.html" as ic %}
 {% if rows.is_empty() %}
-<p class="muted">{{ l.t("queue-empty") }}</p>
+<p class="empty">{{ l.t("queue-empty") }}</p>
 {% else %}
-<table>
+<table class="queue">
   <thead>
     <tr>
       <th>{{ l.t("queue-no") }}</th>
@@ -14,20 +15,30 @@
   </thead>
   <tbody>
     {% for r in rows %}
-    <tr class="q-{{ r.status_css }}">
+    <tr class="q-{{ r.status_css }}{% if r.next %} q-next{% endif %}">
       <td class="qno">{{ r.queue_no }}</td>
-      <td><a href="/patients/{{ r.patient_id }}">{{ r.name }}</a> <span class="muted">{{ r.patient_no }}</span></td>
-      <td>{{ l.t(r.channel_id) }}</td>
-      <td>{{ l.t(r.insurance_id) }}</td>
-      <td><span class="badge status-{{ r.status_css }}">{{ l.t(r.status_id) }}</span></td>
+      <td class="qname"><a href="/patients/{{ r.patient_id }}">{{ r.name }}</a> <span class="muted">{{ r.patient_no }}</span></td>
+      <td class="qhow">{{ l.t(r.channel_id) }}</td>
+      <td class="qins">{{ l.t(r.insurance_id) }}</td>
+      <td class="qstatus"><span class="badge status-{{ r.status_css }}">{{ l.t(r.status_id) }}</span></td>
       <td class="actions">
-        {% if let Some(vid) = r.visit_id %}<a class="button" href="/visits/{{ vid }}">{{ l.t("visit-open") }}</a>{% endif %}
-        {% for (code, label) in r.actions %}
+        {% if let Some((code, label)) = r.main_action() %}
         <form method="post" action="/queue/{{ r.id }}" class="inline">
           <input type="hidden" name="csrf" value="{{ l.csrf }}">
-          <button type="submit" name="action" value="{{ code }}"{% if *code == "cancel" %} class="danger"{% else if *code == "skip" %} class="secondary"{% endif %}>{{ l.t(label) }}</button>
+          <button type="submit" name="action" value="{{ code }}"{% if r.next %} class="main"{% endif %}>{{ l.t(label) }}</button>
         </form>
-        {% endfor %}
+        {% else if let Some(vid) = r.visit_id %}<a class="button{% if r.next %} main{% endif %}" href="/visits/{{ vid }}">{{ l.t("visit-open") }}</a>{% endif %}
+        {% if !r.other_actions().is_empty() %}
+        <details class="pop" data-pop>
+          <summary class="icon-button" aria-label="{{ l.t1("queue-more", "name", r.name.as_str()) }}" title="{{ l.t("queue-more-short") }}">{% call ic::icon("more") %}{% endcall %}</summary>
+          <form method="post" action="/queue/{{ r.id }}" class="pop-panel pop-menu">
+            <input type="hidden" name="csrf" value="{{ l.csrf }}">
+            {% for (code, label) in r.other_actions() %}
+            <button type="submit" name="action" value="{{ code }}" class="menu-item{% if code == "cancel" %} danger{% endif %}">{{ l.t(label) }}</button>
+            {% endfor %}
+          </form>
+        </details>
+        {% endif %}
       </td>
     </tr>
     {% endfor %}
