@@ -1,0 +1,10 @@
+{# The settings pages, one click apart. `here` is the current page's path. #}
+{% macro tabs(l, here) %}
+<nav class="tabs" aria-label="{{ l.t("settings-title") }}">
+  <a href="/settings"{% if here == "/settings" %} aria-current="page"{% endif %}>{{ l.t("settings-general") }}</a>
+  <a href="/settings/catalogue"{% if here == "/settings/catalogue" %} aria-current="page"{% endif %}>{{ l.t("cat-title") }}</a>
+  <a href="/settings/drugs"{% if here == "/settings/drugs" %} aria-current="page"{% endif %}>{{ l.t("drug-title") }}</a>
+  <a href="/settings/templates"{% if here == "/settings/templates" %} aria-current="page"{% endif %}>{{ l.t("tpl-title") }}</a>
+  <a href="/settings/codes"{% if here == "/settings/codes" %} aria-current="page"{% endif %}>{{ l.t("codes-title") }}</a>
+</nav>
+{% endmacro %}

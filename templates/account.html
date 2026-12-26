@@ -1,9 +1,12 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("account-title") }}{% endblock %}
+{% block main_class %}{{ "app" }}{% endblock %}{% block main_id %}{% endblock %}
 {% block content %}
-<header class="page-head">
-  <h1>{{ l.t("account-title") }}</h1>
+<header class="bar">
+  <div class="who"><h1>{{ l.t("account-title") }}</h1></div>
 </header>
+<div class="work solo">
+<div class="content" id="content" tabindex="-1">
 <section class="card">
   {% if saved %}<p class="ok" role="status">{{ l.t("saved") }}</p>{% endif %}
   {% if let Some(e) = error %}<p class="error" role="alert">{{ e }}</p>{% endif %}
@@ -21,13 +24,13 @@
       <option value="id"{% if locale == "id" %} selected{% endif %}>{{ l.t("locale-id") }}</option>
       <option value="en"{% if locale == "en" %} selected{% endif %}>{{ l.t("locale-en") }}</option>
     </select>
-    <button type="submit">{{ l.t("save") }}</button>
+    <button type="submit" class="secondary">{{ l.t("save") }}</button>
   </form>
 </section>
 
 <section class="card">
   <h2>{{ l.t("account-password") }}</h2>
-  <p><a href="/account/password">{{ l.t("password-change-link") }}</a></p>
+  <p><a class="button secondary" href="/account/password">{{ l.t("password-change-link") }}</a></p>
 </section>
 
 <section class="card" id="security">
@@ -65,7 +68,9 @@
     </form>
   {% else %}
     <p>{{ l.t("account-2fa-off") }}</p>
-    <p><a href="/account/2fa">{{ l.t("account-2fa-enable") }}</a></p>
+    <p><a class="button" href="/account/2fa">{{ l.t("account-2fa-enable") }}</a></p>
   {% endif %}
 </section>
+</div>
+</div>
 {% endblock %}

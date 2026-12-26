@@ -1,36 +1,42 @@
 {% extends "base.html" %}
+{% import "settings_nav.html" as sn %}
 {% block title %}{{ l.t("drug-title") }}{% endblock %}
+{% block main_class %}{{ "app" }}{% endblock %}{% block main_id %}{% endblock %}
 {% block content %}
-<header class="page-head">
-  <h1>{{ l.t("drug-title") }}</h1>
-  <p class="muted">{{ l.t("drug-help") }}</p>
+<header class="bar">
+  <div class="who"><h1>{{ l.t("drug-title") }}</h1></div>
 </header>
+{% call sn::tabs(l, "/settings/drugs") %}{% endcall %}
+<div class="work split">
+<div class="content" id="content" tabindex="-1">
+<p class="lead">{{ l.t("drug-help") }}</p>
 <section class="card">
-  <p><a href="/settings">{{ l.t("settings-title") }}</a></p>
   {% if rows.is_empty() %}
   <p class="muted">{{ l.t("drug-empty") }}</p>
   {% else %}
-  <table>
+  <table class="links">
     <thead><tr><th>{{ l.t("rx-drug") }}</th><th>{{ l.t("rx-strength") }}</th><th>{{ l.t("rx-form") }}</th><th>{{ l.t("rx-signa") }}</th><th>{{ l.t("rx-quantity") }}</th></tr></thead>
     <tbody>
       {% for r in rows %}
       <tr{% if !r.is_active %} class="inactive"{% endif %}>
-        <td><a href="/settings/drugs/{{ r.id }}">{{ r.name }}</a>{% if !r.is_active %} <span class="badge">{{ l.t("set-inactive") }}</span>{% endif %}</td>
+        <td><a class="row-link" href="/settings/drugs/{{ r.id }}">{{ r.name }}</a>{% if !r.is_active %} <span class="badge">{{ l.t("set-inactive") }}</span>{% endif %}</td>
         <td>{{ r.strength }}</td>
         <td>{{ l.t(r.form_id) }}</td>
-        <td>{{ r.signa }}</td>
-        <td>{{ r.quantity }}</td>
+        <td data-label="{{ l.t("rx-signa") }}">{{ r.signa }}</td>
+        <td data-label="{{ l.t("rx-quantity") }}">{{ r.quantity }}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
   {% endif %}
 </section>
-<section class="card">
+</div>
+<aside class="extra">
+<section class="card" id="edit">
   <h2>{% if edit_id.is_some() %}{{ l.t("drug-edit") }}{% else %}{{ l.t("drug-new") }}{% endif %}</h2>
   {% if saved %}<p class="ok" role="status">{{ l.t("saved") }}</p>{% endif %}
   {% if !errors.is_empty() %}<p class="error" role="alert">{{ l.t("err-summary") }}</p>{% endif %}
-  <form method="post" action="/settings/drugs{% if let Some(id) = edit_id %}/{{ id }}{% endif %}" novalidate>
+  <form method="post" action="/settings/drugs{% if let Some(id) = edit_id %}/{{ id }}{% endif %}" novalidate data-guard>
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
     <div class="grid">
       <div class="wide"><label for="name">{{ l.t("rx-drug") }}</label><input id="name" name="name" maxlength="200" value="{{ f.name }}">{% if let Some(m) = self.e("name") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}</div>
@@ -45,8 +51,11 @@
       <div><label for="kfa_code">{{ l.t("drug-kfa") }}</label><input id="kfa_code" name="kfa_code" maxlength="50" value="{{ f.kfa_code }}">{% if let Some(m) = self.e("kfa_code") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}</div>
     </div>
     <label class="check"><input type="checkbox" name="is_active" value="on"{% if f.is_active %} checked{% endif %}> {{ l.t("set-active") }}</label>
-    <button type="submit">{{ l.t("save") }}</button>
+    <button type="submit" data-save-plain>{{ l.t("save") }}</button>
     {% if edit_id.is_some() %}<a class="button secondary" href="/settings/drugs">{{ l.t("drug-new") }}</a>{% endif %}
   </form>
 </section>
+</aside>
+</div>
+{% include "unsaved_dialog.html" %}
 {% endblock %}

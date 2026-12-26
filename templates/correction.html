@@ -1,9 +1,12 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("corr-title") }} · {{ patient_no }}{% endblock %}
+{% block main_class %}{{ "app" }}{% endblock %}{% block main_id %}{% endblock %}
 {% block content %}
-<header class="page-head">
-  <h1>{{ l.t("corr-title") }} · <a href="/patients/{{ patient_id }}">{{ patient_no }}</a></h1>
+<header class="bar">
+  <div class="who"><h1>{{ l.t("corr-title") }} · <a href="/patients/{{ patient_id }}">{{ patient_no }}</a></h1></div>
 </header>
+<div class="work solo">
+<div class="content" id="content" tabindex="-1">
 <section class="card">
   <p>{{ l.t1("corr-requested-by", "who", by) }} · {{ at }}</p>
   <p><strong>{{ l.t("pt-reason") }}:</strong> {{ reason }}</p>
@@ -12,7 +15,7 @@
     <thead><tr><th>{{ l.t("corr-field") }}</th><th>{{ l.t("corr-current") }}</th><th>{{ l.t("corr-proposed") }}</th></tr></thead>
     <tbody>
       {% for (label, old, new) in changes %}
-      <tr><td>{{ l.t(label) }}</td><td>{{ old }}</td><td><strong>{{ new }}</strong></td></tr>
+      <tr><td>{{ l.t(label) }}</td><td data-label="{{ l.t("corr-current") }}">{{ old }}</td><td data-label="{{ l.t("corr-proposed") }}"><strong>{{ new }}</strong></td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -23,4 +26,6 @@
     <button type="submit" name="decision" value="reject" class="danger">{{ l.t("corr-reject") }}</button>
   </form>
 </section>
+</div>
+</div>
 {% endblock %}

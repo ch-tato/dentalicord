@@ -8,7 +8,7 @@
   <form hx-post="/settings/logo" hx-encoding="multipart/form-data" hx-target="#logo-block" hx-swap="outerHTML">
     <label for="logo_file">{{ l.t("logo-file") }}</label>
     <input id="logo_file" name="file" type="file" required accept="image/jpeg,image/png">
-    <button type="submit">{{ l.t("logo-upload") }}</button>
+    <button type="submit" class="secondary">{{ l.t("logo-upload") }}</button>
   </form>
   {% if has_logo %}
   <form hx-post="/settings/logo" hx-encoding="multipart/form-data" hx-target="#logo-block" hx-swap="outerHTML">

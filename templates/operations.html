@@ -1,9 +1,13 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("ops-title") }}{% endblock %}
+{% block main_class %}{{ "app" }}{% endblock %}{% block main_id %}{% endblock %}
 {% block content %}
-<header class="page-head">
-  <h1>{{ l.t("ops-title") }}</h1>
+<header class="bar">
+  <div class="who"><h1>{{ l.t("ops-title") }}</h1></div>
+  <div class="acts"><a class="button secondary" href="/audit">{{ l.t("audit-title") }}</a></div>
 </header>
+<div class="work">
+<div class="content" id="content" tabindex="-1">
 <section class="card">
   {% include "backup_warning.html" %}
   <dl class="grid">
@@ -65,10 +69,11 @@
   <h2>{{ l.t("ops-print") }}</h2>
   <p class="muted">{{ l.t("ops-print-help") }}</p>
   <p class="row">
-    <a class="button" href="/operations/print/access-sop" target="_blank" rel="noopener">{{ l.t("ops-print-access-sop") }}</a>
-    <a class="button" href="/operations/print/backup-sop" target="_blank" rel="noopener">{{ l.t("ops-print-backup-sop") }}</a>
-    <a class="button" href="/operations/print/paper-form" target="_blank" rel="noopener">{{ l.t("ops-print-paper-form") }}</a>
+    <a class="button secondary" href="/operations/print/access-sop" target="_blank" rel="noopener">{{ l.t("ops-print-access-sop") }}</a>
+    <a class="button secondary" href="/operations/print/backup-sop" target="_blank" rel="noopener">{{ l.t("ops-print-backup-sop") }}</a>
+    <a class="button secondary" href="/operations/print/paper-form" target="_blank" rel="noopener">{{ l.t("ops-print-paper-form") }}</a>
   </p>
-  <p><a href="/audit">{{ l.t("audit-title") }}</a></p>
 </section>
+</div>
+</div>
 {% endblock %}

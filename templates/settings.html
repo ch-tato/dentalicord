@@ -1,15 +1,19 @@
 {% extends "base.html" %}
+{% import "settings_nav.html" as sn %}
 {% block title %}{{ l.t("settings-title") }}{% endblock %}
+{% block main_class %}{{ "app" }}{% endblock %}{% block main_id %}{% endblock %}
 {% block content %}
-<header class="page-head">
-  <h1>{{ l.t("settings-title") }}</h1>
+<header class="bar">
+  <div class="who"><h1>{{ l.t("settings-title") }}</h1></div>
 </header>
-<section class="card">
+{% call sn::tabs(l, "/settings") %}{% endcall %}
+<div class="work form">
+<div class="content" id="content" tabindex="-1">
   {% if !msg.is_empty() %}<p class="ok" role="status">{{ msg }}</p>{% endif %}
   {% if errors.any() %}<p class="error" role="alert">{{ l.t("err-summary") }}</p>{% endif %}
-  <form method="post" action="/settings" novalidate>
+  <form method="post" action="/settings" id="step-form" data-guard novalidate>
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <fieldset>
+    <fieldset class="card">
       <legend>{{ l.t("settings-dentist") }}</legend>
       <div class="grid">
         <div class="wide"><label for="dentist_name">{{ l.t("settings-dentist-name") }}</label><input id="dentist_name" name="dentist_name" value="{{ f.dentist_name }}" maxlength="300">{% let m = self.e("dentist_name") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
@@ -18,7 +22,7 @@
         <div><label for="bpjs_facility_code">{{ l.t("settings-bpjs-code") }}</label><input id="bpjs_facility_code" name="bpjs_facility_code" value="{{ f.bpjs_facility_code }}" maxlength="300">{% let m = self.e("bpjs_facility_code") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
       </div>
     </fieldset>
-    <fieldset>
+    <fieldset class="card">
       <legend>{{ l.t("settings-practice") }}</legend>
       <div class="grid">
         <div class="wide"><label for="practice_name">{{ l.t("settings-practice-name") }}</label><input id="practice_name" name="practice_name" value="{{ f.practice_name }}" maxlength="300">{% let m = self.e("practice_name") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
@@ -28,7 +32,7 @@
         <div><label for="email">{{ l.t("settings-email") }}</label><input id="email" name="email" type="email" value="{{ f.email }}" maxlength="300">{% let m = self.e("email") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
       </div>
     </fieldset>
-    <fieldset>
+    <fieldset class="card">
       <legend>{{ l.t("settings-office") }}</legend>
       <p class="muted">{{ l.t("settings-office-help") }}</p>
       <label class="check"><input type="checkbox" name="show_office_block" value="on"{% if f.show_office_block.is_some() %} checked{% endif %}> {{ l.t("settings-show-office") }}</label>
@@ -39,14 +43,14 @@
         <div><label for="office_phone">{{ l.t("settings-office-phone") }}</label><input id="office_phone" name="office_phone" value="{{ f.office_phone }}" maxlength="300">{% let m = self.e("office_phone") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
       </div>
     </fieldset>
-    <fieldset>
+    <fieldset class="card">
       <legend>{{ l.t("settings-numbering") }}</legend>
       <label for="patient_no_next">{{ l.t("settings-next-no") }}</label>
       <input id="patient_no_next" name="patient_no_next" value="{{ f.patient_no_next }}" inputmode="numeric" aria-describedby="next-help">
       <p id="next-help" class="muted">{{ l.t1("settings-next-no-help", "highest", highest.to_string().as_str()) }}</p>
       {% let m = self.e("patient_no_next") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}
     </fieldset>
-    <fieldset>
+    <fieldset class="card">
       <legend>{{ l.t("settings-sop") }}</legend>
       <p class="muted">{{ l.t("settings-sop-help") }}</p>
       <div class="grid">
@@ -54,9 +58,7 @@
         <div class="wide"><label for="key_holders">{{ l.t("settings-key-holders") }}</label><input id="key_holders" name="key_holders" value="{{ f.key_holders }}" maxlength="300" aria-describedby="key-holders-help"><p id="key-holders-help" class="muted">{{ l.t("settings-key-holders-help") }}</p>{% let m = self.e("key_holders") %}{% if !m.is_empty() %}<p class="field-error">{{ m }}</p>{% endif %}</div>
       </div>
     </fieldset>
-    <button type="submit">{{ l.t("save") }}</button>
   </form>
-</section>
 <section class="card">
   <h2>{{ l.t("logo-title") }}</h2>
   {{ logo|safe }}
@@ -75,8 +77,13 @@
     </tbody>
   </table>
   <p class="muted">{{ l.t("ref-help") }}</p>
-  <p><a href="/settings/codes">{{ l.t("codes-title") }}</a></p>
-  <p><a href="/settings/catalogue">{{ l.t("cat-title") }}</a> · <a href="/settings/drugs">{{ l.t("drug-title") }}</a> · <a href="/settings/templates">{{ l.t("tpl-title") }}</a></p>
   <p class="muted">{{ l.t1("privacy-version", "version", privacy_version) }} · <a href="/privacy">{{ l.t("privacy-title") }}</a></p>
 </section>
+</div>
+</div>
+<footer class="savebar">
+  <button type="submit" form="step-form" data-save-plain aria-keyshortcuts="Control+S" title="{{ l.t("key-save") }}">{{ l.t("save") }}</button>
+  <p class="save-state" role="status"><span class="unsaved" data-unsaved-state hidden>{{ l.t("unsaved-state") }}</span></p>
+</footer>
+{% include "unsaved_dialog.html" %}
 {% endblock %}

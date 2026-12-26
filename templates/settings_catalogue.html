@@ -1,18 +1,22 @@
 {% extends "base.html" %}
+{% import "settings_nav.html" as sn %}
 {% block title %}{{ l.t("cat-title") }}{% endblock %}
+{% block main_class %}{{ "app" }}{% endblock %}{% block main_id %}{% endblock %}
 {% block content %}
-<header class="page-head">
-  <h1>{{ l.t("cat-title") }}</h1>
-  <p class="muted">{{ l.t("cat-help") }}</p>
+<header class="bar">
+  <div class="who"><h1>{{ l.t("cat-title") }}</h1></div>
 </header>
+{% call sn::tabs(l, "/settings/catalogue") %}{% endcall %}
+<div class="work split">
+<div class="content" id="content" tabindex="-1">
+<p class="lead">{{ l.t("cat-help") }}</p>
 <section class="card">
-  <p><a href="/settings">{{ l.t("settings-title") }}</a></p>
-  <table>
+  <table class="links">
     <thead><tr><th>{{ l.t("cat-name") }}</th><th>{{ l.t("cat-category") }}</th><th>{{ l.t("cat-code") }}</th><th>{{ l.t("cat-price") }}</th><th>{{ l.t("cat-flags") }}</th></tr></thead>
     <tbody>
       {% for r in rows %}
       <tr{% if !r.is_active %} class="inactive"{% endif %}>
-        <td><a href="/settings/catalogue/{{ r.id }}">{{ r.name }}</a></td>
+        <td><a class="row-link" href="/settings/catalogue/{{ r.id }}">{{ r.name }}</a></td>
         <td>{{ r.category }}</td>
         <td>{{ r.code }}</td>
         <td>{{ r.price }}</td>
@@ -22,11 +26,13 @@
     </tbody>
   </table>
 </section>
-<section class="card">
+</div>
+<aside class="extra">
+<section class="card" id="edit">
   <h2>{% if edit_id.is_some() %}{{ l.t("cat-edit") }}{% else %}{{ l.t("cat-new") }}{% endif %}</h2>
   {% if saved %}<p class="ok" role="status">{{ l.t("saved") }}</p>{% endif %}
   {% if !errors.is_empty() %}<p class="error" role="alert">{{ l.t("err-summary") }}</p>{% endif %}
-  <form method="post" action="/settings/catalogue{% if let Some(id) = edit_id %}/{{ id }}{% endif %}" novalidate>
+  <form method="post" action="/settings/catalogue{% if let Some(id) = edit_id %}/{{ id }}{% endif %}" novalidate data-guard>
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
     <div class="grid">
       <div class="wide"><label for="name">{{ l.t("cat-name") }}</label><input id="name" name="name" maxlength="200" value="{{ f.name }}">{% if let Some(m) = self.e("name") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}</div>
@@ -37,7 +43,7 @@
     <label class="check"><input type="checkbox" name="requires_consent" value="on"{% if f.requires_consent %} checked{% endif %}> {{ l.t("cat-requires-consent") }}</label>
     <label class="check"><input type="checkbox" name="bpjs_covered" value="on"{% if f.bpjs_covered %} checked{% endif %}> {{ l.t("cat-bpjs-covered") }}</label>
     <label class="check"><input type="checkbox" name="is_active" value="on"{% if f.is_active %} checked{% endif %}> {{ l.t("set-active") }}</label>
-    <button type="submit">{{ l.t("save") }}</button>
+    <button type="submit" data-save-plain>{{ l.t("save") }}</button>
     {% if edit_id.is_some() %}<a class="button secondary" href="/settings/catalogue">{{ l.t("cat-new") }}</a>{% endif %}
   </form>
   {% if !history.is_empty() %}
@@ -48,4 +54,7 @@
   </table>
   {% endif %}
 </section>
+</aside>
+</div>
+{% include "unsaved_dialog.html" %}
 {% endblock %}

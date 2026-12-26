@@ -1,10 +1,15 @@
 {% extends "base.html" %}
+{% import "settings_nav.html" as sn %}
 {% block title %}{{ l.t("codes-title") }}{% endblock %}
+{% block main_class %}{{ "app" }}{% endblock %}{% block main_id %}{% endblock %}
 {% block content %}
-<header class="page-head">
-  <h1>{{ l.t("codes-title") }}</h1>
-  <p class="muted">{{ l.t("codes-help") }}</p>
+<header class="bar">
+  <div class="who"><h1>{{ l.t("codes-title") }}</h1></div>
 </header>
+{% call sn::tabs(l, "/settings/codes") %}{% endcall %}
+<div class="work">
+<div class="content" id="content" tabindex="-1">
+<p class="lead">{{ l.t("codes-help") }}</p>
 <section class="card">
   {% if !msg.is_empty() %}<p class="{% if msg_ok %}ok{% else %}error{% endif %}" role="status">{{ msg }}</p>{% endif %}
   <form method="get" action="/settings/codes" class="row">
@@ -19,7 +24,7 @@
       <label for="q">{{ l.t("dx-search") }}</label>
       <input id="q" name="q" type="search" value="{{ q }}">
     </div>
-    <button type="submit">{{ l.t("codes-search") }}</button>
+    <button type="submit" class="secondary">{{ l.t("codes-search") }}</button>
   </form>
   {% if q.is_empty() %}<p class="muted">{{ l.t("dx-shortlist") }}</p>{% endif %}
 </section>
@@ -49,4 +54,6 @@
   </table>
   {% endif %}
 </section>
+</div>
+</div>
 {% endblock %}

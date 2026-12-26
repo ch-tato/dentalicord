@@ -1,10 +1,13 @@
 {% extends "base.html" %}
 {% block title %}{{ patient_no }} · {{ l.t(a.kind_id) }}{% endblock %}
+{% block main_class %}{{ "app" }}{% endblock %}{% block main_id %}{% endblock %}
 {% block content %}
-<header class="page-head">
-  <h1><a href="/patients/{{ patient_id }}">{{ name }}</a> <span class="muted">{{ patient_no }}</span></h1>
-  {% if let Some(vid) = visit_id %}<a href="/visits/{{ vid }}/attachments">{{ l.t("att-back-to-visit") }}</a>{% endif %}
+<header class="bar">
+  <div class="who"><h1><a href="/patients/{{ patient_id }}">{{ name }}</a> <span class="muted">{{ patient_no }}</span></h1></div>
+  <div class="acts">{% if let Some(vid) = visit_id %}<a class="button secondary" href="/visits/{{ vid }}/attachments">{{ l.t("att-back-to-visit") }}</a>{% endif %}</div>
 </header>
+<div class="work">
+<div class="content" id="content" tabindex="-1">
 <section class="card">
   {% if !msg.is_empty() %}<p class="notice" role="status">{{ msg }}</p>{% endif %}
   {% if a.archived %}<p class="notice">{{ l.t1("att-archived-reason", "reason", archive_reason) }}</p>{% endif %}
@@ -30,14 +33,18 @@
     <button type="submit" class="secondary">{{ l.t("att-restore") }}</button>
   </form>
   {% else %}
-  <form method="post" action="/attachments/{{ a.id }}/archive">
+  <details class="reveal">
+  <summary class="danger">{{ l.t("att-archive") }}</summary>
+  <form method="post" action="/attachments/{{ a.id }}/archive" class="short">
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <h2>{{ l.t("att-archive") }}</h2>
     <p class="muted">{{ l.t("att-archive-help") }}</p>
     <label for="reason">{{ l.t("pt-reason") }}</label>
     <input id="reason" name="reason" required maxlength="500">
     <button type="submit" class="danger">{{ l.t("att-archive") }}</button>
   </form>
+  </details>
   {% endif %}
 </section>
+</div>
+</div>
 {% endblock %}

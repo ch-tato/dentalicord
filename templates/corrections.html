@@ -1,16 +1,19 @@
 {% extends "base.html" %}
 {% block title %}{{ l.t("corr-title") }}{% endblock %}
+{% block main_class %}{{ "app" }}{% endblock %}{% block main_id %}{% endblock %}
 {% block content %}
-<header class="page-head">
-  <h1>{{ l.t("corr-title") }}</h1>
-  <p class="muted">{{ l.t("corr-help") }}</p>
+<header class="bar">
+  <div class="who"><h1>{{ l.t("corr-title") }}</h1></div>
 </header>
+<div class="work">
+<div class="content" id="content" tabindex="-1">
+<p class="lead">{{ l.t("corr-help") }}</p>
 <section class="card">
   {% if !msg.is_empty() %}<p class="notice" role="status">{{ msg }}</p>{% endif %}
   {% if rows.is_empty() %}
-  <p class="muted">{{ l.t("corr-none") }}</p>
+  <p class="empty">{{ l.t("corr-none") }}</p>
   {% else %}
-  <table>
+  <table class="links">
     <thead>
       <tr>
         <th>{{ l.t("pt-no") }}</th>
@@ -24,16 +27,18 @@
     <tbody>
       {% for r in rows %}
       <tr>
-        <td><a href="/patients/{{ r.patient_id }}">{{ r.patient_no }}</a></td>
+        <td>{{ r.patient_no }}</td>
         <td>{{ r.full_name }}</td>
-        <td>{% for f in r.fields %}{% if !loop.first %}, {% endif %}{{ l.t(f) }}{% endfor %}</td>
-        <td>{{ r.reason }}</td>
-        <td>{{ r.at }} · {{ r.by }}</td>
-        <td><a href="/corrections/{{ r.id }}">{{ l.t("corr-review") }}</a></td>
+        <td data-label="{{ l.t("corr-fields") }}">{% for f in r.fields %}{% if !loop.first %}, {% endif %}{{ l.t(f) }}{% endfor %}</td>
+        <td data-label="{{ l.t("pt-reason") }}">{{ r.reason }}</td>
+        <td data-label="{{ l.t("corr-requested") }}">{{ r.at }} · {{ r.by }}</td>
+        <td class="actions"><a class="button row-link" href="/corrections/{{ r.id }}">{{ l.t("corr-review") }}</a></td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
   {% endif %}
 </section>
+</div>
+</div>
 {% endblock %}
