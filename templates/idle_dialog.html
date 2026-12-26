@@ -1,0 +1,16 @@
+{# Shown by app.js two minutes before the idle logout, and once it has happened. #}
+<dialog class="ask-dialog" id="idle" aria-labelledby="idle-title" aria-describedby="idle-body">
+  <div data-idle-soon>
+    <h2 id="idle-title">{{ l.t("idle-title") }}</h2>
+    <p id="idle-body">{{ l.t("idle-body") }}</p>
+    <div class="ask-actions"><button type="button" data-idle-stay>{{ l.t("idle-stay") }}</button></div>
+  </div>
+  <div data-idle-over hidden>
+    <h2>{{ l.t("idle-over-title") }}</h2>
+    <p>{{ l.t("idle-over-body") }}</p>
+    <div class="ask-actions">
+      <button type="button" data-idle-look>{{ l.t("idle-over-look") }}</button>
+      <button type="button" class="secondary" data-idle-login>{{ l.t("idle-over-login") }}</button>
+    </div>
+  </div>
+</dialog>

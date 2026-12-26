@@ -79,13 +79,7 @@ pub fn routes() -> Vec<RouteDef> {
         r(M::GET, "/static/htmx-2.0.11.min.js", Public, get(htmx_js)),
         r(
             M::GET,
-            "/static/fonts/source-serif-4-latin.woff2",
-            Public,
-            get(font_serif),
-        ),
-        r(
-            M::GET,
-            "/static/fonts/inter-latin.woff2",
+            "/static/fonts/figtree-latin.woff2",
             Public,
             get(font_sans),
         ),
@@ -725,8 +719,7 @@ static APP_JS: &[u8] = include_bytes!("../../web/static/app.js");
 /// The odontogram component, built from `web/odontogram` (`npm run build`).
 static ODONTOGRAM_JS: &[u8] = include_bytes!("../../web/static/dc-odontogram.js");
 /// Self-hosted OFL fonts (Latin variable WOFF2).
-static FONT_SERIF: &[u8] = include_bytes!("../../web/static/fonts/source-serif-4-latin.woff2");
-static FONT_SANS: &[u8] = include_bytes!("../../web/static/fonts/inter-latin.woff2");
+static FONT_SANS: &[u8] = include_bytes!("../../web/static/fonts/figtree-latin.woff2");
 
 /// Version of the stylesheet and scripts, from their contents. Pages link them as
 /// `/static/app.css?v=…`: a new build gives new URLs, so a browser never keeps an old
@@ -735,7 +728,7 @@ pub fn asset_version() -> &'static str {
     static V: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
         use sha2::{Digest, Sha256};
         let mut h = Sha256::new();
-        for part in [APP_CSS, APP_JS, ODONTOGRAM_JS, FONT_SERIF, FONT_SANS] {
+        for part in [APP_CSS, APP_JS, ODONTOGRAM_JS, FONT_SANS] {
             h.update(part);
         }
         h.finalize()[..6]
@@ -755,10 +748,6 @@ async fn app_css() -> Response {
             .into_bytes()
     });
     static_file("text/css; charset=utf-8", VERSIONED, &BODY)
-}
-
-async fn font_serif() -> Response {
-    static_file("font/woff2", VERSIONED, FONT_SERIF)
 }
 
 async fn font_sans() -> Response {

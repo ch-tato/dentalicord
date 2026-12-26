@@ -6,19 +6,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="htmx-config" content='{"includeIndicatorStyles": false, "responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "422", "swap": true}, {"code": "[45]..", "swap": false, "error": true}]}'>
   <title>{% block title %}{% endblock %} · {{ l.t("app-name") }}</title>
-  <link rel="preload" href="/static/fonts/source-serif-4-latin.woff2?v={{ crate::web::asset_version() }}" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/static/fonts/inter-latin.woff2?v={{ crate::web::asset_version() }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/figtree-latin.woff2?v={{ crate::web::asset_version() }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/app.css?v={{ crate::web::asset_version() }}">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/static/icon.svg?v={{ crate::web::asset_version() }}" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/icon-192.png?v={{ crate::web::asset_version() }}">
-  <meta name="theme-color" content="#FAF9F5" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1F1E1D" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ECF0F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0D1012" media="(prefers-color-scheme: dark)">
   <script src="/static/htmx-2.0.11.min.js" defer></script>
   {# Not deferred: it restores the folded sidebar before the first paint. #}
   <script src="/static/app.js?v={{ crate::web::asset_version() }}"></script>
 </head>
-<body{% if l.full_nav() %} class="with-sidebar"{% endif %}{% if !l.csrf.is_empty() %} hx-headers='{"X-CSRF-Token": "{{ l.csrf }}"}'{% endif %}>
+<body{% if l.full_nav() %} class="with-sidebar" data-idle="{{ crate::auth::SESSION_IDLE.whole_seconds() }}"{% endif %}{% if !l.csrf.is_empty() %} hx-headers='{"X-CSRF-Token": "{{ l.csrf }}"}'{% endif %}>
+<a class="skip-link" href="#content">{{ l.t("skip-to-content") }}</a>
 {% if let Some(nav) = l.nav %}{% if nav.full %}
 <div class="shell">
   <aside class="sidebar" id="sidebar">
@@ -123,12 +123,13 @@
   </div>
 </header>
 {% endif %}
-  <main>
+  <main class="{% block main_class %}{% endblock %}"{% block main_id %} id="content" tabindex="-1"{% endblock %}>
     {% block content %}{% endblock %}
   </main>
 {% if l.full_nav() %}
   </div>
 </div>
+{% include "idle_dialog.html" %}
 {% endif %}
 </body>
 </html>
