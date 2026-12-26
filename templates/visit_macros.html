@@ -1,0 +1,29 @@
+{% import "icons.html" as ic %}
+{# The bottom bar of a visit step: the solid button is always the next thing to do. #}
+{% macro forward(l, s, solid) %}{% if let Some((code, label)) = s.next %}<a class="button{% if !solid %} secondary{% endif %}" href="/visits/{{ s.visit_id }}/{{ code }}">{{ l.t1("visit-next-step", "step", l.t(label).as_str()) }}</a>{% endif %}{% endmacro %}
+
+{% macro save_next(l, s) %}
+{% if let Some((_, label)) = s.next %}<button type="submit" form="step-form" name="next" value="1" aria-keyshortcuts="Control+Enter" title="{{ l.t("key-save-next") }}">{{ l.t1("visit-save-next", "step", l.t(label).as_str()) }}</button>{% endif %}
+<button type="submit" form="step-form" class="secondary" data-save-plain aria-keyshortcuts="Control+S" title="{{ l.t("key-save") }}">{{ l.t("save") }}</button>
+{% endmacro %}
+
+{# A finalized visit: go on reading, and why nothing can be changed. #}
+{% macro locked(l, s) %}
+{% call forward(l, s, true) %}{% endcall %}
+<p class="locked">{% call ic::icon("lock") %}{% endcall %}{{ l.t("visit-read-only") }}</p>
+{% endmacro %}
+
+{# Asked before an action that cannot be undone or that states a fact (form[data-confirm]). #}
+{% macro confirm(l, id, title, body, yes) %}{% call ask(l, id, title, body, yes, false) %}{% endcall %}{% endmacro %}
+
+{# The same for taking something away: a red button. app.js puts the item in the text. #}
+{% macro ask(l, id, title, body, yes, danger) %}
+<dialog class="ask-dialog" id="{{ id }}" aria-labelledby="{{ id }}-title" aria-describedby="{{ id }}-body">
+  <h2 id="{{ id }}-title">{{ title }}</h2>
+  <p id="{{ id }}-body" data-confirm-text>{{ body }}</p>
+  <div class="ask-actions">
+    <button type="button"{% if danger %} class="danger solid"{% endif %} data-confirm-yes>{{ yes }}</button>
+    <button type="button" class="secondary" data-confirm-no>{{ l.t("go-back") }}</button>
+  </div>
+</dialog>
+{% endmacro %}

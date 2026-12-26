@@ -1,13 +1,17 @@
-{% extends "visit_base.html" %}
+{% extends "visit_shell.html" %}
+{% import "visit_macros.html" as vm %}
 {% block step %}
 <section class="card">
-  <h2>{{ l.t("visit-step-fee") }}</h2>
+  <div class="card-head">
+    <h2>{{ l.t("visit-step-fee") }}</h2>
+    {% if let Some(inv) = invoice %}<p><span class="badge{% if inv.is_draft %} visit-draft{% endif %}">{{ l.t(inv.status_id) }}</span>{% if !inv.number.is_empty() %} <strong>{{ inv.number }}</strong>{% endif %}</p>{% endif %}
+  </div>
   {% if let Some(m) = error %}<p class="error" role="alert">{{ m }}</p>{% endif %}
+  {% if self.consent_first() %}<p class="notice">{{ l.t("inv-consent-first") }}</p>{% endif %}
   <p class="muted">{{ l.t("inv-deposit-balance") }}: <strong>{{ deposit }}</strong> · <a href="/patients/{{ s.patient_id }}/billing">{{ l.t("bill-title") }}</a></p>
   {% if let Some(inv) = invoice %}
-  <p><span class="badge">{{ l.t(inv.status_id) }}</span>{% if !inv.number.is_empty() %} <strong>{{ inv.number }}</strong>{% endif %}</p>
   {% if inv.lines.is_empty() %}<p class="muted">{{ l.t("inv-no-lines") }}</p>{% endif %}
-  <div class="scroll-x">
+  <div class="scroll-wide">
   <table class="invoice">
     <thead><tr><th>{{ l.t("rx-no") }}</th><th>{{ l.t("inv-description") }}</th><th>{{ l.t("proc-quantity") }}</th><th>{{ l.t("inv-unit-price") }}</th><th>{{ l.t("inv-coverage") }}</th><th>{{ l.t("inv-line-total") }}</th><th><span class="visually-hidden">{{ l.t("users-actions") }}</span></th></tr></thead>
     <tbody>
@@ -16,20 +20,20 @@
       <tr>
         <td>{{ line.line_no }}</td>
         <td><label class="visually-hidden" for="d{{ line.id }}">{{ l.t("inv-description") }}</label><input id="d{{ line.id }}" form="line{{ line.id }}" name="description" maxlength="300" value="{{ line.description }}"></td>
-        <td><label class="visually-hidden" for="q{{ line.id }}">{{ l.t("proc-quantity") }}</label><input id="q{{ line.id }}" form="line{{ line.id }}" name="quantity" inputmode="numeric" value="{{ line.quantity }}"></td>
-        <td><label class="visually-hidden" for="p{{ line.id }}">{{ l.t("inv-unit-price") }}</label><input id="p{{ line.id }}" data-money form="line{{ line.id }}" name="unit_price" inputmode="numeric" value="{{ line.unit_price_raw }}"></td>
-        <td><label class="visually-hidden" for="c{{ line.id }}">{{ l.t("inv-coverage") }}</label>
+        <td data-label="{{ l.t("proc-quantity") }}"><label class="visually-hidden" for="q{{ line.id }}">{{ l.t("proc-quantity") }}</label><input id="q{{ line.id }}" form="line{{ line.id }}" name="quantity" inputmode="numeric" value="{{ line.quantity }}"></td>
+        <td data-label="{{ l.t("inv-unit-price") }}"><label class="visually-hidden" for="p{{ line.id }}">{{ l.t("inv-unit-price") }}</label><input id="p{{ line.id }}" data-money form="line{{ line.id }}" name="unit_price" inputmode="numeric" value="{{ line.unit_price_raw }}"></td>
+        <td data-label="{{ l.t("inv-coverage") }}"><label class="visually-hidden" for="c{{ line.id }}">{{ l.t("inv-coverage") }}</label>
           <select id="c{{ line.id }}" form="line{{ line.id }}" name="coverage">
             <option value="self_pay"{% if line.coverage == "self_pay" %} selected{% endif %}>{{ l.t("inv-coverage-self-pay") }}</option>
             <option value="bpjs"{% if line.coverage == "bpjs" %} selected{% endif %}>{{ l.t("inv-coverage-bpjs") }}</option>
           </select></td>
-        <td class="money">{% if line.coverage == "bpjs" %}{{ l.t("inv-bpjs-covered") }}{% else %}{{ line.total }}{% endif %}</td>
+        <td class="money" data-label="{{ l.t("inv-line-total") }}">{% if line.coverage == "bpjs" %}{{ l.t("inv-bpjs-covered") }}{% else %}{{ line.total }}{% endif %}</td>
         <td class="actions">
-          <form id="line{{ line.id }}" method="post" action="/invoices/{{ inv.id }}" class="inline">
+          <form id="line{{ line.id }}" method="post" action="/invoices/{{ inv.id }}" class="inline" data-guard>
             <input type="hidden" name="csrf" value="{{ l.csrf }}">
             <input type="hidden" name="line_id" value="{{ line.id }}">
-            <button type="submit" name="action" value="update_line" class="secondary">{{ l.t("save") }}</button>
-            <button type="submit" name="action" value="remove_line" class="danger">{{ l.t("dx-remove") }}</button>
+            <button type="submit" name="action" value="update_line" class="secondary" data-save-plain>{{ l.t("save") }}</button>
+            <button type="submit" name="action" value="remove_line" class="danger" data-confirm="ask-remove" data-confirm-item="{{ line.description }}">{{ l.t("dx-remove") }}</button>
           </form>
         </td>
       </tr>
@@ -37,10 +41,10 @@
       <tr>
         <td>{{ line.line_no }}</td>
         <td>{{ line.description }}</td>
-        <td>{{ line.quantity }}</td>
-        <td class="money">{{ line.unit_price }}</td>
-        <td>{{ l.t(line.coverage_id) }}</td>
-        <td class="money">{% if line.coverage == "bpjs" %}{{ l.t("inv-bpjs-covered") }}{% else %}{{ line.total }}{% endif %}</td>
+        <td data-label="{{ l.t("proc-quantity") }}">{{ line.quantity }}</td>
+        <td class="money" data-label="{{ l.t("inv-unit-price") }}">{{ line.unit_price }}</td>
+        <td data-label="{{ l.t("inv-coverage") }}">{{ l.t(line.coverage_id) }}</td>
+        <td class="money" data-label="{{ l.t("inv-line-total") }}">{% if line.coverage == "bpjs" %}{{ l.t("inv-bpjs-covered") }}{% else %}{{ line.total }}{% endif %}</td>
         <td></td>
       </tr>
       {% endif %}
@@ -49,10 +53,12 @@
   </table>
   </div>
   <dl class="totals">
+    {% if inv.discount_kind != "none" %}
     <dt>{{ l.t("inv-subtotal") }}</dt><dd>{{ inv.subtotal }}</dd>
     <dt>{{ l.t("inv-discount") }}{% if inv.discount_kind == "percent" %} ({{ inv.discount_value }}%){% endif %}</dt><dd>{{ inv.discount }}</dd>
+    {% endif %}
     <dt>{{ l.t("inv-total") }}</dt><dd><strong>{{ inv.total }}</strong></dd>
-    {% if !inv.is_draft %}
+    {% if !inv.allocations.is_empty() %}
     <dt>{{ l.t("inv-paid") }}</dt><dd>{{ inv.paid }}</dd>
     <dt>{{ l.t("inv-due") }}</dt><dd><strong>{{ inv.due }}</strong></dd>
     {% endif %}
@@ -66,7 +72,7 @@
   <div class="row">
     <form method="post" action="/invoices/{{ inv.id }}/nota" target="_blank">
       <input type="hidden" name="csrf" value="{{ l.csrf }}">
-      <button type="submit">{{ l.t("doc-print-nota") }}</button>
+      <button type="submit" class="secondary">{{ l.t("doc-print-nota") }}</button>
     </form>
     {% if let Some((_, stale)) = nota %}{% if *stale %}
     <form method="post" action="/invoices/{{ inv.id }}/nota" target="_blank">
@@ -80,52 +86,65 @@
   {% endif %}
 
   {% if inv.is_draft %}
-  <form method="post" action="/invoices/{{ inv.id }}" class="inline">
+  <div class="row">
+    <form method="post" action="/invoices/{{ inv.id }}" class="inline">
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
+      <button type="submit" name="action" value="from_procedures" class="secondary">{{ l.t("inv-from-procedures") }}</button>
+    </form>
+  </div>
+  <details class="reveal"{% if inv.lines.is_empty() %} open{% endif %}>
+    <summary>{{ l.t("inv-add-line") }}</summary>
+    <form method="post" action="/invoices/{{ inv.id }}" data-guard>
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
+      <label for="new_description">{{ l.t("inv-description") }}</label><input id="new_description" name="description" maxlength="300">
+      <div class="thirds">
+        <div><label for="new_quantity">{{ l.t("proc-quantity") }}</label><input id="new_quantity" name="quantity" inputmode="numeric" value="1"></div>
+        <div><label for="new_price">{{ l.t("inv-unit-price") }}</label><input id="new_price" data-money name="unit_price" inputmode="numeric"></div>
+        <fieldset class="seg wide">
+          <legend>{{ l.t("inv-coverage") }}</legend>
+          <label><input type="radio" name="coverage" value="self_pay" checked><span>{{ l.t("inv-coverage-self-pay") }}</span></label>
+          <label><input type="radio" name="coverage" value="bpjs"><span>{{ l.t("inv-coverage-bpjs") }}</span></label>
+        </fieldset>
+      </div>
+      <button type="submit" name="action" value="add_line" class="secondary" data-save-plain>{{ l.t("inv-add-line") }}</button>
+    </form>
+  </details>
+  <details class="reveal"{% if inv.discount_kind != "none" || !inv.tips.is_empty() %} open{% endif %}>
+    <summary>{{ l.t("inv-discount-tips") }}</summary>
+    <form method="post" action="/invoices/{{ inv.id }}" data-guard>
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
+      <div class="halves">
+        <fieldset class="seg wide">
+          <legend>{{ l.t("inv-discount") }}</legend>
+          <label><input type="radio" name="discount_kind" value="none"{% if inv.discount_kind == "none" %} checked{% endif %}><span>{{ l.t("inv-discount-none") }}</span></label>
+          <label><input type="radio" name="discount_kind" value="percent"{% if inv.discount_kind == "percent" %} checked{% endif %}><span>{{ l.t("inv-discount-percent") }}</span></label>
+          <label><input type="radio" name="discount_kind" value="amount"{% if inv.discount_kind == "amount" %} checked{% endif %}><span>{{ l.t("inv-discount-amount") }}</span></label>
+        </fieldset>
+        <div>
+          <label for="discount_value">{{ l.t("inv-discount-value") }}</label>
+          <input id="discount_value" name="discount_value" inputmode="decimal" value="{{ inv.discount_value }}">
+        </div>
+        <div>
+          <label for="tips_template">{{ l.t("inv-tips-template") }}</label>
+          <select id="tips_template" name="tips_template" aria-describedby="tips-help">
+            <option value="">{{ l.t("proc-aftercare-none") }}</option>
+            {% for (id, title) in tips %}<option value="{{ id }}">{{ title }}</option>{% endfor %}
+          </select>
+          <p id="tips-help" class="muted">{{ l.t("inv-tips-help") }}</p>
+        </div>
+        <div>
+          <label for="tips">{{ l.t("inv-tips") }}</label>
+          <textarea id="tips" name="tips" rows="2" maxlength="2000">{{ inv.tips }}</textarea>
+        </div>
+      </div>
+      <button type="submit" name="action" value="discount" class="secondary" data-save-plain>{{ l.t("save") }}</button>
+    </form>
+  </details>
+  <form method="post" action="/invoices/{{ inv.id }}" id="issue-form" data-confirm="ask-issue">
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <button type="submit" name="action" value="from_procedures" class="secondary">{{ l.t("inv-from-procedures") }}</button>
+    <input type="hidden" name="action" value="issue">
   </form>
-  <h3>{{ l.t("inv-add-line") }}</h3>
-  <form method="post" action="/invoices/{{ inv.id }}">
-    <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <div class="grid">
-      <div class="wide"><label for="new_description">{{ l.t("inv-description") }}</label><input id="new_description" name="description" maxlength="300"></div>
-      <div><label for="new_quantity">{{ l.t("proc-quantity") }}</label><input id="new_quantity" name="quantity" inputmode="numeric" value="1"></div>
-      <div><label for="new_price">{{ l.t("inv-unit-price") }}</label><input id="new_price" data-money name="unit_price" inputmode="numeric"></div>
-      <div><label for="new_coverage">{{ l.t("inv-coverage") }}</label>
-        <select id="new_coverage" name="coverage">
-          <option value="self_pay">{{ l.t("inv-coverage-self-pay") }}</option>
-          <option value="bpjs">{{ l.t("inv-coverage-bpjs") }}</option>
-        </select></div>
-    </div>
-    <button type="submit" name="action" value="add_line">{{ l.t("inv-add-line") }}</button>
-  </form>
-  <h3>{{ l.t("inv-discount-tips") }}</h3>
-  <form method="post" action="/invoices/{{ inv.id }}">
-    <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <fieldset class="inline-group">
-      <legend>{{ l.t("inv-discount") }}</legend>
-      <label class="check"><input type="radio" name="discount_kind" value="none"{% if inv.discount_kind == "none" %} checked{% endif %}> {{ l.t("inv-discount-none") }}</label>
-      <label class="check"><input type="radio" name="discount_kind" value="percent"{% if inv.discount_kind == "percent" %} checked{% endif %}> {{ l.t("inv-discount-percent") }}</label>
-      <label class="check"><input type="radio" name="discount_kind" value="amount"{% if inv.discount_kind == "amount" %} checked{% endif %}> {{ l.t("inv-discount-amount") }}</label>
-    </fieldset>
-    <label for="discount_value">{{ l.t("inv-discount-value") }}</label>
-    <input id="discount_value" name="discount_value" inputmode="decimal" value="{{ inv.discount_value }}">
-    <label for="tips_template">{{ l.t("inv-tips-template") }}</label>
-    <select id="tips_template" name="tips_template" aria-describedby="tips-help">
-      <option value="">{{ l.t("proc-aftercare-none") }}</option>
-      {% for (id, title) in tips %}<option value="{{ id }}">{{ title }}</option>{% endfor %}
-    </select>
-    <p id="tips-help" class="muted">{{ l.t("inv-tips-help") }}</p>
-    <label for="tips">{{ l.t("inv-tips") }}</label>
-    <textarea id="tips" name="tips" rows="2" maxlength="2000">{{ inv.tips }}</textarea>
-    <button type="submit" name="action" value="discount" class="secondary">{{ l.t("save") }}</button>
-  </form>
-  <h3>{{ l.t("inv-issue") }}</h3>
-  <p class="muted">{{ l.t("inv-issue-help") }}</p>
-  <form method="post" action="/invoices/{{ inv.id }}">
-    <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <button type="submit" name="action" value="issue">{{ l.t("inv-issue") }}</button>
-  </form>
+  {% call vm::confirm(l, "ask-issue", l.t1("inv-issue-ask", "total", inv.total.as_str()), l.t(self.issue_help()), l.t("inv-issue")) %}{% endcall %}
   {% else %}
   <h3>{{ l.t("pay-title") }}</h3>
   {% if inv.allocations.is_empty() %}<p class="muted">{{ l.t("pay-none") }}</p>{% else %}
@@ -139,12 +158,15 @@
         <td class="money">{{ a.amount }}</td>
         <td class="actions void-cell">
           {% if !a.void %}
-          <form method="post" action="/allocations/{{ a.id }}/void" class="row">
-            <input type="hidden" name="csrf" value="{{ l.csrf }}">
-            <label class="visually-hidden" for="ar{{ a.id }}">{{ l.t("bill-void-reason") }}</label>
-            <input id="ar{{ a.id }}" name="reason" maxlength="500" placeholder="{{ l.t("bill-void-reason") }}">
-            <button type="submit" class="danger">{{ l.t("pay-void-allocation") }}</button>
-          </form>
+          <details>
+            <summary class="danger">{{ l.t("pay-void-allocation") }}</summary>
+            <form method="post" action="/allocations/{{ a.id }}/void">
+              <input type="hidden" name="csrf" value="{{ l.csrf }}">
+              <label for="ar{{ a.id }}">{{ l.t("bill-void-reason") }}</label>
+              <input id="ar{{ a.id }}" name="reason" maxlength="500" required>
+              <button type="submit" class="danger">{{ l.t("pay-void-allocation") }}</button>
+            </form>
+          </details>
           {% endif %}
         </td>
       </tr>
@@ -154,34 +176,36 @@
   {% endif %}
   {% if inv.payable %}
   <h3>{{ l.t("pay-record") }}</h3>
-  <form method="post" action="/invoices/{{ inv.id }}">
+  <form method="post" action="/invoices/{{ inv.id }}" id="pay-form">
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <div class="grid">
+    <input type="hidden" name="action" value="pay">
+    {# No method is chosen beforehand: choosing it is the deliberate step. #}
+    <fieldset class="seg wide">
+      <legend>{{ l.t("pay-method") }}</legend>
+      {% for (code, label) in methods %}<label><input type="radio" name="method" value="{{ code }}" required><span>{{ l.t(label) }}</span></label>{% endfor %}
+    </fieldset>
+    <div class="thirds">
       <div><label for="amount">{{ l.t("pay-amount") }}</label><input id="amount" data-money name="amount" inputmode="numeric" value="{{ inv.due_raw }}" aria-describedby="amount-help"><p id="amount-help" class="muted">{{ l.t("pay-amount-help") }}</p></div>
-      <div><label for="method">{{ l.t("pay-method") }}</label>
-        <select id="method" name="method">{% for (code, label) in methods %}<option value="{{ code }}">{{ l.t(label) }}</option>{% endfor %}</select></div>
       <div><label for="paid_on">{{ l.t("pay-date") }}</label><input id="paid_on" name="paid_on" type="date" value="{{ today }}"></div>
       <div><label for="reference">{{ l.t("pay-reference") }}</label><input id="reference" name="reference" maxlength="100"></div>
     </div>
-    <button type="submit" name="action" value="pay">{{ l.t("pay-record") }}</button>
   </form>
   {% endif %}
   {% endif %}
-  <h3>{{ l.t("inv-void") }}</h3>
-  <form method="post" action="/invoices/{{ inv.id }}" class="row">
-    <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <div>
+  <details class="reveal">
+    <summary class="danger">{{ l.t("inv-void") }}</summary>
+    <form method="post" action="/invoices/{{ inv.id }}" class="short">
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
       <label for="void_reason">{{ l.t("bill-void-reason") }}</label>
-      <input id="void_reason" name="reason" maxlength="500">
-    </div>
-    <button type="submit" name="action" value="void" class="danger">{{ l.t("inv-void") }}</button>
-  </form>
-  <p class="muted">{{ l.t("inv-void-help") }}</p>
+      <input id="void_reason" name="reason" maxlength="500" required>
+      <p class="muted">{{ l.t("inv-void-help") }}</p>
+      <button type="submit" name="action" value="void" class="danger">{{ l.t("inv-void") }}</button>
+    </form>
+  </details>
   {% else %}
   <p class="muted">{{ l.t("inv-none") }}</p>
-  <form method="post" action="/visits/{{ s.visit_id }}/invoice">
+  <form method="post" action="/visits/{{ s.visit_id }}/invoice" id="create-form">
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <button type="submit">{{ l.t("inv-create") }}</button>
   </form>
   {% endif %}
   {% if !voided.is_empty() %}
@@ -189,4 +213,24 @@
   <ul>{% for v in voided %}<li>{% if v.number.is_empty() %}{{ l.t("inv-status-draft") }}{% else %}{{ v.number }}{% endif %} · {{ v.reason }}</li>{% endfor %}</ul>
   {% endif %}
 </section>
+{% endblock %}
+{# Create, issue, record the payment, go on: the same button through the whole step. #}
+{% block actions %}
+{% if self.consent_first() %}
+<a class="button" href="/visits/{{ s.visit_id }}/consent">{{ l.t1("fin-open-step", "step", l.t("visit-step-consent").as_str()) }}</a>
+{% endif %}
+{% if let Some(inv) = invoice %}
+{% if inv.is_draft %}
+<button type="submit" form="issue-form"{% if self.consent_first() %} class="secondary"{% endif %}{% if inv.lines.is_empty() %} disabled{% endif %}>{{ l.t("inv-issue") }}</button>
+{% call vm::forward(l, s, false) %}{% endcall %}
+{% else if inv.payable %}
+<button type="submit" form="pay-form">{{ l.t("pay-record") }}</button>
+{% call vm::forward(l, s, false) %}{% endcall %}
+{% else %}
+{% call vm::forward(l, s, true) %}{% endcall %}
+{% endif %}
+{% else %}
+<button type="submit" form="create-form"{% if self.consent_first() %} class="secondary"{% endif %}>{{ l.t("inv-create") }}</button>
+{% call vm::forward(l, s, false) %}{% endcall %}
+{% endif %}
 {% endblock %}

@@ -646,7 +646,6 @@ async fn save_and_next_filled_tabs_and_next_link() {
     assert!(!page.body.contains("step-filled"));
     assert!(page.body.contains(r#"name="next" value="1""#));
     assert!(page.body.contains("Simpan, lanjut ke 3.2.1 Ekstra-oral"));
-    assert!(!page.body.contains("next-step"));
     // The OHI-S box is there for live scoring, hidden until a tooth is scored.
     let page = s.admin.get(&format!("/visits/{visit}/intraoral")).await;
     assert!(page.body.contains(r#"data-ohis data-good="Baik""#));
@@ -699,7 +698,7 @@ async fn save_and_next_filled_tabs_and_next_link() {
 
     // The three saved steps are marked, the others not; list steps link to the next.
     let page = s.admin.get(&format!("/visits/{visit}/diagnoses")).await;
-    let tabs = &page.body[page.body.find(r#"class="steps""#).unwrap()..];
+    let tabs = &page.body[page.body.find(r#"class="rail""#).unwrap()..];
     let tabs = &tabs[..tabs.find("</nav>").unwrap()];
     assert_eq!(tabs.matches("step-filled").count(), 3, "{tabs}");
     for step in ["anamnesis", "extraoral", "intraoral"] {
@@ -713,9 +712,7 @@ async fn save_and_next_filled_tabs_and_next_link() {
         r#"href="/visits/{visit}/consent">Lanjut ke 3.5 Persetujuan tindakan"#
     )));
     assert!(!page.body.contains(r#"name="next" value="1""#));
-    let page = s.admin.get(&format!("/visits/{visit}/finish")).await;
-    assert!(!page.body.contains("next-step"));
-    // The flash message sits under the tabs, where app.js scrolls to.
+    // The flash message is in the bottom bar, always in view.
     let page = s
         .admin
         .get(&format!("/visits/{visit}/intraoral?msg=saved"))
@@ -1330,5 +1327,59 @@ async fn viewing_a_visit_is_audited_with_the_patient() {
     }
     let created: i64 = sqlx::query_scalar("SELECT count(*) FROM audit_log WHERE action = 'create' AND entity_type = 'visit' AND patient_id = $1").bind(p).fetch_one(&s.db.owner).await.unwrap();
     assert_eq!(created, 1);
+    s.db.drop().await;
+}
+
+/// D-100: the patient page offers one main action, continuing the open draft when there
+/// is one; the visit step has its save buttons in the bottom bar and guards unsaved work.
+#[tokio::test]
+async fn patient_page_leads_with_the_draft_and_the_step_guards_unsaved_work() {
+    let mut s = setup().await;
+    let p = s.patients[0];
+    let page = s.admin.get(&format!("/patients/{p}")).await.body;
+    assert!(page.contains(r#"<summary class="button">Mulai kunjungan</summary>"#));
+    assert!(!page.contains("Lanjutkan kunjungan"));
+
+    let visit = start_from_queue(&mut s, p).await;
+    let page = s.admin.get(&format!("/patients/{p}")).await.body;
+    assert!(page.contains(&format!(
+        r#"<a class="button" href="/visits/{visit}">Lanjutkan kunjungan</a>"#
+    )));
+    assert!(page.contains(r#"<summary class="button secondary small">Kunjungan baru</summary>"#));
+    // The Assistant sees the identity and the queue, nothing of the visits (QUE-04).
+    let page = s.asst.get(&format!("/patients/{p}")).await.body;
+    assert!(page.contains(r#"<summary class="button">Masukkan antrean</summary>"#));
+    assert!(!page.contains("/visits") && !page.contains("Lanjutkan kunjungan"));
+
+    let page = s
+        .admin
+        .get(&format!("/visits/{visit}/intraoral"))
+        .await
+        .body;
+    for want in [
+        r#"id="step-form" data-guard"#,
+        r#"<button type="submit" form="step-form" name="next" value="1""#,
+        r#"id="unsaved""#,
+        r#"<input type="radio" name="debris_16b" value="3">"#,
+        r#"<input type="radio" name="calculus_46l" value="" checked>"#,
+    ] {
+        assert!(page.contains(want), "{want}");
+    }
+    // Finalized: no save button, a plain way forward and the reason.
+    let r = s
+        .admin
+        .post(&format!("/visits/{visit}/finalize"), &[])
+        .await;
+    assert!(r.location.unwrap().ends_with("msg=locked"));
+    let page = s
+        .admin
+        .get(&format!("/visits/{visit}/intraoral"))
+        .await
+        .body;
+    assert!(!page.contains(r#"form="step-form""#));
+    assert!(page.contains("Kunjungan ini sudah final dan tidak bisa diubah."));
+    assert!(page.contains("Lanjut ke 3.3 Pemeriksaan penunjang"));
+    let page = s.admin.get(&format!("/patients/{p}")).await.body;
+    assert!(page.contains(r#"<summary class="button">Mulai kunjungan</summary>"#));
     s.db.drop().await;
 }

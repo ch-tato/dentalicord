@@ -48,6 +48,8 @@ pub struct AttachmentList {
     error: Option<&'static str>,
     ok: bool,
     today: String,
+    /// The upload form waits behind a button (patient page); open on the visit step.
+    folded: bool,
 }
 
 impl AttachmentList {
@@ -83,6 +85,7 @@ impl AttachmentList {
             error,
             ok: false,
             today: iso(today_wib()),
+            folded: visit.is_none() && error.is_none(),
         })
     }
 }

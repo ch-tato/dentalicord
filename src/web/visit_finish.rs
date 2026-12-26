@@ -84,6 +84,14 @@ struct ConsentPage {
 }
 
 impl ConsentPage {
+    /// The form was printed and that print is still valid.
+    fn printed(&self) -> bool {
+        self.s
+            .docs
+            .iter()
+            .any(|d| d.type_id == "doc-type-consent" && !d.is_void)
+    }
+
     fn e(&self, field: &str) -> Option<&'static str> {
         self.errors
             .iter()
@@ -354,8 +362,11 @@ struct ProceduresPage {
     results: String,
     error: Option<String>,
     odo: String,
-    /// Picker value to start from: the diagnoses' teeth while no procedure is recorded.
-    teeth: String,
+    /// The add form: as typed after an error, else empty with the diagnoses' teeth while
+    /// no procedure is recorded.
+    f: ProcForm,
+    /// The teeth were filled in from the diagnoses.
+    teeth_from_dx: bool,
 }
 
 pub async fn procedures_page(
@@ -364,9 +375,23 @@ pub async fn procedures_page(
     Path(id): Path<i64>,
     Query(q): Query<MsgQuery>,
 ) -> Result {
+    match procedures_render(&state, &ctx, id, q.msg.as_deref(), None, q.err.as_deref()).await? {
+        Some(p) => render(&p),
+        None => Ok(not_found(&ctx)),
+    }
+}
+
+async fn procedures_render(
+    state: &AppState,
+    ctx: &Ctx,
+    id: i64,
+    msg: Option<&str>,
+    typed: Option<ProcForm>,
+    err: Option<&str>,
+) -> Result<Option<ProceduresPage>> {
     let mut tx = state.db.begin().await?;
-    let Some((head, s)) = shell(&mut tx, &ctx, id, "procedures", q.msg.as_deref()).await? else {
-        return Ok(not_found(&ctx));
+    let Some((head, s)) = shell(&mut tx, ctx, id, "procedures", msg).await? else {
+        return Ok(None);
     };
     let locale = ctx.user.locale;
     let rows: Vec<ProcRow> = procedures::list(&mut tx, head.revision_id)
@@ -415,7 +440,7 @@ pub async fn procedures_page(
         .collect();
     // The first procedure usually treats what was diagnosed: start from those teeth.
     let mut start: Vec<teeth::Pick> = vec![];
-    if rows.is_empty() {
+    if rows.is_empty() && typed.is_none() {
         for d in crate::visits::diagnoses::list(&mut tx, head.revision_id).await? {
             for p in d.teeth {
                 if !start.iter().any(|s| s.tooth == p.tooth) {
@@ -425,23 +450,41 @@ pub async fn procedures_page(
         }
         start.sort_by_key(|p| p.tooth);
     }
-    let found = icd::search(&mut tx, CodeSet::Icd9cm, "", true).await?;
-    let odo = component_data(&mut tx, &ctx, &head, Mode::Pick { surfaces: true }).await?;
-    tx.commit().await?;
-    render(&ProceduresPage {
+    let teeth_from_dx = !start.is_empty();
+    let f = typed.unwrap_or_else(|| ProcForm {
         teeth: teeth::picks_value(&start),
-        l: Layout::for_ctx(&ctx),
+        quantity: "1".into(),
+        ..ProcForm::default()
+    });
+    // A code chosen before an error stays chosen: the list then starts at that code.
+    let code = Some(f.code.trim().to_owned()).filter(|c| !c.is_empty());
+    let search = code.as_deref().unwrap_or("");
+    let found = icd::search(&mut tx, CodeSet::Icd9cm, search, true).await?;
+    let odo = component_data(&mut tx, ctx, &head, Mode::Pick { surfaces: true }).await?;
+    tx.commit().await?;
+    Ok(Some(ProceduresPage {
+        results: render_results(ctx, &found, search, code.as_deref())?,
+        f,
+        teeth_from_dx,
+        l: Layout::for_ctx(ctx),
         s,
         rows,
         items,
         templates,
-        results: render_results(&ctx, &found, "", None)?,
-        error: error_text(&tr, q.err.as_deref()),
+        error: error_text(&tr, err),
         odo,
-    })
+    }))
 }
 
-#[derive(Deserialize)]
+/// The add form again, as typed, with the error (422).
+async fn procedures_again(state: &AppState, ctx: &Ctx, id: i64, f: ProcForm, err: &str) -> Result {
+    match procedures_render(state, ctx, id, None, Some(f), Some(err)).await? {
+        Some(p) => Ok((StatusCode::UNPROCESSABLE_ENTITY, render(&p)?).into_response()),
+        None => Ok(not_found(ctx)),
+    }
+}
+
+#[derive(Deserialize, Default, Clone)]
 pub struct ProcForm {
     #[serde(default)]
     code: String,
@@ -496,11 +539,9 @@ pub async fn procedure_add(
     Form(f): Form<ProcForm>,
 ) -> Result {
     let Ok(picks) = teeth::parse_picks(&f.teeth, true) else {
-        return Ok(see_other(
-            &headers,
-            &err_url(id, "procedures", "visit-error-teeth"),
-        ));
+        return procedures_again(&state, &ctx, id, f, "visit-error-teeth").await;
     };
+    let typed = f.clone();
     let mut tx = state.db.begin().await?;
     let aftercare = template_text(
         &mut tx,
@@ -521,6 +562,10 @@ pub async fn procedure_add(
         return Ok(not_found(&ctx));
     };
     let out = procedures::add(&mut tx, &ctx.user, &ctx.client, &head, &new).await?;
+    if let Outcome::Invalid(e) = out {
+        tx.rollback().await?;
+        return procedures_again(&state, &ctx, id, typed, e).await;
+    }
     if out == Outcome::Done {
         tx.commit().await?;
     }
@@ -636,6 +681,8 @@ struct PrescriptionPage {
     drugs: Vec<DrugOption>,
     forms: Vec<(&'static str, &'static str)>,
     error: Option<String>,
+    /// The add form: as typed after an error, else empty.
+    f: RxForm,
 }
 
 pub async fn prescription_page(
@@ -644,9 +691,23 @@ pub async fn prescription_page(
     Path(id): Path<i64>,
     Query(q): Query<MsgQuery>,
 ) -> Result {
+    match prescription_render(&state, &ctx, id, q.msg.as_deref(), None, q.err.as_deref()).await? {
+        Some(p) => render(&p),
+        None => Ok(not_found(&ctx)),
+    }
+}
+
+async fn prescription_render(
+    state: &AppState,
+    ctx: &Ctx,
+    id: i64,
+    msg: Option<&str>,
+    typed: Option<RxForm>,
+    err: Option<&str>,
+) -> Result<Option<PrescriptionPage>> {
     let mut tx = state.db.begin().await?;
-    let Some((head, s)) = shell(&mut tx, &ctx, id, "prescription", q.msg.as_deref()).await? else {
-        return Ok(not_found(&ctx));
+    let Some((head, s)) = shell(&mut tx, ctx, id, "prescription", msg).await? else {
+        return Ok(None);
     };
     let rx = prescription::load(&mut tx, head.revision_id).await?;
     let allergens: Vec<String> = allergies::active(&mut tx, head.patient_id)
@@ -673,8 +734,9 @@ pub async fn prescription_page(
             allergy: prescription::allergy_hits(&l.drug_name, &allergens).join(", "),
         })
         .collect();
-    render(&PrescriptionPage {
-        l: Layout::for_ctx(&ctx),
+    Ok(Some(PrescriptionPage {
+        f: typed.unwrap_or_default(),
+        l: Layout::for_ctx(ctx),
         s,
         dispensing: rx.dispensing.map_or("", Dispensing::code),
         rows,
@@ -702,11 +764,11 @@ pub async fn prescription_page(
             .iter()
             .map(|f| (f.code(), f.message_id()))
             .collect(),
-        error: error_text(&tr, q.err.as_deref()),
-    })
+        error: error_text(&tr, err),
+    }))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default, Clone)]
 pub struct RxForm {
     #[serde(default)]
     drug_id: String,
@@ -733,6 +795,7 @@ pub async fn prescription_add(
     Path(id): Path<i64>,
     Form(f): Form<RxForm>,
 ) -> Result {
+    let typed = f.clone();
     let new = NewLine {
         drug_id: f.drug_id.trim().parse().ok(),
         drug_name: f.drug_name,
@@ -751,6 +814,13 @@ pub async fn prescription_add(
         return Ok(not_found(&ctx));
     };
     let out = prescription::add_line(&mut tx, &ctx.user, &ctx.client, &head, &new).await?;
+    if let Outcome::Invalid(e) = out {
+        tx.rollback().await?;
+        return match prescription_render(&state, &ctx, id, None, Some(typed), Some(e)).await? {
+            Some(p) => Ok((StatusCode::UNPROCESSABLE_ENTITY, render(&p)?).into_response()),
+            None => Ok(not_found(&ctx)),
+        };
+    }
     if out == Outcome::Done {
         tx.commit().await?;
     }
@@ -815,6 +885,26 @@ pub async fn prescription_act(
 pub struct BlockerRow {
     pub message: &'static str,
     pub detail: String,
+    /// Where it is solved: a step (code, label id); empty for the allergy form in the bar.
+    pub step: &'static str,
+    pub step_label: &'static str,
+}
+
+fn blocker_row(b: &Blocker) -> BlockerRow {
+    let step = match b {
+        Blocker::Consent(p) => super::visits::problem_step(p),
+        Blocker::LateApproval => "finish",
+        Blocker::AllergyNotAsked => "",
+    };
+    BlockerRow {
+        message: b.message_id(),
+        detail: b.detail(),
+        step,
+        step_label: super::visits::STEPS
+            .iter()
+            .find(|(code, _)| *code == step)
+            .map_or("", |(_, label)| *label),
+    }
 }
 
 #[derive(Template)]
@@ -894,13 +984,7 @@ async fn finish_render(
         plan,
         plan_date,
         plan_errors,
-        blockers: blockers
-            .iter()
-            .map(|b| BlockerRow {
-                message: b.message_id(),
-                detail: b.detail(),
-            })
-            .collect(),
+        blockers: blockers.iter().map(blocker_row).collect(),
         late,
         first_saved: local_time_text(first),
         error: error_text(&ctx.tr(), q.err.as_deref()),

@@ -1,14 +1,15 @@
-{% extends "visit_base.html" %}
+{% extends "visit_shell.html" %}
+{% import "visit_macros.html" as vm %}
 {% block step %}
-<section class="card">
-  <h2>{{ l.t("visit-step-anamnesis") }}</h2>
-  <form method="post" action="/visits/{{ s.visit_id }}/anamnesis" novalidate>
-    <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <fieldset{% if !s.editable %} disabled{% endif %}>
+<form method="post" action="/visits/{{ s.visit_id }}/anamnesis" id="step-form" data-guard novalidate>
+  <input type="hidden" name="csrf" value="{{ l.csrf }}">
+  <fieldset class="stack"{% if !s.editable %} disabled{% endif %}>
+    <section class="card">
+      <h2>{{ l.t("visit-step-anamnesis") }}</h2>
       <label for="complaint">{{ l.t("ana-complaint") }}</label>
       <textarea id="complaint" name="complaint" rows="3" maxlength="2000">{{ f.complaint }}</textarea>
       {% if let Some(m) = self.error("complaint") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
-      <div class="grid">
+      <div class="thirds">
         <div>
           <label for="since_when">{{ l.t("ana-since-when") }}</label>
           <input id="since_when" name="since_when" maxlength="200" value="{{ f.since_when }}">
@@ -19,34 +20,37 @@
           <input id="frequency" name="frequency" maxlength="200" value="{{ f.frequency }}">
           {% if let Some(m) = self.error("frequency") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
         </div>
-        <div class="wide">
+        <div>
           <label for="cause">{{ l.t("ana-cause") }}</label>
           <input id="cause" name="cause" maxlength="500" value="{{ f.cause }}">
           {% if let Some(m) = self.error("cause") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
         </div>
       </div>
-      <label for="systemic_disease_history">{{ l.t("ana-systemic") }}</label>
-      <textarea id="systemic_disease_history" name="systemic_disease_history" rows="2" maxlength="2000">{{ f.systemic_disease_history }}</textarea>
-      {% if let Some(m) = self.error("systemic_disease_history") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
-      <fieldset class="inline-group">
-        <legend>{{ l.t("ana-complaint-status") }}</legend>
-        <label class="check"><input type="radio" name="complaint_status" value="new"{% if self.status_is("new") %} checked{% endif %}> {{ l.t("ana-status-new") }}</label>
-        <label class="check"><input type="radio" name="complaint_status" value="old"{% if self.status_is("old") %} checked{% endif %}> {{ l.t("ana-status-old") }}</label>
-      </fieldset>
+      <div class="halves">
+        <div>
+          <label for="systemic_disease_history">{{ l.t("ana-systemic") }}</label>
+          <textarea id="systemic_disease_history" name="systemic_disease_history" rows="2" maxlength="2000">{{ f.systemic_disease_history }}</textarea>
+          {% if let Some(m) = self.error("systemic_disease_history") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+        </div>
+        <fieldset class="seg wide">
+          <legend>{{ l.t("ana-complaint-status") }}</legend>
+          <label><input type="radio" name="complaint_status" value="new"{% if self.status_is("new") %} checked{% endif %}><span>{{ l.t("ana-status-new") }}</span></label>
+          <label><input type="radio" name="complaint_status" value="old"{% if self.status_is("old") %} checked{% endif %}><span>{{ l.t("ana-status-old") }}</span></label>
+        </fieldset>
+      </div>
+      <label class="check allergy-confirm"><input type="checkbox" name="allergy_confirmed"{% if f.allergy_confirmed %} checked{% endif %}{% if s.alert.is_not_asked() %} disabled{% endif %} aria-describedby="allergy-confirm-help"> {{ l.t("ana-allergy-confirmed") }}</label>
+      <p class="muted" id="allergy-confirm-help">{% if s.alert.is_not_asked() %}{{ l.t("ana-allergy-confirm-first") }}{% else %}{{ l.t("ana-allergy-help") }}{% endif %}</p>
+    </section>
+    <section class="card">
       <label for="teeth">{{ l.t("ana-teeth") }}</label>
-      <input id="teeth" name="teeth" value="{{ teeth }}" inputmode="numeric" autocomplete="off" aria-describedby="teeth-help">
+      <input id="teeth" class="short" name="teeth" value="{{ teeth }}" inputmode="numeric" autocomplete="off" aria-describedby="teeth-help">
       <p id="teeth-help" class="muted">{{ l.t("ana-teeth-help") }}</p>
       {% if let Some(m) = self.error("teeth") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
       <dc-odontogram for="teeth" data-src="odo-data"></dc-odontogram>
-      <label class="check allergy-confirm"><input type="checkbox" name="allergy_confirmed"{% if f.allergy_confirmed %} checked{% endif %}{% if s.alert.is_not_asked() %} disabled{% endif %}> {{ l.t("ana-allergy-confirmed") }}</label>
-      <p class="muted">{% if s.alert.is_not_asked() %}{{ l.t("ana-allergy-confirm-first") }}{% else %}{{ l.t("ana-allergy-help") }}{% endif %}</p>
-      <div class="row">
-        <button type="submit">{{ l.t("save") }}</button>
-        {% if let Some((_, label)) = s.next %}<button type="submit" name="next" value="1" class="secondary">{{ l.t1("visit-save-next", "step", l.t(label).as_str()) }}</button>{% endif %}
-      </div>
-    </fieldset>
-  </form>
-</section>
+    </section>
+  </fieldset>
+</form>
 <script type="application/json" id="odo-data">{{ odo|safe }}</script>
 <script type="module" src="/static/dc-odontogram.js?v={{ crate::web::asset_version() }}"></script>
 {% endblock %}
+{% block actions %}{% if s.editable %}{% call vm::save_next(l, s) %}{% endcall %}{% else %}{% call vm::locked(l, s) %}{% endcall %}{% endif %}{% endblock %}

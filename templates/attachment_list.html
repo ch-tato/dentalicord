@@ -18,8 +18,9 @@
   </ul>
   {% endif %}
   {% if editable %}
-  <form hx-post="{{ upload_url }}" hx-encoding="multipart/form-data" hx-target="#attachments" hx-swap="outerHTML" class="upload">
-    <h3>{{ l.t("att-upload") }}</h3>
+  {% if folded %}<details class="reveal"><summary class="button secondary small">{{ l.t("att-upload") }}</summary>{% endif %}
+  <form hx-post="{{ upload_url }}" hx-encoding="multipart/form-data" hx-target="#attachments" hx-swap="outerHTML" class="upload"{% if !folded %} data-guard{% endif %}>
+    {% if !folded %}<h3>{{ l.t("att-upload") }}</h3>{% endif %}
     <div class="grid">
       <div class="wide">
         <label for="att_file">{{ l.t("att-file") }}</label>
@@ -41,8 +42,9 @@
         <input id="att_caption" name="caption" maxlength="500">
       </div>
     </div>
-    <button type="submit">{{ l.t("att-upload") }}</button>
+    <button type="submit" class="secondary" data-save-plain>{{ l.t("att-upload") }}</button>
     <span class="htmx-indicator muted">{{ l.t("att-uploading") }}</span>
   </form>
+  {% if folded %}</details>{% endif %}
   {% endif %}
 </div>

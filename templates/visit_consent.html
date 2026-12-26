@@ -1,4 +1,5 @@
-{% extends "visit_base.html" %}
+{% extends "visit_shell.html" %}
+{% import "visit_macros.html" as vm %}
 {% block step %}
 <section class="card">
   <h2>{{ l.t("visit-step-consent") }}</h2>
@@ -11,27 +12,50 @@
   {% for p in problems %}<p class="error">{{ l.t(p) }}</p>{% endfor %}
   {% if let Some(at) = signed_at %}
   <p class="ok">{{ l.t1("consent-signed-at", "at", at) }}</p>
-  {% if s.editable %}
-  <form method="post" action="/visits/{{ s.visit_id }}/consent/signed" class="inline">
-    <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <button type="submit" name="action" value="unsign" class="danger">{{ l.t("consent-unsign") }}</button>
-  </form>
-  <p class="muted">{{ l.t("consent-unsign-help") }}</p>
-  {% endif %}
   {% endif %}
   {% if saved %}
-  <form method="post" action="/visits/{{ s.visit_id }}/print/consent" target="_blank">
+  <div class="row">
+    <form method="post" action="/visits/{{ s.visit_id }}/print/consent" target="_blank" id="print-consent">
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
+      <button type="submit" class="secondary">{{ l.t("doc-print-consent") }}</button>
+    </form>
+    {% if signed_at.is_some() && s.editable %}
+    <form method="post" action="/visits/{{ s.visit_id }}/consent/signed">
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
+      <button type="submit" name="action" value="unsign" class="danger" data-confirm="ask-unsign">{{ l.t("consent-unsign") }}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if signed_at.is_some() && s.editable %}{% call vm::ask(l, "ask-unsign", l.t("consent-unsign-ask"), l.t("consent-unsign-help"), l.t("consent-unsign"), true) %}{% endcall %}{% endif %}
+  <p class="muted">{{ l.t("doc-reprint-help") }}{% if signed_at.is_some() && s.editable %} {{ l.t("consent-unsign-help") }}{% endif %}</p>
+  {% endif %}
+  {% if s.editable && saved && signed_at.is_none() %}
+  <form method="post" action="/visits/{{ s.visit_id }}/consent/signed" id="sign-form" data-confirm="ask-sign">
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <button type="submit" class="secondary">{{ l.t("doc-print-consent") }}</button>
+    <input type="hidden" name="action" value="sign">
   </form>
-  <p class="muted">{{ l.t("doc-reprint-help") }}</p>
+  {% call vm::confirm(l, "ask-sign", l.t("consent-sign-ask"), l.t("consent-paper-help"), l.t("consent-sign")) %}{% endcall %}
   {% endif %}
 </section>
+{% if saved %}
+<section class="card" id="consent-scan">
+  <h2>{{ l.t("consent-scan") }}</h2>
+  {% if let Some(a) = scan_id %}<p><a href="/attachments/{{ a }}">{{ l.t1("consent-scan-linked", "id", a.to_string().as_str()) }}</a></p>{% else %}<p class="muted">{{ l.t("consent-scan-none") }}</p>{% endif %}
+  {% if s.editable %}
+  <form hx-post="/visits/{{ s.visit_id }}/consent/scan" hx-encoding="multipart/form-data" class="upload">
+    <label for="consent_scan_file">{{ l.t("att-file") }}</label>
+    <input id="consent_scan_file" name="file" type="file" required accept="image/jpeg,image/png,application/pdf" aria-describedby="consent-scan-upload-help">
+    <p id="consent-scan-upload-help" class="muted">{{ l.t("consent-scan-upload-help") }}</p>
+    <button type="submit" class="secondary">{{ l.t("consent-scan-upload") }}</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
 <section class="card">
-  {% if !errors.is_empty() %}<p class="error" role="alert">{{ l.t("err-summary") }}</p>{% endif %}
-  {% if let Some(m) = self.e("signed") %}<p class="error">{{ l.t(m) }}</p>{% endif %}
-  <form method="post" action="/visits/{{ s.visit_id }}/consent" novalidate>
+  <form method="post" action="/visits/{{ s.visit_id }}/consent" id="step-form" data-guard novalidate>
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    {% if !errors.is_empty() %}<p class="error" role="alert">{{ l.t("err-summary") }}</p>{% endif %}
+    {% if let Some(m) = self.e("signed") %}<p class="error">{{ l.t(m) }}</p>{% endif %}
     <fieldset{% if !s.editable || signed_at.is_some() %} disabled{% endif %}>
       <label for="procedure_text">{{ l.t("consent-procedure") }}</label>
       <textarea id="procedure_text" name="procedure_text" rows="2" maxlength="2000">{{ f.procedure_text }}</textarea>
@@ -39,22 +63,22 @@
       <h3>{{ l.t("consent-items") }}</h3>
       <p class="muted">{{ l.t("consent-items-help") }}</p>
       {% if let Some(m) = self.e("items") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
-      {% for i in items %}
-      <div class="grid">
-        <div class="wide">
+      <div class="halves consent-items">
+        {% for i in items %}
+        <div>
           <label for="item_{{ i.code }}">{{ loop.index }}. {{ l.t(i.label) }}</label>
           <textarea id="item_{{ i.code }}" name="item_{{ i.code }}" rows="2" maxlength="1000">{{ i.content }}</textarea>
-          <label class="check"><input type="checkbox" name="given_{{ i.code }}" value="on"{% if i.given %} checked{% endif %}> {{ l.t("consent-given") }}</label>
+          <label class="check"><input type="checkbox" name="given_{{ i.code }}" value="on"{% if i.given %} checked{% endif %}> {{ l.t("consent-given") }}<span class="visually-hidden">: {{ l.t(i.label) }}</span></label>
         </div>
+        {% endfor %}
       </div>
-      {% endfor %}
       <h3>{{ l.t("consent-signer") }}</h3>
       {# Shown by app.js: one click for the usual cases. #}
       <p hidden data-signer-box data-name="{{ patient_signer.0 }}" data-age="{{ patient_signer.1 }}" data-address="{{ patient_signer.2 }}" data-relationship="{{ l.t("consent-signer-self-rel") }}">
         <button type="button" class="secondary" data-signer="self">{{ l.t("consent-signer-self") }}</button>
         <button type="button" class="secondary" data-signer="other">{{ l.t("consent-signer-other") }}</button>
       </p>
-      <div class="grid">
+      <div class="thirds">
         <div>
           <label for="signer_name">{{ l.t("consent-signer-name") }}</label>
           <input id="signer_name" name="signer_name" maxlength="200" value="{{ f.signer_name }}">
@@ -71,12 +95,14 @@
           <p id="rel-help" class="muted">{{ l.t("consent-relationship-help") }}</p>
           {% if let Some(m) = self.e("signer_relationship") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
         </div>
-        <div class="wide">
+      </div>
+      <div class="halves">
+        <div>
           <label for="signer_address">{{ l.t("consent-signer-address") }}</label>
           <input id="signer_address" name="signer_address" maxlength="500" value="{{ f.signer_address }}">
           {% if let Some(m) = self.e("signer_address") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
         </div>
-        <div class="wide">
+        <div>
           <label for="witness_names">{{ l.t("consent-witnesses") }}</label>
           <input id="witness_names" name="witness_names" maxlength="300" value="{{ f.witness_names }}">
           {% if let Some(m) = self.e("witness_names") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
@@ -84,48 +110,48 @@
       </div>
       {% if is_bpjs %}
       <label class="check"><input type="checkbox" name="bpjs_not_covered" value="on"{% if f.bpjs_not_covered %} checked{% endif %}> {{ l.t("consent-bpjs-not-covered") }}</label>
-      <label for="bpjs_not_covered_reason">{{ l.t("consent-bpjs-reason") }}</label>
-      <input id="bpjs_not_covered_reason" name="bpjs_not_covered_reason" maxlength="500" value="{{ f.bpjs_not_covered_reason }}">
-      {% if let Some(m) = self.e("bpjs_not_covered_reason") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+      <div>
+        <label for="bpjs_not_covered_reason">{{ l.t("consent-bpjs-reason") }}</label>
+        <input id="bpjs_not_covered_reason" name="bpjs_not_covered_reason" maxlength="500" value="{{ f.bpjs_not_covered_reason }}">
+        {% if let Some(m) = self.e("bpjs_not_covered_reason") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+      </div>
       {% endif %}
-      <fieldset class="inline-group">
-        <legend>{{ l.t("consent-decision") }}</legend>
-        <label class="check"><input type="radio" name="decision" value="agreed"{% if decision == "agreed" %} checked{% endif %}> {{ l.t("consent-decision-agreed") }}</label>
-        <label class="check"><input type="radio" name="decision" value="refused"{% if decision == "refused" %} checked{% endif %}> {{ l.t("consent-decision-refused") }}</label>
-      </fieldset>
-      <label for="scan_attachment_id">{{ l.t("consent-scan") }}</label>
-      <select id="scan_attachment_id" name="scan_attachment_id" aria-describedby="scan-help">
-        <option value="">{{ l.t("consent-scan-none") }}</option>
-        {% for a in scans %}<option value="{{ a.id }}"{% if a.selected %} selected{% endif %}>{{ a.label }}</option>{% endfor %}
-      </select>
-      <p id="scan-help" class="muted">{{ l.t("consent-scan-help") }}</p>
-      {% if let Some(m) = self.e("scan_attachment_id") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
-      <button type="submit">{{ l.t("save") }}</button>
+      <div class="halves">
+        <fieldset class="seg wide">
+          <legend>{{ l.t("consent-decision") }}</legend>
+          <label><input type="radio" name="decision" value="agreed"{% if decision == "agreed" %} checked{% endif %}><span>{{ l.t("consent-decision-agreed") }}</span></label>
+          <label><input type="radio" name="decision" value="refused"{% if decision == "refused" %} checked{% endif %}><span>{{ l.t("consent-decision-refused") }}</span></label>
+        </fieldset>
+        <div>
+          <label for="scan_attachment_id">{{ l.t("consent-scan") }}</label>
+          <select id="scan_attachment_id" name="scan_attachment_id" aria-describedby="scan-help">
+            <option value="">{{ l.t("consent-scan-none") }}</option>
+            {% for a in scans %}<option value="{{ a.id }}"{% if a.selected %} selected{% endif %}>{{ a.label }}</option>{% endfor %}
+          </select>
+          <p id="scan-help" class="muted">{{ l.t("consent-scan-help") }}</p>
+          {% if let Some(m) = self.e("scan_attachment_id") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+        </div>
+      </div>
     </fieldset>
   </form>
 </section>
-{% if saved %}
-<section class="card" id="consent-scan">
-  <h2>{{ l.t("consent-scan") }}</h2>
-  {% if let Some(a) = scan_id %}<p><a href="/attachments/{{ a }}">{{ l.t1("consent-scan-linked", "id", a.to_string().as_str()) }}</a></p>{% else %}<p class="muted">{{ l.t("consent-scan-none") }}</p>{% endif %}
-  {% if s.editable %}
-  <form hx-post="/visits/{{ s.visit_id }}/consent/scan" hx-encoding="multipart/form-data" class="upload">
-    <label for="consent_scan_file">{{ l.t("att-file") }}</label>
-    <input id="consent_scan_file" name="file" type="file" required accept="image/jpeg,image/png,application/pdf" aria-describedby="consent-scan-upload-help">
-    <p id="consent-scan-upload-help" class="muted">{{ l.t("consent-scan-upload-help") }}</p>
-    <button type="submit">{{ l.t("consent-scan-upload") }}</button>
-  </form>
-  {% endif %}
-</section>
-{% endif %}
-{% if s.editable && saved && signed_at.is_none() %}
-<section class="card">
-  <h2>{{ l.t("consent-paper") }}</h2>
-  <p class="muted">{{ l.t("consent-paper-help") }}</p>
-  <form method="post" action="/visits/{{ s.visit_id }}/consent/signed">
-    <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <button type="submit" name="action" value="sign">{{ l.t("consent-sign") }}</button>
-  </form>
-</section>
-{% endif %}
 {% endblock %}
+{# Save, print, have it signed on paper, mark it signed: one solid button for the current one. #}
+{% block actions %}{% if !s.editable %}{% call vm::locked(l, s) %}{% endcall %}
+{% else if signed_at.is_some() %}{% call vm::forward(l, s, true) %}{% endcall %}
+{% else if !saved && required %}
+<button type="submit" form="step-form" data-save-plain>{{ l.t("consent-save") }}</button>
+{% call vm::forward(l, s, false) %}{% endcall %}
+{% else if !saved %}
+{% call vm::forward(l, s, true) %}{% endcall %}
+<button type="submit" form="step-form" class="secondary" data-save-plain>{{ l.t("consent-save") }}</button>
+{% else %}
+{% if self.printed() %}
+<button type="submit" form="sign-form">{{ l.t("consent-sign") }}</button>
+{% else %}
+<button type="submit" form="print-consent">{{ l.t("doc-print-consent") }}</button>
+<button type="submit" form="sign-form" class="secondary">{{ l.t("consent-sign") }}</button>
+{% endif %}
+<button type="submit" form="step-form" class="secondary" data-save-plain>{{ l.t("save") }}</button>
+{% call vm::forward(l, s, false) %}{% endcall %}
+{% endif %}{% endblock %}

@@ -1,81 +1,118 @@
-{% extends "visit_base.html" %}
+{% extends "visit_shell.html" %}
+{% import "icons.html" as ic %}
+{% import "visit_macros.html" as vm %}
 {% block step %}
+{% if s.editable && !blockers.is_empty() %}
+<section class="card">
+  <h2>{{ l.t("fin-todo") }}</h2>
+  <ul class="todo">
+    {% for b in blockers %}
+    <li>
+      <p>{{ l.t(b.message) }}{% if !b.detail.is_empty() %}: <strong>{{ b.detail }}</strong>{% endif %}</p>
+      {% if b.step.is_empty() %}<button type="button" class="secondary small" data-open-allergy>{{ l.t("allergy-record-now") }}</button>{% else %}<a class="button secondary small" href="/visits/{{ s.visit_id }}/{{ b.step }}">{{ l.t1("fin-open-step", "step", l.t(b.step_label).as_str()) }}</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 <section class="card">
   <h2>{{ l.t("plan-title") }}</h2>
   {% if let Some(m) = error %}<p class="error" role="alert">{{ m }}</p>{% endif %}
-  <form method="post" action="/visits/{{ s.visit_id }}/plan" novalidate>
+  <form method="post" action="/visits/{{ s.visit_id }}/plan" id="step-form" data-guard novalidate>
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
     <fieldset{% if !s.editable %} disabled{% endif %}>
-      <label for="next_visit_plan">{{ l.t("plan-text") }}</label>
-      <textarea id="next_visit_plan" name="next_visit_plan" rows="3" maxlength="2000">{{ plan }}</textarea>
-      {% if let Some(m) = self.e("next_visit_plan") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
-      <label for="next_visit_date">{{ l.t("plan-date") }}</label>
-      <input id="next_visit_date" name="next_visit_date" type="date" value="{{ plan_date }}">
-      {% if let Some(m) = self.e("next_visit_date") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
-      <button type="submit">{{ l.t("save") }}</button>
+      <div class="halves">
+        <div>
+          <label for="next_visit_plan">{{ l.t("plan-text") }}</label>
+          <textarea id="next_visit_plan" name="next_visit_plan" rows="3" maxlength="2000">{{ plan }}</textarea>
+          {% if let Some(m) = self.e("next_visit_plan") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="next_visit_date">{{ l.t("plan-date") }}</label>
+          <input id="next_visit_date" name="next_visit_date" type="date" value="{{ plan_date }}">
+          {% if let Some(m) = self.e("next_visit_date") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+        </div>
+      </div>
     </fieldset>
   </form>
 </section>
+{% if s.editable %}
 <section class="card">
-  {% if s.editable %}
   <h2>{{ l.t("fin-title") }}</h2>
   <p class="muted">{{ l.t("fin-help") }}</p>
-  {% for b in blockers %}
-  <p class="error">{{ l.t(b.message) }}{% if !b.detail.is_empty() %}: {{ b.detail }}{% endif %}</p>
-  {% endfor %}
-  <form method="post" action="/visits/{{ s.visit_id }}/finalize">
+  <form method="post" action="/visits/{{ s.visit_id }}/finalize" id="finalize-form" data-confirm="ask-finalize">
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
     {% if late %}
     <p class="notice">{{ l.t1("fin-late", "first", first_saved) }}</p>
-    <label class="check"><input type="checkbox" name="approve_late" value="on"> {{ l.t("fin-approve-late") }}</label>
+    <label class="check"><input type="checkbox" name="approve_late" value="on" required> {{ l.t("fin-approve-late") }}</label>
     {% endif %}
-    <button type="submit">{{ l.t("fin-finalize") }}</button>
   </form>
-  {% else %}
-  <h2>{{ l.t("amend-title") }}</h2>
-  <p class="muted">{{ l.t("amend-help") }}</p>
-  <form method="post" action="/visits/{{ s.visit_id }}/amend">
-    <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <label for="reason">{{ l.t("amend-reason") }}</label>
-    <textarea id="reason" name="reason" rows="2" maxlength="1000" required></textarea>
-    <button type="submit">{{ l.t("amend-start") }}</button>
-  </form>
-  {% endif %}
   <p><a href="/visits/{{ s.visit_id }}/revisions">{{ l.t("rev-title") }}</a></p>
+  {% call vm::confirm(l, "ask-finalize", l.t("fin-ask"), l.t("fin-help"), l.t("fin-finalize")) %}{% endcall %}
 </section>
+{% else %}
 <section class="card">
   <h2>{{ l.t("doc-type-visit-summary") }}</h2>
-  {% if let Some(r) = summary_revision %}
-  <form method="post" action="/visits/{{ s.visit_id }}/print/summary" target="_blank">
+  <form method="post" action="/visits/{{ s.visit_id }}/print/summary" target="_blank" id="summary-form">
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <input type="hidden" name="revision_id" value="{{ r }}">
-    <button type="submit">{{ l.t("doc-print-summary") }}</button>
+    {% if let Some(r) = summary_revision %}<input type="hidden" name="revision_id" value="{{ r }}">{% endif %}
   </form>
-  {% else %}
-  <p class="muted">{{ l.t("doc-summary-help") }}</p>
-  {% endif %}
+  <p class="muted">{{ l.t("fin-done-help") }}</p>
 </section>
+{% endif %}
 <section class="card">
-  <h2>{{ l.t("sick-section") }}</h2>
-  <p class="muted" id="sick-help">{{ l.t("sick-help") }}</p>
-  <form method="post" action="/visits/{{ s.visit_id }}/sick-leave" target="_blank" aria-describedby="sick-help">
-    <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <fieldset>
-      <legend>{{ l.t("sick-purpose") }}</legend>
-      <label class="check"><input type="radio" name="purpose" value="work" required> {{ l.t("sick-purpose-work") }}</label>
-      <label class="check"><input type="radio" name="purpose" value="school"> {{ l.t("sick-purpose-school") }}</label>
-    </fieldset>
-    <div class="row">
-      <div>
-        <label for="sick_start">{{ l.t("sick-start") }}</label>
-        <input id="sick_start" name="start_date" type="date" value="{{ sick_min }}" min="{{ sick_min }}" max="{{ sick_max }}" required>
+  <details class="reveal">
+    <summary>{{ l.t("sick-section") }}</summary>
+    <p class="muted" id="sick-help">{{ l.t("sick-help") }}</p>
+    <form method="post" action="/visits/{{ s.visit_id }}/sick-leave" target="_blank" aria-describedby="sick-help">
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
+      <div class="thirds">
+        <fieldset class="seg wide">
+          <legend>{{ l.t("sick-purpose") }}</legend>
+          <label><input type="radio" name="purpose" value="work" required><span>{{ l.t("sick-purpose-work") }}</span></label>
+          <label><input type="radio" name="purpose" value="school"><span>{{ l.t("sick-purpose-school") }}</span></label>
+        </fieldset>
+        <div>
+          <label for="sick_start">{{ l.t("sick-start") }}</label>
+          <input id="sick_start" name="start_date" type="date" value="{{ sick_min }}" min="{{ sick_min }}" max="{{ sick_max }}" required>
+        </div>
+        <div>
+          <label for="sick_days">{{ l.t("sick-days") }}</label>
+          <input id="sick_days" class="tiny" name="days" type="number" min="1" max="30" value="1" required>
+        </div>
       </div>
-      <div>
-        <label for="sick_days">{{ l.t("sick-days") }}</label>
-        <input id="sick_days" name="days" type="number" min="1" max="30" value="1" required>
-      </div>
-    </div>
-    <button type="submit">{{ l.t("sick-issue") }}</button>
-  </form>
+      <button type="submit" class="secondary">{{ l.t("sick-issue") }}</button>
+    </form>
+  </details>
 </section>
+{% if !s.editable %}
+<section class="card">
+  <details class="reveal">
+    <summary>{{ l.t("amend-title") }}</summary>
+    <p class="muted">{{ l.t("amend-help") }}</p>
+    <form method="post" action="/visits/{{ s.visit_id }}/amend">
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
+      <label for="reason">{{ l.t("amend-reason") }}</label>
+      <textarea id="reason" name="reason" rows="2" maxlength="1000" required></textarea>
+      <button type="submit" class="secondary">{{ l.t("amend-start") }}</button>
+    </form>
+  </details>
+  <p><a href="/visits/{{ s.visit_id }}/revisions">{{ l.t("rev-title") }}</a></p>
+</section>
+{% endif %}
+{% endblock %}
+{# With something missing the main button leads there instead of into a refusal. #}
+{% block actions %}
+{% if s.editable %}
+{% if let Some(b) = blockers.first() %}
+{% if b.step.is_empty() %}<button type="button" data-open-allergy>{{ l.t("allergy-record-now") }}</button>{% else %}<a class="button" href="/visits/{{ s.visit_id }}/{{ b.step }}">{{ l.t1("fin-open-step", "step", l.t(b.step_label).as_str()) }}</a>{% endif %}
+{% else %}
+<button type="submit" form="finalize-form">{{ l.t("fin-finalize") }}</button>
+{% endif %}
+<button type="submit" form="step-form" class="secondary" data-save-plain>{{ l.t("save") }}</button>
+{% else %}
+{% if summary_revision.is_some() %}<button type="submit" form="summary-form">{{ l.t("doc-print-summary") }}</button>{% endif %}
+<a class="button secondary" href="/queue">{{ l.t("nav-queue") }}</a>
+<p class="locked">{% call ic::icon("lock") %}{% endcall %}{{ l.t("visit-read-only") }}</p>
+{% endif %}
 {% endblock %}

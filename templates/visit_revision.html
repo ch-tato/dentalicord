@@ -1,4 +1,4 @@
-{% extends "visit_base.html" %}
+{% extends "visit_shell.html" %}
 {% block step %}
 <section class="card">
   <h2>{{ l.t1("rev-heading", "no", revision_no.to_string().as_str()) }} <span class="badge">{{ l.t(status_id) }}</span></h2>
@@ -44,3 +44,4 @@
   {% endif %}
 </section>
 {% endblock %}
+{% block actions %}<a class="button secondary" href="/visits/{{ s.visit_id }}/finish">{{ l.t("rev-back") }}</a>{% endblock %}

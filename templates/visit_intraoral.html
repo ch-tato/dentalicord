@@ -1,16 +1,19 @@
-{% extends "visit_base.html" %}
+{% extends "visit_shell.html" %}
+{% import "visit_macros.html" as vm %}
 {% block step %}
 <section class="card">
-  <h2>{{ l.t("odo-chart") }}</h2>
-  <p class="muted">{{ l.t("odo-help") }}</p>
+  <div class="card-head">
+    <h2>{{ l.t("odo-chart") }}</h2>
+    {% if s.editable %}<p class="muted">{{ l.t("odo-help") }}</p>{% endif %}
+  </div>
   <dc-odontogram data-src="odo-data"></dc-odontogram>
 </section>
 <section class="card">
   <h2>{{ l.t("visit-step-intraoral") }}</h2>
-  <form method="post" action="/visits/{{ s.visit_id }}/intraoral">
+  <form method="post" action="/visits/{{ s.visit_id }}/intraoral" id="step-form" data-guard>
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
     <fieldset{% if !s.editable %} disabled{% endif %}>
-      <div class="grid">
+      <div class="four">
         {% for (name, label, value, err) in fields %}
         <div>
           <label for="{{ name }}">{{ l.t(label) }}</label>
@@ -19,56 +22,46 @@
         </div>
         {% endfor %}
       </div>
-      <label for="last_scaling_date">{{ l.t("ino-last-scaling") }}</label>
-      <input id="last_scaling_date" name="last_scaling_date" type="date" value="{{ last_scaling_date }}">
-      {% if scaling_prefilled %}<p class="muted">{{ l.t("ino-last-scaling-prefilled") }}</p>{% endif %}
-      {% if let Some(m) = self.error("last_scaling_date") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
 
-      <h3>{{ l.t("ohis-title") }}</h3>
+      <h3 id="ohis-title">{{ l.t("ohis-title") }}</h3>
       <p class="muted">{{ l.t("ohis-help") }}</p>
-      <div class="scroll-x">
-      <table class="ohis">
-        <thead>
-          <tr><th>{{ l.t("ohis-surface") }}</th>{% for c in columns %}<th>{{ c.name }}</th>{% endfor %}</tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th>{{ l.t("ohis-debris") }}</th>
-            {% for c in columns %}
-            <td><select name="debris_{{ c.stem }}" aria-label="{{ l.t("ohis-debris") }} {{ c.name }}">
-              <option value=""{% if c.debris.is_none() %} selected{% endif %}>{{ l.t("ohis-not-scored") }}</option>
-              {% for (v, sel) in c.debris_opts %}<option value="{{ v }}"{% if *sel %} selected{% endif %}>{{ v }}</option>{% endfor %}
-            </select></td>
-            {% endfor %}
-          </tr>
-          <tr>
-            <th>{{ l.t("ohis-calculus") }}</th>
-            {% for c in columns %}
-            <td><select name="calculus_{{ c.stem }}" aria-label="{{ l.t("ohis-calculus") }} {{ c.name }}">
-              <option value=""{% if c.calculus.is_none() %} selected{% endif %}>{{ l.t("ohis-not-scored") }}</option>
-              {% for (v, sel) in c.calculus_opts %}<option value="{{ v }}"{% if *sel %} selected{% endif %}>{{ v }}</option>{% endfor %}
-            </select></td>
-            {% endfor %}
-          </tr>
-        </tbody>
-      </table>
+      {# One tap per score. With the keyboard: 0-3 scores and moves on, Backspace clears (app.js). #}
+      <div class="ohis-teeth" role="group" aria-labelledby="ohis-title">
+        {% for c in columns %}
+        <div class="ohis-tooth" data-ohis-tooth>
+          <p class="ohis-name">{{ c.name }}</p>
+          <fieldset class="seg">
+            <legend>{{ l.t("ohis-debris") }}<span class="visually-hidden"> {{ c.name }}</span></legend>
+            <label><input type="radio" name="debris_{{ c.stem }}" value=""{% if c.debris.is_none() %} checked{% endif %}><span aria-hidden="true">–</span><span class="visually-hidden">{{ l.t("ohis-not-scored") }}</span></label>
+            {% for (v, sel) in c.debris_opts %}<label><input type="radio" name="debris_{{ c.stem }}" value="{{ v }}"{% if *sel %} checked{% endif %}><span>{{ v }}</span></label>{% endfor %}
+          </fieldset>
+          <fieldset class="seg">
+            <legend>{{ l.t("ohis-calculus") }}<span class="visually-hidden"> {{ c.name }}</span></legend>
+            <label><input type="radio" name="calculus_{{ c.stem }}" value=""{% if c.calculus.is_none() %} checked{% endif %}><span aria-hidden="true">–</span><span class="visually-hidden">{{ l.t("ohis-not-scored") }}</span></label>
+            {% for (v, sel) in c.calculus_opts %}<label><input type="radio" name="calculus_{{ c.stem }}" value="{{ v }}"{% if *sel %} checked{% endif %}><span>{{ v }}</span></label>{% endfor %}
+          </fieldset>
+        </div>
+        {% endfor %}
       </div>
-      {% if let Some(m) = self.error("ohis") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
+      {% if let Some(m) = self.error("ohis") %}<p class="field-error" role="alert" data-ohis-server>{{ l.t(m) }}</p>{% endif %}
       {# Filled again by app.js while scoring; the server value is shown until then. #}
       {% let r = result.clone().unwrap_or_default() %}
       <div data-ohis data-good="{{ l.t("ohis-good") }}" data-fair="{{ l.t("ohis-fair") }}" data-poor="{{ l.t("ohis-poor") }}" aria-live="polite">
       <dl class="ohis-result"{% if result.is_none() %} hidden{% endif %}>
-        <dt>{{ l.t("ohis-di") }}</dt><dd data-out="di">{{ r.0 }}</dd>
-        <dt>{{ l.t("ohis-ci") }}</dt><dd data-out="ci">{{ r.1 }}</dd>
-        <dt>{{ l.t("ohis-total") }}</dt><dd data-out="total">{{ r.2 }}</dd>
-        <dt>{{ l.t("ohis-category") }}</dt><dd data-out="cat">{% if !r.3.is_empty() %}{{ l.t(r.3) }}{% endif %}</dd>
-        <dt>{{ l.t("ohis-n") }}</dt><dd data-out="n">{{ r.4 }}</dd>
+        <div><dt>{{ l.t("ohis-di") }}</dt><dd data-out="di">{{ r.0 }}</dd></div>
+        <div><dt>{{ l.t("ohis-ci") }}</dt><dd data-out="ci">{{ r.1 }}</dd></div>
+        <div><dt>{{ l.t("ohis-total") }}</dt><dd data-out="total">{{ r.2 }}</dd></div>
+        <div><dt>{{ l.t("ohis-category") }}</dt><dd data-out="cat">{% if !r.3.is_empty() %}{{ l.t(r.3) }}{% endif %}</dd></div>
+        <div><dt>{{ l.t("ohis-n") }}</dt><dd data-out="n">{{ r.4 }}</dd></div>
       </dl>
       <p class="field-error" data-ohis-pair hidden>{{ l.t("ohis-error-pair") }}</p>
       </div>
-      <div class="row">
-        <button type="submit">{{ l.t("save") }}</button>
-        {% if let Some((_, label)) = s.next %}<button type="submit" name="next" value="1" class="secondary">{{ l.t1("visit-save-next", "step", l.t(label).as_str()) }}</button>{% endif %}
+
+      <div class="short">
+        <label for="last_scaling_date">{{ l.t("ino-last-scaling") }}</label>
+        <input id="last_scaling_date" name="last_scaling_date" type="date" value="{{ last_scaling_date }}"{% if scaling_prefilled %} aria-describedby="scaling-help"{% endif %}>
+        {% if scaling_prefilled %}<p class="muted" id="scaling-help">{{ l.t("ino-last-scaling-prefilled") }}</p>{% endif %}
+        {% if let Some(m) = self.error("last_scaling_date") %}<p class="field-error">{{ l.t(m) }}</p>{% endif %}
       </div>
     </fieldset>
   </form>
@@ -76,3 +69,4 @@
 <script type="application/json" id="odo-data">{{ odo|safe }}</script>
 <script type="module" src="/static/dc-odontogram.js?v={{ crate::web::asset_version() }}"></script>
 {% endblock %}
+{% block actions %}{% if s.editable %}{% call vm::save_next(l, s) %}{% endcall %}{% else %}{% call vm::locked(l, s) %}{% endcall %}{% endif %}{% endblock %}

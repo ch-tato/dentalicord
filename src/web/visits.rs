@@ -23,7 +23,7 @@ use crate::visits::odontogram::{self as odo, ChartTooth, SaveTooth, ToothState};
 use crate::visits::teeth::{self, Pick};
 use crate::visits::{
     self, Anamnesis, ComplaintStatus, Extraoral, Intraoral, OpenOutcome, SaveOutcome, Source,
-    VisitHead, diagnoses, ohis,
+    VisitHead, consent, diagnoses, ohis,
 };
 
 /// The steps shown as tabs, in order (D-038, D-084).
@@ -71,16 +71,30 @@ pub struct Shell {
     pub letterhead_missing: bool,
     /// Codes of the steps that hold something in this revision (marked on the tabs).
     pub filled: Vec<&'static str>,
+    /// Codes of the steps that hold up finalizing (draft only): consent, or a refused
+    /// procedure still on the list.
+    pub needed: Vec<&'static str>,
     /// The step after this one, as (code, label id); none on the last step.
     pub next: Option<(&'static str, &'static str)>,
 }
 
-/// Steps with their own "save" form, where "save and next" replaces a plain link.
-const FORM_STEPS: [&str; 3] = ["anamnesis", "extraoral", "intraoral"];
-
 impl Shell {
-    pub fn has_save_form(&self) -> bool {
-        FORM_STEPS.contains(&self.step)
+    /// A step label as (number, name): `3.2.2 Intra-oral`; the last step has no number.
+    pub fn step_parts(&self, label: &str) -> (String, String) {
+        match label.split_once(' ') {
+            Some((n, name)) if n.starts_with(|c: char| c.is_ascii_digit()) => {
+                (n.to_owned(), name.to_owned())
+            }
+            _ => (String::new(), label.to_owned()),
+        }
+    }
+}
+
+/// The step where a consent problem is solved.
+pub fn problem_step(p: &consent::Problem) -> &'static str {
+    match p {
+        consent::Problem::Refused => "procedures",
+        consent::Problem::FlaggedNotCovered(_) | consent::Problem::SelfPayNotSigned => "consent",
     }
 }
 
@@ -270,6 +284,15 @@ pub(super) async fn shell(
     )
     .fetch_one(&mut *conn)
     .await?;
+    let mut needed: Vec<&'static str> = vec![];
+    if head.is_draft() {
+        for p in consent::problems(conn, &head).await? {
+            let step = problem_step(&p);
+            if !needed.contains(&step) {
+                needed.push(step);
+            }
+        }
+    }
     let shell = Shell {
         visit_id: head.id,
         visit_no: head.visit_no,
@@ -295,6 +318,7 @@ pub(super) async fn shell(
         letterhead_missing: crate::settings::letterhead_missing(conn).await?,
         filled: filled_steps(conn, &head).await?,
         next: next_step(step),
+        needed,
     };
     Ok(Some((head, shell)))
 }
@@ -1039,8 +1063,11 @@ pub const COMPONENT_LABELS: &[&str] = &[
     "odo-picked",
     "odo-pick-none",
     "odo-close",
-    "odo-entries",
     "odo-no-entries",
+    "odo-choose-code",
+    "odo-unsaved",
+    "odo-will-save",
+    "odo-reset-confirm",
 ];
 
 pub(super) async fn component_data(

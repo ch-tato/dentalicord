@@ -1,8 +1,8 @@
-{% extends "visit_base.html" %}
+{% extends "visit_shell.html" %}
+{% import "visit_macros.html" as vm %}
 {% block step %}
 <section class="card">
   <h2>{{ l.t("visit-step-prescription") }}</h2>
-  {% if let Some(m) = error %}<p class="error" role="alert">{{ m }}</p>{% endif %}
   {% if s.alert.is_not_asked() %}<p class="alert danger" role="alert">{{ l.t("rx-allergy-not-asked") }}</p>{% endif %}
   {% if rows.is_empty() %}
   <p class="muted">{{ l.t("rx-empty") }}</p>
@@ -15,13 +15,13 @@
         <td>{{ r.line_no }}</td>
         <td>{{ r.drug }}{% if !r.allergy.is_empty() %}<p class="alert danger" role="alert">{{ l.t1("rx-allergy-warning", "allergens", r.allergy) }}</p>{% endif %}</td>
         <td>{{ l.t(r.form_id) }}</td>
-        <td>{{ r.quantity }}</td>
+        <td data-label="{{ l.t("rx-quantity") }}">{{ r.quantity }}</td>
         <td>{{ r.signa }}</td>
         <td class="actions">
           {% if s.editable %}
           <form method="post" action="/visits/{{ s.visit_id }}/prescription/{{ r.id }}" class="inline">
             <input type="hidden" name="csrf" value="{{ l.csrf }}">
-            <button type="submit" name="action" value="remove" class="danger">{{ l.t("dx-remove") }}</button>
+            <button type="submit" name="action" value="remove" class="danger" data-confirm="ask-remove" data-confirm-item="{{ r.drug }}">{{ l.t("dx-remove") }}</button>
           </form>
           {% endif %}
         </td>
@@ -30,78 +30,86 @@
     </tbody>
   </table>
   {% endif %}
-  {% if !dispensing.is_empty() %}
-  <form method="post" action="/visits/{{ s.visit_id }}/prescription/0" class="row">
-    <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <input type="hidden" name="action" value="dispensing">
-    <div>
-      <label for="dispensing_now">{{ l.t("rx-dispensing") }}</label>
-      <select id="dispensing_now" name="dispensing"{% if !s.editable %} disabled{% endif %}>
-        <option value="in_house"{% if dispensing == "in_house" %} selected{% endif %}>{{ l.t("rx-dispensing-in-house") }}</option>
-        <option value="pharmacy"{% if dispensing == "pharmacy" %} selected{% endif %}>{{ l.t("rx-dispensing-pharmacy") }}</option>
-      </select>
-    </div>
-    {% if s.editable %}<button type="submit" class="secondary">{{ l.t("save") }}</button>{% endif %}
-  </form>
-  {% endif %}
-  {% if !rows.is_empty() %}
-  <form method="post" action="/visits/{{ s.visit_id }}/print/resep" target="_blank">
-    <input type="hidden" name="csrf" value="{{ l.csrf }}">
-    <button type="submit">{{ l.t("doc-print-resep") }}</button>
-  </form>
-  <p class="muted">{{ l.t("doc-reprint-help") }}</p>
+  {% if !dispensing.is_empty() || !rows.is_empty() %}
+  <div class="row">
+    {% if !dispensing.is_empty() %}
+    <form method="post" action="/visits/{{ s.visit_id }}/prescription/0" class="row">
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
+      <input type="hidden" name="action" value="dispensing">
+      <div>
+        <label for="dispensing_now">{{ l.t("rx-dispensing") }}</label>
+        <select id="dispensing_now" name="dispensing"{% if !s.editable %} disabled{% endif %}>
+          <option value="in_house"{% if dispensing == "in_house" %} selected{% endif %}>{{ l.t("rx-dispensing-in-house") }}</option>
+          <option value="pharmacy"{% if dispensing == "pharmacy" %} selected{% endif %}>{{ l.t("rx-dispensing-pharmacy") }}</option>
+        </select>
+      </div>
+      {% if s.editable %}<button type="submit" class="secondary">{{ l.t("save") }}</button>{% endif %}
+    </form>
+    {% endif %}
+    {% if !rows.is_empty() %}
+    <form method="post" action="/visits/{{ s.visit_id }}/print/resep" target="_blank" class="push-right">
+      <input type="hidden" name="csrf" value="{{ l.csrf }}">
+      <button type="submit" class="secondary">{{ l.t("doc-print-resep") }}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if !rows.is_empty() %}<p class="muted">{{ l.t("doc-reprint-help") }}</p>{% endif %}
   {% endif %}
 </section>
 {% if s.editable %}
 <section class="card">
   <h2>{{ l.t("rx-add") }}</h2>
-  <form method="post" action="/visits/{{ s.visit_id }}/prescription">
+  <form method="post" action="/visits/{{ s.visit_id }}/prescription" id="step-form" data-guard>
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    {% if let Some(m) = error %}<p class="error" role="alert">{{ m }}</p>{% endif %}
     <label for="drug_id">{{ l.t("rx-from-list") }}</label>
     <select id="drug_id" name="drug_id" aria-describedby="drug-help" data-drug-pick>
       <option value="">{{ l.t("rx-typed") }}</option>
-      {% for d in drugs %}<option value="{{ d.id }}" data-drug_name="{{ d.name }}" data-strength="{{ d.strength }}" data-dosage_form="{{ d.form }}" data-quantity="{{ d.quantity }}" data-signa="{{ d.signa }}">{{ d.label }}</option>{% endfor %}
+      {% for d in drugs %}<option value="{{ d.id }}" data-drug_name="{{ d.name }}" data-strength="{{ d.strength }}" data-dosage_form="{{ d.form }}" data-quantity="{{ d.quantity }}" data-signa="{{ d.signa }}"{% if f.drug_id == d.id.to_string() %} selected{% endif %}>{{ d.label }}</option>{% endfor %}
     </select>
     <p id="drug-help" class="muted">{{ l.t("rx-from-list-help") }}</p>
-    <div class="grid">
-      <div class="wide">
+    <div class="thirds">
+      <div>
         <label for="drug_name">{{ l.t("rx-drug") }}</label>
-        <input id="drug_name" name="drug_name" maxlength="200">
+        <input id="drug_name" name="drug_name" maxlength="200" value="{{ f.drug_name }}">
       </div>
       <div>
         <label for="strength">{{ l.t("rx-strength") }}</label>
-        <input id="strength" name="strength" maxlength="100">
+        <input id="strength" name="strength" maxlength="100" value="{{ f.strength }}">
       </div>
       <div>
         <label for="dosage_form">{{ l.t("rx-form") }}</label>
         <select id="dosage_form" name="dosage_form">
           <option value="">{{ l.t("rx-form-choose") }}</option>
-          {% for (code, label) in forms %}<option value="{{ code }}">{{ l.t(label) }}</option>{% endfor %}
+          {% for (code, label) in forms %}<option value="{{ code }}"{% if f.dosage_form == *code %} selected{% endif %}>{{ l.t(label) }}</option>{% endfor %}
         </select>
       </div>
       <div>
+        <label for="signa">{{ l.t("rx-signa") }}</label>
+        <input id="signa" name="signa" maxlength="200" value="{{ f.signa }}" aria-describedby="signa-help">
+        <p id="signa-help" class="muted">{{ l.t("rx-signa-help") }}</p>
+      </div>
+      <div>
         <label for="quantity">{{ l.t("rx-quantity") }}</label>
-        <input id="quantity" name="quantity" inputmode="numeric">
+        <input id="quantity" name="quantity" inputmode="numeric" value="{{ f.quantity }}">
       </div>
       <div>
         <label for="quantity_unit">{{ l.t("rx-unit") }}</label>
-        <input id="quantity_unit" name="quantity_unit" maxlength="50">
-      </div>
-      <div class="wide">
-        <label for="signa">{{ l.t("rx-signa") }}</label>
-        <input id="signa" name="signa" maxlength="200" aria-describedby="signa-help">
-        <p id="signa-help" class="muted">{{ l.t("rx-signa-help") }}</p>
+        <input id="quantity_unit" name="quantity_unit" maxlength="50" value="{{ f.quantity_unit }}">
       </div>
     </div>
     {% if dispensing.is_empty() %}
-    <fieldset class="inline-group">
+    <fieldset class="seg wide short">
       <legend>{{ l.t("rx-dispensing") }}</legend>
-      <label class="check"><input type="radio" name="dispensing" value="in_house"> {{ l.t("rx-dispensing-in-house") }}</label>
-      <label class="check"><input type="radio" name="dispensing" value="pharmacy"> {{ l.t("rx-dispensing-pharmacy") }}</label>
+      <label><input type="radio" name="dispensing" value="in_house"{% if f.dispensing == "in_house" %} checked{% endif %}><span>{{ l.t("rx-dispensing-in-house") }}</span></label>
+      <label><input type="radio" name="dispensing" value="pharmacy"{% if f.dispensing == "pharmacy" %} checked{% endif %}><span>{{ l.t("rx-dispensing-pharmacy") }}</span></label>
     </fieldset>
     {% endif %}
-    <button type="submit">{{ l.t("rx-add") }}</button>
   </form>
 </section>
 {% endif %}
 {% endblock %}
+{# Many visits need no drug, so going on is the main action from the start. #}
+{% block actions %}{% if s.editable %}{% call vm::forward(l, s, true) %}{% endcall %}
+<button type="submit" form="step-form" class="secondary" data-save-plain>{{ l.t("rx-add") }}</button>
+{% else %}{% call vm::locked(l, s) %}{% endcall %}{% endif %}{% endblock %}

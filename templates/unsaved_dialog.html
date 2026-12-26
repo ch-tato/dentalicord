@@ -1,0 +1,10 @@
+<dialog class="ask-dialog" id="unsaved" aria-labelledby="unsaved-title" aria-describedby="unsaved-body">
+  <h2 id="unsaved-title">{{ l.t("unsaved-title") }}</h2>
+  <p id="unsaved-body">{{ l.t("unsaved-body") }}</p>
+  <p class="field-error" data-unsaved-failed hidden>{{ l.t("unsaved-failed") }}</p>
+  <div class="ask-actions">
+    <button type="button" data-unsaved="save">{{ l.t("unsaved-save") }}</button>
+    <button type="button" class="danger" data-unsaved="discard">{{ l.t("unsaved-discard") }}</button>
+    <button type="button" class="secondary" data-unsaved="stay">{{ l.t("unsaved-stay") }}</button>
+  </div>
+</dialog>

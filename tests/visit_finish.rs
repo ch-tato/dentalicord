@@ -930,7 +930,13 @@ async fn late_entry_records_the_real_visit_time() {
     let local = visit_at.to_offset(WIB);
     assert_eq!((local.date(), local.hour(), local.minute()), (y, 9, 30));
     let page = s.admin.get(&format!("/visits/{v}/anamnesis")).await;
-    assert!(page.body.contains("badge warn"));
+    assert!(
+        page.body
+            .contains("<strong>Entri susulan.</strong> Waktu kunjungan sebenarnya:")
+            || page
+                .body
+                .contains("<strong>Late entry.</strong> Actual visit time:")
+    );
     s.db.drop().await;
 }
 
@@ -1150,5 +1156,96 @@ async fn the_procedure_teeth_start_from_the_diagnoses() {
             .contains(r#"<input id="proc_teeth" name="teeth" value="""#)
     );
     assert!(!page.body.contains("Diisi dari diagnosa (3.4)"));
+    s.db.drop().await;
+}
+
+/// D-100: a procedure that needs consent marks step 3.5 on every step, and the finish
+/// step's main button leads there instead of into a refusal.
+#[tokio::test]
+async fn a_missing_consent_is_marked_and_linked_before_finalizing() {
+    let mut s = setup().await;
+    let flagged = item(&mut s, "Odontektomi", "23.09", "1500000", true, false).await;
+    let p = s.patients[0];
+    let v = start(&mut s, p, "UMUM").await;
+    let finish = format!("/visits/{v}/finish");
+    let page = s.admin.get(&finish).await.body;
+    assert!(!page.contains(r#"class="needed""#));
+    assert!(page.contains(r#"<button type="submit" form="finalize-form">"#));
+    assert!(page.contains(r#"id="finalize-form" data-confirm="ask-finalize""#));
+
+    add_procedure(&mut s, v, Some(flagged), "").await;
+    let needed = format!(r#"href="/visits/{v}/consent" class="needed""#);
+    for step in ["anamnesis", "procedures", "fee", "finish"] {
+        let page = s.admin.get(&format!("/visits/{v}/{step}")).await.body;
+        assert_eq!(page.matches(r#"class="needed""#).count(), 1, "{step}");
+        assert!(page.contains(&needed), "{step}");
+    }
+    let page = s.admin.get(&finish).await.body;
+    assert!(page.contains(&format!(
+        r#"<a class="button" href="/visits/{v}/consent">Buka 3.5 Persetujuan tindakan</a>"#
+    )));
+    assert!(!page.contains(r#"<button type="submit" form="finalize-form">"#));
+    s.db.drop().await;
+}
+
+/// A mistake on 3.6 or 3.7 shows the form again with everything typed (422), instead of
+/// an empty form.
+#[tokio::test]
+async fn a_refused_procedure_or_drug_keeps_what_was_typed() {
+    let mut s = setup().await;
+    let i = item(&mut s, "Tambal gigi", "23.09", "275000", false, false).await;
+    let p = s.patients[0];
+    let v = start(&mut s, p, "UMUM").await;
+    let r = s
+        .admin
+        .post(
+            &format!("/visits/{v}/procedures"),
+            &[
+                ("price_item_id", &i.to_string()),
+                ("teeth", "99"),
+                ("quantity", "2"),
+                ("note", "catatan uji"),
+                ("aftercare", "Gigit kapas"),
+            ],
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY);
+    for want in [
+        "Nomor gigi tidak valid.".to_owned(),
+        format!(r#"<option value="{i}" selected>"#),
+        r#"name="teeth" value="99""#.to_owned(),
+        r#"name="quantity" inputmode="numeric" value="2""#.to_owned(),
+        r#"value="catatan uji""#.to_owned(),
+        ">Gigit kapas</textarea>".to_owned(),
+    ] {
+        assert!(r.body.contains(&want), "{want}");
+    }
+    let r = s
+        .admin
+        .post(
+            &format!("/visits/{v}/prescription"),
+            &[
+                ("drug_name", "Parasetamol"),
+                ("strength", "500 mg"),
+                ("dosage_form", "tablet"),
+                ("quantity", "10"),
+                ("dispensing", "in_house"),
+            ],
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "no directions");
+    for want in [
+        r#"name="drug_name" maxlength="200" value="Parasetamol""#,
+        r#"name="strength" maxlength="100" value="500 mg""#,
+        r#"name="quantity" inputmode="numeric" value="10""#,
+        r#"name="dispensing" value="in_house" checked"#,
+    ] {
+        assert!(r.body.contains(want), "{want}");
+    }
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM visit_procedure")
+        .fetch_one(&s.db.owner)
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
     s.db.drop().await;
 }

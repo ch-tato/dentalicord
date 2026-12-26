@@ -1,4 +1,5 @@
-{% extends "visit_base.html" %}
+{% extends "visit_shell.html" %}
+{% import "visit_macros.html" as vm %}
 {% block step %}
 <section class="card">
   <h2>{{ l.t("visit-step-diagnoses") }}</h2>
@@ -12,14 +13,14 @@
       <tr>
         <td><strong>{{ d.code }}</strong>{% if d.is_primary %} <span class="badge">{{ l.t("dx-primary") }}</span>{% endif %}</td>
         <td>{{ d.label }}</td>
-        <td>{% if d.teeth.is_empty() %}<span class="muted">{{ l.t("dx-whole-mouth") }}</span>{% else %}{{ d.teeth }}{% endif %}</td>
-        <td>{{ d.note }}</td>
+        <td data-label="{{ l.t("dx-teeth") }}">{% if d.teeth.is_empty() %}<span class="muted">{{ l.t("dx-whole-mouth") }}</span>{% else %}{{ d.teeth }}{% endif %}</td>
+        <td{% if !d.note.is_empty() %} data-label="{{ l.t("dx-note") }}"{% endif %}>{{ d.note }}</td>
         <td class="actions">
           {% if s.editable %}
           <form method="post" action="/visits/{{ s.visit_id }}/diagnoses/{{ d.id }}" class="inline">
             <input type="hidden" name="csrf" value="{{ l.csrf }}">
             {% if !d.is_primary %}<button type="submit" name="action" value="primary" class="secondary">{{ l.t("dx-make-primary") }}</button>{% endif %}
-            <button type="submit" name="action" value="remove" class="danger">{{ l.t("dx-remove") }}</button>
+            <button type="submit" name="action" value="remove" class="danger" data-confirm="ask-remove" data-confirm-item="{{ d.code }} {{ d.label }}">{{ l.t("dx-remove") }}</button>
           </form>
           {% endif %}
         </td>
@@ -38,25 +39,41 @@
     <ul>{% for (text, link) in suggestions %}<li><a href="{{ link }}">{{ text }}</a></li>{% endfor %}</ul>
   </div>
   {% endif %}
-  {% if let Some(m) = error %}<p class="error" role="alert">{{ l.t(m) }}</p>{% endif %}
-  <form method="post" action="/visits/{{ s.visit_id }}/diagnoses">
+  <form method="post" action="/visits/{{ s.visit_id }}/diagnoses" id="step-form" data-guard>
     <input type="hidden" name="csrf" value="{{ l.csrf }}">
+    {% if let Some(m) = error %}<p class="error" role="alert">{{ l.t(m) }}</p>{% endif %}
     <label for="icd_q">{{ l.t("dx-search") }}</label>
     <input id="icd_q" type="search" name="q" value="{{ q }}" autocomplete="off" aria-describedby="icd-help"
            hx-get="/icd10/search" hx-trigger="input changed delay:300ms, search" hx-target="#icd-results" hx-swap="outerHTML">
     <p id="icd-help" class="muted">{{ l.t("dx-search-help") }}</p>
     {{ results|safe }}
     {% if !code.is_empty() %}<p class="muted">{{ l.t1("dx-selected", "code", code) }}</p>{% endif %}
-    <label for="dx_teeth">{{ l.t("dx-teeth") }}</label>
-    <input id="dx_teeth" name="teeth" value="{{ teeth }}" autocomplete="off" aria-describedby="dx-teeth-help">
-    <p id="dx-teeth-help" class="muted">{% if teeth_from_complaint %}{{ l.t("dx-teeth-from-complaint") }} {% endif %}{{ l.t("dx-teeth-help") }}</p>
-    <dc-odontogram for="dx_teeth" data-src="odo-data"></dc-odontogram>
-    <label for="dx_note">{{ l.t("dx-note") }}</label>
-    <input id="dx_note" name="note" maxlength="500" value="{{ note }}">
-    <button type="submit">{{ l.t("dx-add") }}</button>
+    <div class="halves">
+      <div>
+        <label for="dx_teeth">{{ l.t("dx-teeth") }}</label>
+        <input id="dx_teeth" name="teeth" value="{{ teeth }}" autocomplete="off" aria-describedby="dx-teeth-help">
+        <p id="dx-teeth-help" class="muted">{% if teeth_from_complaint %}{{ l.t("dx-teeth-from-complaint") }} {% endif %}{{ l.t("dx-teeth-help") }}</p>
+      </div>
+      <div>
+        <label for="dx_note">{{ l.t("dx-note") }}</label>
+        <input id="dx_note" name="note" maxlength="500" value="{{ note }}">
+      </div>
+    </div>
+    <details class="reveal"><summary>{{ l.t("teeth-from-chart") }}</summary>
+      <dc-odontogram for="dx_teeth" data-src="odo-data"></dc-odontogram>
+    </details>
   </form>
 </section>
 <script type="application/json" id="odo-data">{{ odo|safe }}</script>
 <script type="module" src="/static/dc-odontogram.js?v={{ crate::web::asset_version() }}"></script>
 {% endif %}
 {% endblock %}
+{% block actions %}{% if s.editable %}
+{% if rows.is_empty() %}
+<button type="submit" form="step-form" data-save-plain>{{ l.t("dx-add") }}</button>
+{% call vm::forward(l, s, false) %}{% endcall %}
+{% else %}
+{% call vm::forward(l, s, true) %}{% endcall %}
+<button type="submit" form="step-form" class="secondary" data-save-plain>{{ l.t("dx-add") }}</button>
+{% endif %}
+{% else %}{% call vm::locked(l, s) %}{% endcall %}{% endif %}{% endblock %}

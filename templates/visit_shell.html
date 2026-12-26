@@ -1,0 +1,58 @@
+{# Frame of a visit step (D-100): patient bar, step list and a bottom bar that always
+   holds the next thing to do in the same place. #}
+{% extends "base.html" %}
+{% import "icons.html" as ic %}
+{% import "doc_macros.html" as dm %}
+{% import "allergy_macros.html" as am %}
+{% import "visit_macros.html" as vm %}
+{% block title %}{{ s.patient_no }} · {{ l.t("visit-title") }} {{ s.visit_no }}{% endblock %}
+{% block main_class %}{{ "app" }}{% endblock %}{% block main_id %}{% endblock %}
+{% block content %}
+<header class="bar">
+  <div class="who">
+    <h1><a href="/patients/{{ s.patient_id }}">{{ s.name }}</a></h1>
+    <p>{{ s.patient_no }} · {{ l.t("visit-title") }} {{ s.visit_no }} · {{ s.date }} · {{ l.t(s.insurance.message_id()) }}{% if s.revision_no > 1 %} · {{ l.t1("rev-heading", "no", s.revision_no.to_string().as_str()) }}{% endif %}</p>
+  </div>
+  <p class="{{ s.alert.css() }}{% if s.alert.is_not_asked() %} ask{% endif %}" role="{% if s.alert.is_alert() %}alert{% else %}status{% endif %}">
+    <span><strong>{{ s.alert_status }}</strong>{% if s.alert.is_alert() %}: {{ s.alert.allergens() }}{% endif %}</span>
+  </p>
+  <details class="pop" data-pop>
+    <summary class="button {% if s.alert.is_not_asked() %}secondary{% else %}quiet{% endif %}">{% if s.alert.is_not_asked() %}{{ l.t("allergy-record-now") }}{% else %}{{ l.t("allergy-change") }}{% endif %}</summary>
+    <div class="pop-panel">
+      {% if s.alert.is_not_asked() %}<p class="muted">{{ l.t("allergy-record-now-help") }}</p>{% endif %}
+      {% call am::allergy_forms(l, s.patient_id, s.alert.is_alert(), s.visit_id, s.step) %}{% endcall %}
+    </div>
+  </details>
+  <span class="badge {% if s.status_id == "visit-status-draft" %}visit-draft{% else %}visit-final{% endif %}">{{ l.t(s.status_id) }}</span>
+</header>
+<div class="work visit">
+  <nav class="rail" aria-label="{{ l.t("visit-steps") }}">
+    <ol>
+      {% for (code, label) in s.steps %}
+      {% let text = l.t(label) %}{% let parts = s.step_parts(text.as_str()) %}{% let filled = s.filled.contains(code) %}{% let needed = s.needed.contains(code) %}
+      <li><a href="/visits/{{ s.visit_id }}/{{ code }}"{% if needed %} class="needed"{% else if filled %} class="filled"{% endif %}{% if *code == s.step %} aria-current="step"{% endif %}>
+        <span class="rail-dot" aria-hidden="true">{% if needed %}{% call ic::icon("bang") %}{% endcall %}{% else if filled && *code != s.step %}{% call ic::icon("check") %}{% endcall %}{% endif %}</span>
+        <span class="rail-no">{{ parts.0 }}</span> <span class="rail-name">{{ parts.1 }}{% if needed %} <small>{{ l.t("visit-step-needed") }}</small>{% endif %}</span>{% if filled %} <span class="step-filled visually-hidden">({{ l.t("visit-step-filled") }})</span>{% endif %}
+      </a></li>
+      {% endfor %}
+    </ol>
+  </nav>
+  <div class="content" id="content" tabindex="-1">
+    {% if !s.msg.is_empty() && !s.msg_ok %}<p class="error" role="alert" data-flash>{{ s.msg }}</p>{% endif %}
+    {% if s.is_late_entry %}<p class="notice"><strong>{{ l.t("visit-late-entry") }}.</strong> {{ l.t1("visit-late-entry-at", "at", s.visit_time) }}</p>{% endif %}
+    {% if let Some(r) = s.amendment_reason %}<p class="notice"><strong>{{ l.t("amend-reason") }}:</strong> {{ r }}</p>{% endif %}
+    {% block step %}{% endblock %}
+    {% if !s.docs.is_empty() %}{% call dm::doc_table(l, s.docs, s.back) %}{% endcall %}{% endif %}
+    {% if s.letterhead_missing %}<p class="notice">{{ l.t("doc-letterhead-missing") }} <a href="/settings">{{ l.t("doc-letterhead-open-settings") }}</a></p>{% endif %}
+  </div>
+</div>
+<footer class="savebar">
+  {% block actions %}{% endblock %}
+  <p class="save-state" role="status"{% if s.msg_ok && !s.msg.is_empty() %} data-flash{% endif %}>
+    <span class="saved">{% if s.msg_ok && !s.msg.is_empty() %}{% call ic::icon("check") %}{% endcall %}{{ s.msg }}{% endif %}</span>
+    <span class="unsaved" data-unsaved-state hidden>{{ l.t("unsaved-state") }}</span>
+  </p>
+</footer>
+{% if s.editable %}{% call vm::ask(l, "ask-remove", l.t("ask-remove"), "", l.t("dx-remove"), true) %}{% endcall %}{% endif %}
+{% include "unsaved_dialog.html" %}
+{% endblock %}

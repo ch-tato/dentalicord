@@ -147,6 +147,21 @@ struct FeePage {
     nota: Option<(String, bool)>,
 }
 
+impl FeePage {
+    /// A consent is missing and the invoice is not issued yet: that comes first.
+    fn consent_first(&self) -> bool {
+        self.s.needed.contains(&"consent") && self.invoice.as_ref().is_none_or(|i| i.is_draft)
+    }
+
+    fn issue_help(&self) -> &'static str {
+        if self.consent_first() {
+            "inv-issue-help-consent"
+        } else {
+            "inv-issue-help"
+        }
+    }
+}
+
 pub async fn fee_page(
     State(state): State<AppState>,
     ctx: Ctx,

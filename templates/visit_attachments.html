@@ -1,4 +1,5 @@
-{% extends "visit_base.html" %}
+{% extends "visit_shell.html" %}
+{% import "visit_macros.html" as vm %}
 {% block step %}
 <section class="card">
   <h2>{{ l.t("visit-step-attachments") }}</h2>
@@ -6,3 +7,4 @@
   {{ list|safe }}
 </section>
 {% endblock %}
+{% block actions %}{% call vm::forward(l, s, true) %}{% endcall %}{% endblock %}
