@@ -31,6 +31,7 @@ The database container is managed with `scripts/dev-db.sh up | down | reset | ps
 | Create an Admin account (asks for the password) | `cargo run -- ops create-admin --username drg.demo --display-name "drg. Demo"` |
 | Turn off 2FA for a user who lost their phone and recovery codes | `cargo run -- ops reset-2fa drg.demo` |
 | Synthetic test data | `cargo run -- dev synth` (writes `data/synthetic.json`); `cargo run -- dev seed` loads 10,000 patients and 30,000 finalized visits with invoices into the database (refuses a database with an applied register import) |
+| 2FA code without an authenticator app | `cargo run -- dev totp USERNAME` (debug builds only; for a new Admin, open the 2FA setup page first) |
 | Load reference data (see below) | `cargo run -- ops load-ref <icd10\|icd9cm\|regions\|odontogram\|icd-labels> --file data/ref/… [--version …]` |
 | Check the old patient register without importing | `cargo run -- import workbook --dry-run <file.xlsm>` (report in `data/import/`) |
 | Import the old patient register (after a dry run; again later imports only new rows) | `cargo run -- import workbook --apply <file.xlsm>` (needs `DATABASE_OWNER_URL` and `DENTALICORD_KEY_FILE`) |
